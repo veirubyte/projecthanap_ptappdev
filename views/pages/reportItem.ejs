@@ -323,6 +323,7 @@
                       Cancel
                     </a>
                     <button
+                      id="reportSubmitButton"
                       class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#2B5B84] via-[#1E4E75] to-[#09436B] hover:brightness-110 text-white font-bold text-xs sm:text-sm shadow-[0_8px_20px_rgba(43,91,132,0.32)] transition-all transform active:scale-[0.99] cursor-pointer"
                       type="submit">
                       <span>Submit &amp; Match</span>
@@ -330,6 +331,33 @@
                     </button>
                   </div>
             </form>
+      </div>
+
+      <div id="reportMatchOverlay" class="fixed inset-0 z-[100] hidden items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="reportMatchTitle">
+        <div class="absolute inset-0 bg-slate-950/50 backdrop-blur-md"></div>
+        <section class="relative flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/70 bg-white/95 shadow-2xl dark:border-slate-700 dark:bg-slate-900/95">
+          <header class="flex items-start justify-between gap-4 border-b border-slate-200/80 px-5 py-4 sm:px-7 sm:py-5 dark:border-slate-700">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#2B5B84] dark:text-sky-300">HANAP AI match check</p>
+              <h2 id="reportMatchTitle" class="mt-1 text-lg font-extrabold text-slate-900 sm:text-xl dark:text-white">Checking possible matches</h2>
+              <p id="reportMatchDescription" class="mt-1 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm dark:text-slate-300">Active opposite reports scoring 80% or higher will appear here.</p>
+            </div>
+            <button type="button" id="reportMatchClose" class="shrink-0 rounded-full p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white" aria-label="Return to report form">
+              <span class="material-symbols-outlined">close</span>
+            </button>
+          </header>
+          <div class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+            <div id="reportMatchError" class="mb-4 hidden rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-medium text-amber-900 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-100" role="alert"></div>
+            <div id="reportMatchCards" class="grid grid-cols-1 gap-3 sm:grid-cols-2"></div>
+          </div>
+          <footer class="flex flex-col-reverse gap-2 border-t border-slate-200/80 bg-white/80 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:border-slate-700 dark:bg-slate-900/80">
+            <button type="button" id="reportMatchBack" class="rounded-xl px-4 py-2.5 text-xs font-bold text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">Back to edit report</button>
+            <button type="button" id="reportMatchProceed" class="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2B5B84] to-[#09436B] px-5 py-2.5 text-xs font-bold text-white shadow-lg transition hover:brightness-110">
+              <span id="reportMatchProceedLabel">Post this item</span>
+              <span class="material-symbols-outlined text-base">post_add</span>
+            </button>
+          </footer>
+        </section>
       </div>
     </main>
 
@@ -352,6 +380,187 @@
       const questionCountBadge = document.getElementById('questionCountBadge');
       const questionLimitNote = document.getElementById('questionLimitNote');
       const MAX_QUESTIONS = 5;
+      const reportForm = document.getElementById('itemReportForm');
+      const reportSubmitButton = document.getElementById('reportSubmitButton');
+      const reportMatchOverlay = document.getElementById('reportMatchOverlay');
+      const reportMatchCards = document.getElementById('reportMatchCards');
+      const reportMatchError = document.getElementById('reportMatchError');
+      const reportMatchClose = document.getElementById('reportMatchClose');
+      const reportMatchProceed = document.getElementById('reportMatchProceed');
+      const reportMatchProceedLabel = document.getElementById('reportMatchProceedLabel');
+      const reportMatchTitle = document.getElementById('reportMatchTitle');
+      const reportMatchDescription = document.getElementById('reportMatchDescription');
+      let reportMatchPreviewPassed = false;
+      let reportMatchPreviewPending = false;
+
+      function closeReportMatchOverlay() {
+        reportMatchOverlay.classList.add('hidden');
+        reportMatchOverlay.classList.remove('flex');
+        document.body.classList.remove('overflow-hidden');
+        if (!reportMatchPreviewPending) {
+          reportSubmitButton.disabled = false;
+          reportSubmitButton.querySelector('span').textContent = 'Submit & Match';
+        }
+      }
+
+      function openReportMatchOverlay() {
+        reportSubmitButton.disabled = true;
+        reportSubmitButton.querySelector('span').textContent = 'Review the results below';
+        reportMatchOverlay.classList.remove('hidden');
+        reportMatchOverlay.classList.add('flex');
+        document.body.classList.add('overflow-hidden');
+        reportMatchClose.focus();
+      }
+
+      function addReportMatchCard(match, reportType) {
+        const card = document.createElement('article');
+        card.className = 'overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800';
+
+        const link = document.createElement('a');
+        link.className = 'block focus:outline-none focus:ring-4 focus:ring-sky-500/30';
+        link.href = `/items/${encodeURIComponent(match.id)}?fromReportMatch=1&reportType=${encodeURIComponent(reportType)}`;
+        link.setAttribute('aria-label', `View possible match: ${match.item_name}`);
+
+        const imageWrap = document.createElement('div');
+        imageWrap.className = 'flex h-36 items-center justify-center overflow-hidden bg-slate-100 dark:bg-slate-700';
+        if (typeof match.primary_image_path === 'string' && match.primary_image_path.startsWith('/uploads/')) {
+          const image = document.createElement('img');
+          image.src = match.primary_image_path;
+          image.alt = match.item_name ? `Photo of ${match.item_name}` : 'Possible matching item';
+          image.className = 'h-full w-full object-cover';
+          imageWrap.appendChild(image);
+        } else {
+          const placeholder = document.createElement('span');
+          placeholder.className = 'material-symbols-outlined text-4xl text-slate-400';
+          placeholder.textContent = 'inventory_2';
+          imageWrap.appendChild(placeholder);
+        }
+
+        const content = document.createElement('div');
+        content.className = 'space-y-2 p-4';
+        const titleRow = document.createElement('div');
+        titleRow.className = 'flex items-start justify-between gap-2';
+        const title = document.createElement('h3');
+        title.className = 'min-w-0 text-sm font-bold text-slate-900 dark:text-white';
+        title.textContent = match.item_name || 'Untitled item';
+        const score = document.createElement('span');
+        score.className = 'shrink-0 rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-extrabold text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200';
+        score.textContent = `${match.match_score}% match`;
+        titleRow.append(title, score);
+
+        const meta = document.createElement('p');
+        meta.className = 'text-[11px] font-semibold text-slate-600 dark:text-slate-300';
+        meta.textContent = `${match.category || 'Other'} · ${match.location_found_lost || 'Location not provided'}`;
+        const description = document.createElement('p');
+        description.className = 'line-clamp-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400';
+        description.textContent = match.description || 'No description provided.';
+        const action = document.createElement('span');
+        action.className = 'inline-flex items-center gap-1 pt-1 text-xs font-bold text-[#09436B] dark:text-sky-300';
+        action.textContent = 'Open details to review or claim';
+        const actionIcon = document.createElement('span');
+        actionIcon.className = 'material-symbols-outlined text-sm';
+        actionIcon.textContent = 'arrow_outward';
+        action.appendChild(actionIcon);
+
+        content.append(titleRow, meta, description, action);
+        link.append(imageWrap, content);
+        card.appendChild(link);
+        reportMatchCards.appendChild(card);
+      }
+
+      function showNoReportMatches(reportType) {
+        const oppositeTypeLabel = reportType === 'lost' ? 'found' : 'lost';
+        reportMatchTitle.textContent = 'No high matches found';
+        reportMatchDescription.textContent = `No active ${oppositeTypeLabel} reports scored 80% or higher. You can post your report below so others can find it.`;
+
+        const emptyState = document.createElement('div');
+        emptyState.className = 'sm:col-span-2 flex flex-col items-center rounded-2xl border border-sky-200/80 bg-gradient-to-br from-sky-50 via-white to-indigo-50 px-6 py-8 text-center dark:border-slate-700 dark:from-slate-800 dark:via-slate-800 dark:to-indigo-950/40';
+
+        const icon = document.createElement('img');
+        icon.src = '/HANAP-AI-ICON.png';
+        icon.alt = '';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.className = 'mb-3 h-16 w-16 rounded-full object-contain';
+
+        const heading = document.createElement('h3');
+        heading.className = 'text-sm font-extrabold text-slate-900 dark:text-white';
+        heading.textContent = 'HANAP AI couldn’t find a close match yet';
+
+        const message = document.createElement('p');
+        message.className = 'mt-2 max-w-md text-xs leading-relaxed text-slate-600 dark:text-slate-300';
+        message.textContent = `Post this ${reportType} item to make it visible to people looking for a match. If a matching report appears later, you can review it and continue with a claim.`;
+
+        emptyState.append(icon, heading, message);
+        reportMatchCards.replaceChildren(emptyState);
+        reportMatchError.classList.add('hidden');
+        reportMatchProceedLabel.textContent = `Post this ${reportType} item`;
+      }
+
+      function showReportMatchError(message) {
+        reportMatchCards.replaceChildren();
+        reportMatchTitle.textContent = 'Match check unavailable';
+        reportMatchDescription.textContent = 'HANAP AI could not finish checking active reports.';
+        reportMatchError.textContent = message;
+        reportMatchError.classList.remove('hidden');
+        reportMatchProceedLabel.textContent = 'Proceed without match check';
+        openReportMatchOverlay();
+      }
+
+      async function previewReportMatches() {
+        const formData = new FormData(reportForm);
+        const csrfToken = String(formData.get('_csrf') || '');
+        const headers = {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json'
+        };
+        if (csrfToken) {
+          headers['X-CSRF-Token'] = csrfToken;
+        }
+
+        const response = await fetch('/items/report/matches', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers,
+          body: JSON.stringify({
+            _csrf: csrfToken,
+            report_type: formData.get('report_type'),
+            item_name: formData.get('item_name'),
+            category: formData.get('category'),
+            location_found_lost: formData.get('location_found_lost'),
+            description: formData.get('description')
+          })
+        });
+
+        const contentType = (response.headers.get('content-type') || '').toLowerCase();
+        if (response.redirected && response.url.includes('/login')) {
+          throw new Error('Your session expired. Please refresh the page and sign in again, or proceed without match check.');
+        }
+        if (!contentType.includes('application/json')) {
+          await response.text();
+          throw new Error(`Unable to check for matching reports right now (${response.status}). You can proceed without match check.`);
+        }
+
+        const payload = await response.json();
+        if (!response.ok) {
+          throw new Error(payload.error || `Match check failed (${response.status}).`);
+        }
+        return payload.matches;
+      }
+
+      reportMatchProceed.addEventListener('click', () => {
+        closeReportMatchOverlay();
+        reportMatchPreviewPassed = true;
+        reportForm.requestSubmit();
+      });
+
+      reportMatchClose.addEventListener('click', closeReportMatchOverlay);
+      document.getElementById('reportMatchBack').addEventListener('click', closeReportMatchOverlay);
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !reportMatchOverlay.classList.contains('hidden')) {
+          closeReportMatchOverlay();
+        }
+      });
 
       function bindAnswerToggle(row) {
         const toggleBtn = row.querySelector('.toggle-answer-btn');
@@ -486,18 +695,49 @@
         updateQuestionsState();
       }
 
-      const itemReportFormEl = document.getElementById('itemReportForm');
-      if (itemReportFormEl && questionsContainer) {
-        itemReportFormEl.addEventListener('submit', (e) => {
+      if (reportForm && questionsContainer) {
+        reportForm.addEventListener('submit', async (e) => {
+          if (reportMatchPreviewPassed) return;
+          e.preventDefault();
+          if (reportMatchPreviewPending) return;
+
           const rows = questionsContainer.querySelectorAll('.question-row');
           for (const row of rows) {
             const q = row.querySelector('.ownership-challenge-input').value.trim();
             const a = row.querySelector('.ownership-answer-input').value.trim();
             if ((q && !a) || (!q && a)) {
-              e.preventDefault();
               alert('Please enter both the question and its private answer, or leave both blank.');
               (q ? row.querySelector('.ownership-answer-input') : row.querySelector('.ownership-challenge-input')).focus();
               return;
+            }
+          }
+
+          reportMatchPreviewPending = true;
+          reportSubmitButton.disabled = true;
+          reportSubmitButton.querySelector('span').textContent = 'Checking for high matches…';
+          reportMatchError.classList.add('hidden');
+
+          try {
+            const matches = await previewReportMatches();
+            const reportType = document.getElementById('reportTypeInput').value;
+            if (matches.length > 0) {
+              reportMatchCards.replaceChildren();
+              reportMatchTitle.textContent = 'Possible matching items';
+              reportMatchDescription.textContent = `${matches.length} active ${reportType === 'lost' ? 'found' : 'lost'} report${matches.length === 1 ? '' : 's'} scored 80% or higher. Review each item before posting.`;
+              matches.forEach((match) => addReportMatchCard(match, reportType));
+              reportMatchProceedLabel.textContent = `None are mine — post this ${reportType} item`;
+              openReportMatchOverlay();
+            } else {
+              showNoReportMatches(reportType);
+              openReportMatchOverlay();
+            }
+          } catch (error) {
+            showReportMatchError(error.message || 'Unable to check for matching reports right now. Please retry or continue without the match check.');
+          } finally {
+            reportMatchPreviewPending = false;
+            if (reportMatchOverlay.classList.contains('hidden')) {
+              reportSubmitButton.disabled = false;
+              reportSubmitButton.querySelector('span').textContent = 'Submit & Match';
             }
           }
         });

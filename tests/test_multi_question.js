@@ -79,6 +79,10 @@ assert.ok(reportItemHtml.includes('id="addQuestionBtn"'), 'Must contain addQuest
 assert.ok(reportItemHtml.includes('name="secret_challenges[]"'), 'Must contain secret_challenges[]');
 assert.ok(reportItemHtml.includes('name="secret_answers[]"'), 'Must contain secret_answers[]');
 assert.ok(reportItemHtml.includes('toggle-answer-btn'), 'Must contain toggle-answer-btn');
+assert.ok(reportItemHtml.includes('id="reportMatchOverlay"'), 'Must show match results in the report overlay');
+assert.ok(reportItemHtml.includes('id="reportMatchProceedLabel"'), 'Match result action label must remain addressable after icon rendering');
+assert.ok(reportItemHtml.includes("icon.src = '/HANAP-AI-ICON.png'"), 'No-match state must use the HANAP AI icon');
+assert.ok(reportItemHtml.includes('No high matches found') && reportItemHtml.includes('Post this item'), 'No-match state must explain the result and offer a post action');
 console.log('✓ reportItem.ejs renders dynamic multi-question UI correctly.');
 
 // --- 4. View Compilation & Render: editReport.ejs with multiple existing questions ---

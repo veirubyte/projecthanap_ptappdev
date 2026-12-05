@@ -115,9 +115,10 @@
 
       <!-- Top Bar: Back to Catalog + Case # Pill + Options -->
       <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 py-1">
-        <a href="<%= isAdminViewer ? '/admin/reports' : '/catalog' %>" class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white/90 hover:bg-white text-xs font-semibold text-[#09436B] border border-slate-200/80 shadow-2xs transition-all hover:shadow-xs group">
+        <% const backToReportMatches = !isAdminViewer && typeof fromReportMatches !== 'undefined' && fromReportMatches; %>
+        <a <%= backToReportMatches ? 'id="backToReportMatches"' : '' %> href="<%= backToReportMatches ? `/items/new?type=${reportReturnType}` : (isAdminViewer ? '/admin/reports' : '/catalog') %>" class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-white/90 hover:bg-white text-xs font-semibold text-[#09436B] border border-slate-200/80 shadow-2xs transition-all hover:shadow-xs group">
           <span class="material-symbols-outlined text-[16px] sm:text-[17px] transition-transform group-hover:-translate-x-0.5">arrow_back</span>
-          <span><%= isAdminViewer ? 'Back to All Reports' : 'Back to Catalog' %></span>
+          <span><%= isAdminViewer ? 'Back to All Reports' : (backToReportMatches ? 'Back to High Match Items' : 'Back to Catalog') %></span>
         </a>
 
         <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
@@ -275,9 +276,7 @@
             <!-- Top Row: Engine Label + Radial Progression Circle -->
             <div class="flex items-center justify-between gap-3">
               <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-teal-600 to-emerald-600 text-white flex items-center justify-center shadow-md shadow-teal-700/20 shrink-0">
-                  <span class="material-symbols-outlined text-[20px]">auto_awesome</span>
-                </div>
+                <img src="/HANAP-AI-ICON.png" alt="" aria-hidden="true" class="w-10 h-10 rounded-full object-contain shrink-0"/>
                 <div>
                   <span class="text-[10px] font-extrabold tracking-wider uppercase text-teal-800 block">CAMPUS MATCH ENGINE</span>
                   <span id="matchConfidenceTitle" class="text-sm font-bold text-teal-950">
@@ -878,6 +877,17 @@
         });
       }
     })();
+
+    const backToReportMatchesLink = document.getElementById('backToReportMatches');
+    if (backToReportMatchesLink) {
+      const previousPage = new URL(document.referrer || window.location.href);
+      if (previousPage.origin === window.location.origin && previousPage.pathname === '/items/new' && window.history.length > 1) {
+        backToReportMatchesLink.addEventListener('click', (event) => {
+          event.preventDefault();
+          window.history.back();
+        });
+      }
+    }
   </script>
 </body>
 </html>

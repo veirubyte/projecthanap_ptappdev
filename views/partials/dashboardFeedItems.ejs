@@ -1,0 +1,52 @@
+<% if (items.length === 0) { %>
+  <div class="p-12 text-center rounded-3xl bg-white/70 backdrop-blur-md border border-slate-200/80 shadow-xs">
+    <div class="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3 text-slate-400">
+      <span class="material-symbols-outlined text-3xl">inventory</span>
+    </div>
+    <h3 class="text-sm font-bold text-slate-900">No matching campus items</h3>
+    <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Try clearing search filters or report this belonging to the community.</p>
+  </div>
+<% } else { %>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+    <% items.forEach(item => { %>
+      <div class="group rounded-3xl bg-white/85 backdrop-blur-xl border border-white/90 overflow-hidden shadow-[0_4px_20px_rgba(15,23,42,0.03)] hover:border-slate-300 hover:shadow-md transition flex flex-col justify-between">
+        <div>
+          <div class="p-3 pb-0">
+            <div class="h-36 rounded-2xl bg-gradient-to-br from-slate-100 to-slate-200/80 flex items-center justify-center relative overflow-hidden">
+              <% if (item.primary_image_path) { %>
+                <img src="<%= item.primary_image_path %>" alt="<%= item.item_name %>" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
+              <% } else { %>
+                <span class="material-symbols-outlined text-slate-400 text-[36px]"><%= item.category === 'Electronics' ? 'devices' : (item.category === 'Keys & Lanyards' ? 'badge' : 'category') %></span>
+              <% } %>
+              <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-md text-slate-700 text-[10px] font-bold flex items-center gap-1 shadow-2xs border border-white/60">
+                <span class="material-symbols-outlined text-[11px]">lock</span>
+                <span><%= item.report_type === 'found' ? 'Found' : 'Lost' %></span>
+              </span>
+              <% if (item.status === 'claimed' || item.status === 'returned') { %>
+                <span class="absolute top-2 right-2 px-2.5 py-0.5 rounded-full bg-slate-900/80 text-white text-[10px] font-bold">Claimed</span>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="p-4 space-y-2">
+            <div>
+              <h3 class="text-xs sm:text-sm font-bold text-slate-900 truncate"><%= item.item_name %></h3>
+              <div class="inline-flex items-center gap-1 text-[11px] text-slate-500 mt-0.5">
+                <span class="material-symbols-outlined text-[13px] text-slate-400">location_on</span>
+                <span class="truncate"><%= item.location_found_lost %></span>
+              </div>
+            </div>
+            <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed"><%= item.description %></p>
+          </div>
+        </div>
+
+        <div class="p-4 pt-0">
+          <a href="/items/<%= item.id %>" class="w-full py-2.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-2xs hover:border-[#2B5B84]">
+            <span>View Details</span>
+            <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+          </a>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+<% } %>

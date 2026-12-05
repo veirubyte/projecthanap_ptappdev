@@ -192,6 +192,12 @@ app.use('/', require('./routes/itemRoutes'));
 
 // 404 Not Found Handler
 app.use((req, res) => {
+    const wantsJson = Boolean(req.xhr || String(req.headers.accept || '').toLowerCase().includes('application/json'));
+    if (wantsJson) {
+        return res.status(404).json({
+            error: 'Match check endpoint was not found. Please restart the server or proceed without the match check.'
+        });
+    }
     res.status(404).render('403', {
         httpStatus: 404,
         statusLabel: 'Not Found',
@@ -210,6 +216,12 @@ app.use((req, res) => {
 app.use((err, req, res, next) => {
     console.error('[SERVER ERROR]:', err.stack || err);
     if (res.headersSent) return next(err);
+    const wantsJson = Boolean(req.xhr || String(req.headers.accept || '').toLowerCase().includes('application/json'));
+    if (wantsJson) {
+        return res.status(err.status || 500).json({
+            error: process.env.NODE_ENV === 'development' ? err.message : 'An unexpected server error occurred.'
+        });
+    }
     res.status(err.status || 500).render('403', {
         httpStatus: err.status || 500,
         statusLabel: 'Error',

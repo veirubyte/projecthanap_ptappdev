@@ -91,40 +91,6 @@ function computeMatchScore(sourceReport, candidate) {
     return Math.min(99, score);
 }
 
-function computeSmartMatches(myActiveReports, candidates) {
-    if (!Array.isArray(myActiveReports) || myActiveReports.length === 0 || !Array.isArray(candidates) || candidates.length === 0) {
-        return [];
-    }
-
-    const scored = [];
-    for (const candidate of candidates) {
-        let bestScore = 0;
-        let matchedReport = null;
-        for (const myReport of myActiveReports) {
-            const score = computeMatchScore(myReport, candidate);
-            if (score > bestScore) {
-                bestScore = score;
-                matchedReport = myReport;
-            }
-        }
-        if (bestScore >= 50 && matchedReport) {
-            scored.push({
-                ...candidate,
-                match_score: bestScore,
-                matched_with_id: matchedReport.id,
-                matched_with_name: matchedReport.item_name
-            });
-        }
-    }
-
-    scored.sort((a, b) => {
-        if (b.match_score !== a.match_score) return b.match_score - a.match_score;
-        return new Date(b.date_reported).getTime() - new Date(a.date_reported).getTime();
-    });
-
-    return scored.slice(0, 5);
-}
-
 function maskContactPhoneNumbers(text) {
     if (typeof text !== 'string') return '';
     return text.replace(
@@ -236,15 +202,14 @@ const showDashboard = async (req, res) => {
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const typeFilter = ['lost', 'found'].includes(req.query.type) ? req.query.type : '';
     const catFilter = CATEGORIES.includes(req.query.category) ? req.query.category : '';
-    const periodFilter = isCatalog && ['today', 'week', 'month'].includes(req.query.period)
-        ? req.query.period
-        : '';
+    const periodFilter = isCatalog
+        ? (['today', 'week', 'month'].includes(req.query.period) ? req.query.period : '')
+        : 'week';
     const statusFilter = ['active', 'claimed', 'archived', 'pending_review'].includes(req.query.status)
         ? req.query.status
         : (isCatalog ? 'active' : 'active');
 
     try {
-        const statsPromise = itemReportModel.showDashboard(undefined, []);
         const itemsPromise = itemReportModel.findCatalogReports({
             statusFilter,
             isCatalog,
@@ -254,6 +219,29 @@ const showDashboard = async (req, res) => {
             q
         });
 
+        if (req.xhr) {
+            const [items] = await itemsPromise;
+            const resultsView = isCatalog ? 'partials/catalogItems' : 'partials/dashboardFeedItems';
+            return res.render(resultsView, {
+                items,
+                timeAgo,
+                filters: { q, type: typeFilter, category: catFilter, period: periodFilter }
+            }, (renderError, html) => {
+                if (renderError) {
+                    console.error('Error rendering dashboard items:', renderError);
+                    if (!res.headersSent && !res.destroyed) {
+                        return res.status(500).json({ error: 'Unable to update campus items.' });
+                    }
+                    return;
+                }
+
+                if (!res.headersSent && !res.destroyed) {
+                    res.send(html);
+                }
+            });
+        }
+
+        const statsPromise = itemReportModel.showDashboard(undefined, []);
         const catalogPromise = isCatalog
             ? Promise.all([
                 itemReportModel.showDashboardQuery2(undefined, []),
@@ -302,22 +290,15 @@ const showDashboard = async (req, res) => {
             });
         }
 
-        // Smart Matches (if user is logged in)
-        let smartMatches = [];
         let myReports = [];
-        let recentClaim = null;
+        let totalActiveReportCount = 0;
+        let recentClaims = [];
 
         if (userResult) {
             const [[myActiveReports], [userReportsList], [latestClaims]] = userResult;
             myReports = userReportsList;
-            if (latestClaims.length > 0) {
-                recentClaim = latestClaims[0];
-            }
-
-            if (myActiveReports.length > 0) {
-                const [candidates] = await itemReportModel.findMatchCandidates([user.id], []);
-                smartMatches = computeSmartMatches(myActiveReports, candidates);
-            }
+            totalActiveReportCount = myActiveReports.length;
+            recentClaims = latestClaims;
         }
 
         res.render('dashboard', {
@@ -330,15 +311,18 @@ const showDashboard = async (req, res) => {
             recognizedFinders,
             successfulHandovers,
             categoryCounts,
-            smartMatches,
             myReports,
-            recentClaim,
+            totalActiveReportCount,
+            recentClaims,
             timeAgo,
             msg: req.query.msg || null,
             error: req.query.error || null
         });
     } catch (err) {
         console.error('Error fetching dashboard:', err);
+        if (req.xhr) {
+            return res.status(500).json({ error: 'Unable to update campus items.' });
+        }
         res.status(500).send('Unable to load dashboard. Please try again.');
     }
 };
@@ -359,6 +343,51 @@ const showNewReportForm = (req, res) => {
         error: req.query.error || null
     });
 };
+
+const previewReportMatches = async (req, res) => {
+    const body = req.body || {};
+    const reportType = body.report_type;
+    const itemName = typeof body.item_name === 'string' ? body.item_name.trim() : '';
+    const category = typeof body.category === 'string' ? body.category.trim() : '';
+    const location = typeof body.location_found_lost === 'string' ? body.location_found_lost.trim() : '';
+    const description = typeof body.description === 'string' ? body.description.trim() : '';
+
+    if (!['lost', 'found'].includes(reportType) || !itemName || !location || !description || !CATEGORIES.includes(category)) {
+        return res.status(400).json({ error: 'Complete the item name, category, location, and description before checking for matches.' });
+    }
+
+    if (reportType === 'found' && isGuest(req.session.user)) {
+        return res.status(403).json({ error: 'Guests are not authorized to report found items.' });
+    }
+
+    try {
+        const oppositeType = reportType === 'lost' ? 'found' : 'lost';
+        const [candidates] = await itemReportModel.findReportMatchCandidates([oppositeType, req.session.user.id], []);
+        const sourceReport = {
+            report_type: reportType,
+            item_name: itemName,
+            category,
+            location_found_lost: location,
+            description
+        };
+        const matches = candidates
+            .map((candidate) => ({
+                ...candidate,
+                match_score: computeMatchScore(sourceReport, candidate)
+            }))
+            .filter((candidate) => candidate.match_score >= 80)
+            .sort((a, b) => {
+                if (b.match_score !== a.match_score) return b.match_score - a.match_score;
+                return new Date(b.date_reported).getTime() - new Date(a.date_reported).getTime();
+            });
+
+        return res.json({ matches });
+    } catch (err) {
+        console.error('Error previewing report matches:', err);
+        return res.status(500).json({ error: 'Unable to check for matching reports right now. Please retry or continue without the match check.' });
+    }
+};
+
 const createItemReport = async (req, res) => {
     const reportType = (req.body && ['lost', 'found'].includes(req.body.report_type))
         ? req.body.report_type
@@ -520,6 +549,8 @@ const showItemDetails = async (req, res) => {
             answerMatchScore,
             answerMatchThreshold: ANSWER_MATCH_THRESHOLD,
             similar,
+            fromReportMatches: req.query.fromReportMatch === '1' && ['lost', 'found'].includes(req.query.reportType),
+            reportReturnType: ['lost', 'found'].includes(req.query.reportType) ? req.query.reportType : 'lost',
             timeAgo,
             msg: req.query.msg || null,
             error: req.query.error || null
@@ -1954,6 +1985,7 @@ const exportAuditLogsCsv = async (req, res) => {
 module.exports = {
     showDashboard,
     showNewReportForm,
+    previewReportMatches,
     createItemReport,
     showGuestClaimGuide,
     showItemDetails,

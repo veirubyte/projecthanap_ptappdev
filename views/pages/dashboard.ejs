@@ -33,7 +33,7 @@
   <%- include('partials/themeSetup') %>
 </head>
 <body class="<%= isCatalog ? 'catalog-page' : '' %> min-h-full bg-[#F4F7FB] font-sans text-slate-800 antialiased flex flex-col justify-between relative overflow-x-hidden selection:bg-sky-100 selection:text-sky-900">
-  <% const smartMatchList = (typeof smartMatches !== 'undefined' && Array.isArray(smartMatches)) ? smartMatches : []; const statsObj = (typeof stats !== 'undefined' && stats) ? stats : { active_lost: 0, active_found: 0, total_claimed: 0, total_reports: 0 }; const activeRecentClaim = (typeof recentClaim !== 'undefined' && recentClaim) ? recentClaim : null; const activeFilters = (typeof filters !== 'undefined' && filters) ? filters : { q: '', type: '', category: '', period: '', status: '' }; %>
+  <% const statsObj = (typeof stats !== 'undefined' && stats) ? stats : { active_lost: 0, active_found: 0, total_claimed: 0, total_reports: 0 }; const activeRecentClaims = (typeof recentClaims !== 'undefined' && Array.isArray(recentClaims)) ? recentClaims.slice(0, 2) : ((typeof recentClaim !== 'undefined' && recentClaim) ? [recentClaim] : []); const recentActiveReports = (typeof myReports !== 'undefined' && Array.isArray(myReports)) ? myReports.slice(0, 2) : []; const displayedActiveReportCount = typeof totalActiveReportCount !== 'undefined' ? Number(totalActiveReportCount) : recentActiveReports.length; const activeFilters = (typeof filters !== 'undefined' && filters) ? filters : { q: '', type: '', category: '', period: '', status: '' }; %>
   <% const catalogFinders = typeof recognizedFinders !== 'undefined' ? recognizedFinders : []; %>
   <% const catalogHandovers = typeof successfulHandovers !== 'undefined' ? successfulHandovers : []; %>
   <% const catalogCategoryCounts = typeof categoryCounts !== 'undefined' ? categoryCounts : {}; %>
@@ -58,8 +58,9 @@
 
   <%- include('partials/navbar', { active: isCatalog ? 'catalog' : 'dashboard' }) %>
 
-  <!-- Main Dashboard Container (Width extended, side gaps deducted) -->
-  <main class="w-full flex-1 py-2 sm:py-4 relative z-10">
+  <!-- Main Dashboard Container -->
+  <main class="w-full flex-1 <%= isCatalog ? 'py-2 sm:py-4' : 'pb-6' %> relative z-10">
+    <% if (isCatalog) { %>
     <div class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 xl:px-8 space-y-6">
       
       <!-- Flash Toasts -->
@@ -75,419 +76,332 @@
           <span class="font-medium"><%= error %></span>
         </div>
       <% } %>
+    <% } %>
 
       <% if (isCatalog) { %>
-        <div class="grid grid-cols-1 xl:grid-cols-[220px_minmax(0,1fr)_250px] gap-4 lg:gap-5 items-start">
-          <aside class="rounded-2xl p-3 bg-white/85 backdrop-blur-xl border border-white/90 shadow-[0_4px_20px_rgba(15,23,42,0.03)] xl:sticky xl:top-24">
-            <div class="flex items-center justify-between mb-3">
-              <h2 class="text-xs font-extrabold text-slate-900">Categories</h2>
-              <span class="text-[10px] text-slate-400"><%= items.length %> items</span>
-            </div>
-            <nav aria-label="Catalog categories" class="flex xl:flex-col gap-1.5 overflow-x-auto xl:overflow-visible pb-1.5 xl:pb-0">
-              <a href="/catalog?type=<%= encodeURIComponent(activeFilters.type) %>&period=<%= encodeURIComponent(activeFilters.period) %>&q=<%= encodeURIComponent(activeFilters.q) %>"
-                 class="shrink-0 inline-flex w-auto xl:w-full items-center gap-2 px-3 py-2 rounded-lg text-[11px] font-bold transition whitespace-nowrap <%= activeFilters.category ? 'text-slate-600 hover:bg-slate-100' : 'bg-[#09436B] text-white shadow-xs' %>">
-                <span class="material-symbols-outlined text-[15px]">apps</span>
-                <span>All categories</span>
-                <span class="ml-auto text-[9px] opacity-75"><%= items.length %></span>
-              </a>
-              <% categories.forEach(cat => { %>
-                <a href="/catalog?category=<%= encodeURIComponent(cat) %>&type=<%= encodeURIComponent(activeFilters.type) %>&period=<%= encodeURIComponent(activeFilters.period) %>&q=<%= encodeURIComponent(activeFilters.q) %>"
-                   class="shrink-0 inline-flex w-auto xl:w-full items-center gap-2 px-3 py-2 rounded-lg text-[11px] font-semibold transition whitespace-nowrap <%= activeFilters.category === cat ? 'bg-[#09436B] text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' %>">
-                  <span class="material-symbols-outlined text-[15px]"><%= cat === 'Electronics' ? 'devices' : (cat === 'Keys & Lanyards' ? 'key' : (cat === 'IDs & Cards' ? 'badge' : (cat === 'Bags & Wallets' ? 'work' : (cat === 'Books & Documents' ? 'menu_book' : (cat === 'Clothing & Accessories' ? 'checkroom' : 'category'))))) %></span>
-                  <span><%= cat %></span>
-                  <span class="catalog-category-count ml-auto text-[9px] px-1.5 py-0.5 rounded-full"><%= catalogCategoryCounts[cat] || 0 %></span>
-                </a>
-              <% }) %>
-            </nav>
-          </aside>
+        <div class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 xl:px-8 space-y-4">
+          <section class="rounded-2xl p-3 sm:p-4 bg-white/85 backdrop-blur-xl border border-white/90 shadow-[0_4px_24px_rgba(15,23,42,0.04)]" aria-label="Catalog search and filters">
+            <form id="catalogFilterForm" method="GET" action="/catalog" class="flex flex-wrap items-center gap-2.5">
+              <input id="catalogTypeFilter" type="hidden" name="type" value="<%= activeFilters.type %>"/>
+              <label class="relative flex-1 basis-[240px]">
+                <span class="sr-only">Search campus items and locations</span>
+                <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[18px] pointer-events-none">search</span>
+                <input id="catalogSearch" type="search" name="q" value="<%= activeFilters.q %>" placeholder="Search campus items, locations..."
+                       class="w-full h-11 pl-11 pr-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15"/>
+              </label>
 
-          <div class="min-w-0 space-y-3">
-            <section class="rounded-2xl p-4 bg-white/85 backdrop-blur-xl border border-white/90 shadow-[0_4px_24px_rgba(15,23,42,0.04)] space-y-3">
-              <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#09436B] flex items-center justify-center shrink-0">
-                  <span class="material-symbols-outlined text-[21px]">apartment</span>
-                </div>
-                <div class="min-w-0">
-                  <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">Campus Items Feed</h1>
-                  <p class="text-[11px] sm:text-xs text-slate-500">Browse lost and found reports across CSPC Nabua Campus.</p>
-                </div>
+              <div class="flex items-center rounded-xl border border-slate-200 bg-slate-50/80 p-1" role="group" aria-label="Filter by item type">
+                <a data-catalog-type="" href="/catalog?type=&category=<%= encodeURIComponent(activeFilters.category) %>&period=<%= encodeURIComponent(activeFilters.period) %>&q=<%= encodeURIComponent(activeFilters.q) %>"
+                   aria-current="<%= activeFilters.type ? 'false' : 'page' %>"
+                   class="rounded-lg px-3.5 py-2 text-[11px] font-bold transition <%= activeFilters.type ? 'text-slate-600 hover:bg-white' : 'bg-[#09436B] text-white shadow-sm' %>">All</a>
+                <a data-catalog-type="lost" href="/catalog?type=lost&category=<%= encodeURIComponent(activeFilters.category) %>&period=<%= encodeURIComponent(activeFilters.period) %>&q=<%= encodeURIComponent(activeFilters.q) %>"
+                   aria-current="<%= activeFilters.type === 'lost' ? 'page' : 'false' %>"
+                   class="rounded-lg px-3.5 py-2 text-[11px] font-bold transition <%= activeFilters.type === 'lost' ? 'bg-[#09436B] text-white shadow-sm' : 'text-slate-600 hover:bg-white' %>">Lost</a>
+                <a data-catalog-type="found" href="/catalog?type=found&category=<%= encodeURIComponent(activeFilters.category) %>&period=<%= encodeURIComponent(activeFilters.period) %>&q=<%= encodeURIComponent(activeFilters.q) %>"
+                   aria-current="<%= activeFilters.type === 'found' ? 'page' : 'false' %>"
+                   class="rounded-lg px-3.5 py-2 text-[11px] font-bold transition <%= activeFilters.type === 'found' ? 'bg-[#09436B] text-white shadow-sm' : 'text-slate-600 hover:bg-white' %>">Found</a>
               </div>
 
-              <form id="catalogFilterForm" method="GET" action="/catalog" class="space-y-2">
-                <% if (activeFilters.category) { %>
-                  <input type="hidden" name="category" value="<%= activeFilters.category %>"/>
-                <% } %>
-                <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch gap-2">
-                  <label class="relative flex-1 min-w-[180px]">
-                    <span class="sr-only" for="catalogSearch">Search campus items or locations</span>
-                    <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px] pointer-events-none">search</span>
-                    <input id="catalogSearch" type="search" name="q" value="<%= activeFilters.q %>" placeholder="Search campus item or location..."
-                           class="w-full h-10 pl-10 pr-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3B82F6] focus:ring-2 focus:ring-[#3B82F6]/15"/>
-                  </label>
-                  <label class="relative sm:w-36">
-                    <span class="sr-only">Item type</span>
-                    <select name="type" onchange="this.form.submit()" class="w-full h-10 px-3 pr-8 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 font-semibold focus:outline-none focus:border-[#3B82F6] appearance-none cursor-pointer">
-                      <option value="">All Types</option>
-                      <option value="lost" <%= activeFilters.type === 'lost' ? 'selected' : '' %>>Lost Items</option>
-                      <option value="found" <%= activeFilters.type === 'found' ? 'selected' : '' %>>Found Items</option>
-                    </select>
-                    <span class="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 text-[16px] pointer-events-none">expand_more</span>
-                  </label>
-                  <label class="relative sm:w-36">
-                    <span class="sr-only">Time range</span>
-                    <select name="period" onchange="this.form.submit()" class="w-full h-10 px-3 pr-8 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 font-semibold focus:outline-none focus:border-[#3B82F6] appearance-none cursor-pointer">
-                      <option value="">Any Time</option>
-                      <option value="today" <%= activeFilters.period === 'today' ? 'selected' : '' %>>Last 24 Hours</option>
-                      <option value="week" <%= activeFilters.period === 'week' ? 'selected' : '' %>>Last 7 Days</option>
-                      <option value="month" <%= activeFilters.period === 'month' ? 'selected' : '' %>>Last 30 Days</option>
-                    </select>
-                    <span class="material-symbols-outlined absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 text-[16px] pointer-events-none">expand_more</span>
-                  </label>
-                  <button type="submit" class="h-10 sm:px-4 px-3 rounded-xl bg-[#09436B] hover:bg-[#154E77] text-white text-[11px] font-bold shadow-xs transition inline-flex items-center justify-center gap-1.5 shrink-0">
-                    <span class="material-symbols-outlined text-[16px]">filter_list</span>
-                    <span>Filter</span>
-                  </button>
-                </div>
-                <% if (activeFilters.q || activeFilters.type || activeFilters.period || activeFilters.category) { %>
-                  <div class="flex items-center justify-between gap-3 px-1">
-                    <p class="text-[10px] text-slate-500">Showing <%= items.length %> matching active <%= items.length === 1 ? 'post' : 'posts' %>.</p>
-                    <a href="/catalog" class="text-[10px] font-bold text-[#09436B] hover:underline">Clear filters</a>
-                  </div>
-                <% } %>
-              </form>
-            </section>
-
-            <section class="min-w-0 space-y-3" aria-label="Campus item posts">
-              <% if (items.length === 0) { %>
-                <div class="p-10 sm:p-14 text-center rounded-3xl bg-white/75 backdrop-blur-md border border-slate-200/80 shadow-xs">
-                  <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-3 text-slate-400">
-                    <span class="material-symbols-outlined text-3xl">inventory_2</span>
-                  </div>
-                  <h2 class="text-sm font-bold text-slate-900">No matching campus items</h2>
-                  <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Try another search or clear the filters to browse all active posts.</p>
-                  <a href="/catalog" class="inline-flex mt-4 px-4 py-2 rounded-xl bg-[#09436B] text-white text-xs font-bold hover:bg-[#154E77]">Clear filters</a>
-                </div>
-              <% } else { %>
-                <div class="space-y-3">
-                  <% items.forEach(item => { %>
-                    <article class="catalog-item-card min-w-0 rounded-2xl bg-white/90 backdrop-blur-xl border border-white/90 shadow-[0_5px_18px_rgba(15,23,42,0.05)] px-3.5 pt-3.5 flex flex-col">
-                      <header class="flex items-center gap-2.5 pb-3">
-                        <span class="w-8 h-8 rounded-full bg-sky-100 text-[#09436B] flex items-center justify-center shrink-0">
-                          <span class="material-symbols-outlined text-[17px]">person</span>
-                        </span>
-                        <div class="min-w-0 flex-1">
-                          <h2 class="text-[11px] font-extrabold text-slate-800 truncate"><%= item.reporter_name || 'HANAP Campus Member' %></h2>
-                          <p class="text-[9px] text-slate-500">Reported <%= timeAgo(item.date_reported) %> · CSPC Nabua Campus</p>
-                        </div>
-                        <span class="material-symbols-outlined text-slate-400 text-[18px]" aria-hidden="true">public</span>
-                      </header>
-
-                      <div class="flex gap-3 min-w-0">
-                        <a href="/items/<%= item.id %>" aria-label="View <%= item.item_name %> details" class="catalog-item-photo w-[88px] h-[80px] sm:w-[100px] sm:h-[88px] rounded-xl bg-slate-100 flex items-center justify-center overflow-hidden shrink-0">
-                          <% if (item.primary_image_path) { %>
-                            <img src="<%= item.primary_image_path %>" alt="<%= item.item_name %>" loading="lazy" class="w-full h-full object-cover"/>
-                          <% } else { %>
-                            <span class="material-symbols-outlined text-[32px] text-slate-400"><%= item.category === 'Electronics' ? 'devices' : (item.category === 'Keys & Lanyards' ? 'badge' : 'category') %></span>
-                          <% } %>
-                        </a>
-                        <div class="min-w-0 flex-1 py-0.5">
-                          <div class="flex items-start justify-between gap-2">
-                            <h3 class="text-xs sm:text-sm leading-snug font-extrabold text-slate-900 line-clamp-2"><%= item.item_name %></h3>
-                            <span class="shrink-0 px-2 py-1 rounded-full <%= item.report_type === 'found' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700' %> text-[8px] font-extrabold uppercase"><%= item.report_type %></span>
-                          </div>
-                          <p class="mt-1 flex items-center gap-1 text-[10px] text-slate-500 truncate">
-                            <span class="material-symbols-outlined text-[14px]">location_on</span>
-                            <span class="truncate"><%= item.location_found_lost %></span>
-                          </p>
-                          <p class="mt-1 text-[10px] sm:text-[11px] leading-snug text-slate-500 line-clamp-2"><%= item.description %></p>
-                        </div>
-                      </div>
-
-                      <div class="mt-3 flex flex-wrap items-center gap-1.5">
-                        <span class="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-1 text-[9px] font-medium text-slate-500">
-                          <span class="material-symbols-outlined text-[12px]">calendar_today</span>
-                          Posted <%= new Date(item.date_reported).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }) %>
-                        </span>
-                        <span class="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-1 text-[9px] font-medium text-slate-500">
-                          <span class="material-symbols-outlined text-[12px]">category</span>
-                          <%= item.category %>
-                        </span>
-                      </div>
-                      <div class="catalog-post-actions mt-3 border-t border-slate-100">
-                        <a href="/items/<%= item.id %>" class="catalog-view-details flex min-h-10 w-full items-center justify-center gap-2 rounded-b-2xl text-[11px] font-bold text-[#09436B] transition hover:bg-sky-50">
-                          <span class="material-symbols-outlined text-[16px]">visibility</span>
-                          <span>View details</span>
-                          <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
-                        </a>
-                      </div>
-                    </article>
+              <label class="relative min-w-[150px] flex-1 sm:flex-none sm:w-44">
+                <span class="sr-only">Filter by category</span>
+                <select id="catalogCategoryFilter" name="category" class="w-full h-11 px-3.5 pr-9 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 font-semibold focus:outline-none focus:border-sky-500 appearance-none cursor-pointer">
+                  <option value="">All Categories</option>
+                  <% categories.forEach(cat => { %>
+                    <option value="<%= cat %>" <%= activeFilters.category === cat ? 'selected' : '' %>><%= cat %> (<%= catalogCategoryCounts[cat] || 0 %>)</option>
                   <% }) %>
-                </div>
-              <% } %>
-            </section>
-          </div>
+                </select>
+                <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[17px] pointer-events-none">expand_more</span>
+              </label>
 
-          <aside class="space-y-4" aria-label="Community acknowledgements">
-            <section class="rounded-3xl p-4 sm:p-5 bg-white/85 backdrop-blur-xl border border-white/90 shadow-[0_4px_20px_rgba(15,23,42,0.03)]">
-              <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-                <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                  <span class="material-symbols-outlined text-[19px]">volunteer_activism</span>
-                </span>
-                <div>
-                  <h2 class="text-sm font-extrabold text-slate-900">Campus Helpers</h2>
-                  <p class="text-[11px] text-slate-500">Thank you for looking out for one another.</p>
-                </div>
-              </div>
+              <label class="relative min-w-[140px] flex-1 sm:flex-none sm:w-40">
+                <span class="sr-only">Filter by date</span>
+                <select id="catalogPeriodFilter" name="period" class="w-full h-11 px-3.5 pr-9 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 font-semibold focus:outline-none focus:border-sky-500 appearance-none cursor-pointer">
+                  <option value="">Any Time</option>
+                  <option value="today" <%= activeFilters.period === 'today' ? 'selected' : '' %>>Last 24 Hours</option>
+                  <option value="week" <%= activeFilters.period === 'week' ? 'selected' : '' %>>Last 7 Days</option>
+                  <option value="month" <%= activeFilters.period === 'month' ? 'selected' : '' %>>Last 30 Days</option>
+                </select>
+                <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[17px] pointer-events-none">expand_more</span>
+              </label>
 
-              <div class="pt-3">
-                <h3 class="text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-2">Reported found items</h3>
-                <% if (catalogFinders.length === 0) { %>
-                  <p class="rounded-xl bg-slate-50 px-3 py-3 text-[11px] text-slate-500">No found-item reports to acknowledge yet.</p>
-                <% } else { %>
-                  <ul class="space-y-2">
-                    <% catalogFinders.forEach(helper => { %>
-                      <li class="flex items-center gap-2.5 rounded-xl bg-slate-50/80 p-2.5">
-                        <span class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold flex items-center justify-center shrink-0"><%= (helper.full_name || 'U').substring(0, 2).toUpperCase() %></span>
-                        <span class="min-w-0 flex-1">
-                          <span class="block text-xs font-bold text-slate-800 truncate"><%= helper.full_name %></span>
-                          <span class="block text-[10px] text-slate-500"><%= helper.item_count %> found <%= Number(helper.item_count) === 1 ? 'item reported' : 'items reported' %></span>
-                        </span>
-                      </li>
-                    <% }) %>
-                  </ul>
-                <% } %>
-              </div>
+              <button type="submit" class="h-11 px-4 rounded-xl bg-[#09436B] hover:bg-[#154E77] text-white text-[11px] font-bold shadow-sm transition inline-flex items-center justify-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">filter_list</span>
+                <span>Filter</span>
+              </button>
 
-              <div class="pt-4">
-                <h3 class="text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-2">Successful returns</h3>
-                <% if (catalogHandovers.length === 0) { %>
-                  <p class="rounded-xl bg-slate-50 px-3 py-3 text-[11px] text-slate-500">Confirmed item returns will be celebrated here.</p>
-                <% } else { %>
-                  <ul class="space-y-2">
-                    <% catalogHandovers.forEach(helper => { %>
-                      <li class="flex items-center gap-2.5 rounded-xl bg-slate-50/80 p-2.5">
-                        <span class="w-8 h-8 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold flex items-center justify-center shrink-0"><%= (helper.full_name || 'U').substring(0, 2).toUpperCase() %></span>
-                        <span class="min-w-0 flex-1">
-                          <span class="block text-xs font-bold text-slate-800 truncate"><%= helper.full_name %></span>
-                          <span class="block text-[10px] text-slate-500"><%= helper.handover_count %> approved <%= Number(helper.handover_count) === 1 ? 'return' : 'returns' %></span>
-                        </span>
-                        <span class="material-symbols-outlined text-emerald-600 text-[17px]" aria-label="Confirmed return">verified</span>
-                      </li>
-                    <% }) %>
-                  </ul>
-                <% } %>
-              </div>
-            </section>
-
-            <section class="rounded-3xl p-4 sm:p-5 bg-white/85 backdrop-blur-xl border border-white/90 shadow-[0_4px_20px_rgba(15,23,42,0.03)]">
-              <div class="flex items-center gap-2.5 mb-2">
-                <span class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
-                  <span class="material-symbols-outlined text-[20px]">campaign</span>
-                </span>
-                <h2 class="text-sm font-extrabold text-slate-900">Report an Item</h2>
-              </div>
-              <p class="text-[11px] leading-relaxed text-slate-500 mb-3">Help a campus member reconnect with a missing belonging.</p>
-              <div class="grid <%= catalogCanReportFound ? 'grid-cols-2' : 'grid-cols-1' %> gap-2">
-                <a href="<%= user ? '/items/new?type=lost' : '/login' %>" class="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#09436B] px-2 text-white text-[10px] font-bold transition hover:bg-[#154E77]">
-                  <span class="material-symbols-outlined text-[15px]">search</span>
+              <div class="flex w-full sm:w-auto items-center gap-2 sm:ml-auto">
+                <a href="<%= user ? '/items/new?type=lost' : '/login' %>" class="flex-1 sm:flex-none h-11 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-[11px] font-extrabold transition inline-flex items-center justify-center gap-1.5">
+                  <span class="material-symbols-outlined text-[17px]">add</span>
                   <span>Report Lost</span>
                 </a>
                 <% if (catalogCanReportFound) { %>
-                  <a href="/items/new?type=found" class="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 text-slate-700 text-[10px] font-bold transition hover:bg-slate-50">
-                    <span class="material-symbols-outlined text-[15px]">inventory_2</span>
+                  <a href="/items/new?type=found" class="flex-1 sm:flex-none h-11 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-[11px] font-extrabold transition inline-flex items-center justify-center gap-1.5">
+                    <span class="material-symbols-outlined text-[17px]">check</span>
                     <span>Report Found</span>
                   </a>
                 <% } %>
               </div>
-              <% if (user && !catalogCanReportFound) { %>
-                <p class="mt-2 text-[10px] leading-relaxed text-slate-500">Found items should be turned in to Campus Security.</p>
+            </form>
+
+            <div id="catalogFilterError" class="hidden rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200" role="alert"></div>
+          </section>
+
+          <section class="flex flex-wrap items-center gap-3 sm:gap-4 rounded-2xl px-4 py-3 bg-white/75 backdrop-blur-xl border border-white/90 shadow-[0_4px_20px_rgba(15,23,42,0.03)]" aria-label="Campus helpers">
+            <h2 class="shrink-0 text-sm sm:text-base font-extrabold text-slate-900">Campus Helpers</h2>
+            <div class="flex items-center -space-x-2" aria-label="Top campus helpers">
+              <% if (catalogFinders.length > 0) { %>
+                <% catalogFinders.slice(0, 5).forEach((helper, index) => { %>
+                  <span title="<%= helper.full_name %>" class="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-white dark:border-slate-800 text-[9px] font-extrabold <%= index % 2 === 0 ? 'bg-sky-200 text-sky-900' : 'bg-emerald-200 text-emerald-900' %>"><%= (helper.full_name || 'U').substring(0, 2).toUpperCase() %></span>
+                <% }) %>
+              <% } else { %>
+                <span class="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-sky-200 text-[9px] font-extrabold text-sky-900">HN</span>
               <% } %>
-            </section>
-          </aside>
+            </div>
+            <p class="min-w-[220px] flex-1 text-[11px] sm:text-xs text-slate-600">Thanks to everyone helping lost belongings find their way home.</p>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100/80 px-3 py-1.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">
+              <span class="material-symbols-outlined text-[14px]">check_circle</span>
+              <%= statsObj.total_claimed %> Successful Returns
+            </span>
+          </section>
+
+          <div class="relative min-h-[320px]">
+            <div id="catalogResults" class="min-h-[320px]" aria-live="polite" aria-busy="false">
+              <%- include('../partials/catalogItems') %>
+            </div>
+            <div id="catalogLoadingState" class="hidden absolute inset-0 z-10 flex items-start justify-center rounded-2xl bg-slate-950/10 pt-16 backdrop-blur-[1px]" role="status">
+              <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-4 py-2 text-xs font-bold text-slate-700 shadow-lg dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200">
+                <span class="material-symbols-outlined animate-spin text-base">progress_activity</span>
+                Updating campus items...
+              </span>
+            </div>
+          </div>
         </div>
       <% } else { %>
-      <!-- Hero Strip (Aligned with uploaded screenshot design) -->
-      <div class="rounded-3xl p-6 sm:p-8 bg-white/80 backdrop-blur-xl border border-white/90 shadow-[0_4px_24px_rgba(15,23,42,0.03)] flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
-        <div class="space-y-1.5 z-10 max-w-xl">
-          <div class="flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#2B5B84]/20 to-[#3B82F6]/20 border border-white/80 flex items-center justify-center shrink-0 text-[#2B5B84] shadow-xs">
-              <i data-lucide="sparkles" class="w-5 h-5 text-[#2B5B84]"></i>
-            </div>
-            <h1 class="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-slate-900">
-              Welcome, <%= user ? user.full_name : 'Guest' %>
-            </h1>
+      <!-- Full-Bleed Hero Banner Extending Behind Floating Navbar -->
+      <section class="dashboard-overview relative isolate w-full -mt-[82px] sm:-mt-[108px]">
+        <!-- Smooth Organic Wave Clip Path -->
+        <svg class="absolute w-0 h-0 pointer-events-none" aria-hidden="true">
+          <defs>
+            <clipPath id="dashboardHeroWaveClip" clipPathUnits="objectBoundingBox">
+              <path d="M 0,0 L 1,0 L 1,0.86 C 0.86,0.82 0.72,0.83 0.54,0.91 C 0.36,0.99 0.16,0.99 0,0.91 Z" />
+            </clipPath>
+          </defs>
+        </svg>
+
+        <div class="dashboard-overview__backdrop" aria-hidden="true">
+          <div class="dashboard-overview__art">
+            <svg viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <!-- Window with Soft Blinds -->
+                <rect x="492" y="24" width="186" height="196" rx="6" fill="var(--dashboard-hero-art-fill)" stroke-width="3.2"/>
+                <line x1="492" y1="116" x2="678" y2="116" stroke-width="2.5"/>
+                <line x1="585" y1="24" x2="585" y2="220" stroke-width="2" stroke-dasharray="6 6"/>
+                <rect x="506" y="38" width="158" height="64" rx="3" fill="var(--dashboard-hero-art-fill)" stroke-width="1.6"/>
+                <path d="M518 52H652M518 66H652M518 80H652" stroke-width="1.5" opacity="0.55"/>
+
+                <!-- Bulletin Board with Pinned Notices -->
+                <rect x="234" y="36" width="214" height="148" rx="5" fill="var(--dashboard-hero-art-wall)" stroke-width="3.2"/>
+                <rect x="246" y="48" width="190" height="124" rx="2" stroke-width="1.8" opacity="0.7"/>
+                <rect x="260" y="60" width="46" height="58" rx="2" fill="var(--dashboard-hero-art-fill)" stroke-width="1.8"/>
+                <path d="M270 76H296M270 88H292M270 100H288" stroke-width="1.6"/>
+                <rect x="320" y="58" width="44" height="44" rx="2" fill="var(--dashboard-hero-art-fill)" stroke-width="1.8"/>
+                <rect x="376" y="64" width="48" height="62" rx="2" fill="var(--dashboard-hero-art-fill)" stroke-width="1.8"/>
+                <path d="M385 80H414M385 93H408M385 106H412" stroke-width="1.6"/>
+                <rect x="320" y="114" width="44" height="42" rx="2" fill="var(--dashboard-hero-art-fill)" stroke-width="1.6"/>
+                <circle cx="283" cy="60" r="2.5" fill="currentColor"/>
+                <circle cx="342" cy="58" r="2.5" fill="currentColor"/>
+                <circle cx="400" cy="64" r="2.5" fill="currentColor"/>
+
+                <!-- Storage Shelves & Labeled Boxes (Right) -->
+                <rect x="716" y="18" width="272" height="236" rx="4" fill="var(--dashboard-hero-art-wall)" stroke-width="3.2"/>
+                <line x1="716" y1="92" x2="988" y2="92" stroke-width="3"/>
+                <line x1="716" y1="166" x2="988" y2="166" stroke-width="3"/>
+                <line x1="806" y1="18" x2="806" y2="254" stroke-width="2.4"/>
+                <line x1="898" y1="18" x2="898" y2="254" stroke-width="2.4"/>
+                <!-- Shelf Boxes & Labels -->
+                <rect x="732" y="38" width="58" height="54" rx="3" fill="var(--dashboard-hero-art-fill)" stroke-width="2"/>
+                <rect x="746" y="52" width="30" height="14" rx="2" stroke-width="1.5"/>
+                <rect x="822" y="34" width="60" height="58" rx="3" fill="var(--dashboard-hero-art-shade)" stroke-width="2"/>
+                <rect x="836" y="48" width="32" height="14" rx="2" stroke-width="1.5"/>
+                <rect x="914" y="42" width="58" height="50" rx="3" fill="var(--dashboard-hero-art-fill)" stroke-width="2"/>
+                <rect x="730" y="112" width="62" height="54" rx="3" fill="var(--dashboard-hero-art-shade)" stroke-width="2"/>
+                <rect x="820" y="108" width="64" height="58" rx="3" fill="var(--dashboard-hero-art-fill)" stroke-width="2"/>
+                <rect x="914" y="110" width="58" height="56" rx="3" fill="var(--dashboard-hero-art-shade)" stroke-width="2"/>
+                <rect x="732" y="184" width="60" height="52" rx="3" fill="var(--dashboard-hero-art-fill)" stroke-width="2"/>
+                <rect x="820" y="184" width="64" height="52" rx="3" fill="var(--dashboard-hero-art-shade)" stroke-width="2"/>
+                <rect x="914" y="182" width="58" height="54" rx="3" fill="var(--dashboard-hero-art-fill)" stroke-width="2"/>
+
+                <!-- L-Shaped Security Desk -->
+                <polygon points="158,274 630,274 988,334 988,354 612,294 158,294" fill="var(--dashboard-hero-art-fill)" stroke-width="3.4"/>
+                <rect x="176" y="294" width="436" height="172" fill="var(--dashboard-hero-art-shade)" stroke-width="3"/>
+                <!-- Desk Drawers -->
+                <rect x="196" y="308" width="166" height="68" rx="3" fill="var(--dashboard-hero-art-wall)" stroke-width="2.4"/>
+                <rect x="262" y="336" width="34" height="7" rx="3" fill="var(--dashboard-hero-art-fill)" stroke-width="1.8"/>
+                <rect x="196" y="388" width="166" height="66" rx="3" fill="var(--dashboard-hero-art-wall)" stroke-width="2.4"/>
+                <rect x="262" y="416" width="34" height="7" rx="3" fill="var(--dashboard-hero-art-fill)" stroke-width="1.8"/>
+                <!-- Right Wing of Desk -->
+                <polygon points="612,294 988,354 988,484 612,466" fill="var(--dashboard-hero-art-wall)" stroke-width="3"/>
+                <rect x="652" y="332" width="178" height="70" rx="3" fill="var(--dashboard-hero-art-fill)" stroke-width="2.2" transform="skewY(8)"/>
+
+                <!-- Computer Monitor on Desk -->
+                <rect x="472" y="160" width="132" height="86" rx="6" fill="var(--dashboard-hero-art-wall)" stroke-width="3.2"/>
+                <rect x="482" y="170" width="112" height="66" rx="3" fill="var(--dashboard-hero-art-fill)" stroke-width="1.8"/>
+                <rect x="528" y="246" width="20" height="16" fill="var(--dashboard-hero-art-shade)" stroke-width="2.2"/>
+                <rect x="506" y="262" width="64" height="12" rx="3" fill="var(--dashboard-hero-art-fill)" stroke-width="2.2"/>
+
+                <!-- Document Tray on Left of Desk -->
+                <polygon points="212,274 226,244 338,244 326,274" fill="var(--dashboard-hero-art-fill)" stroke-width="2.4"/>
+                <path d="M230 254H324M224 264H318" stroke-width="1.8"/>
+
+                <!-- Clipboard, Keys & Umbrella on Right Desk Wing -->
+                <polygon points="668,284 742,274 768,296 694,308" fill="var(--dashboard-hero-art-fill)" stroke-width="2.2"/>
+                <path d="M686 288L736 281M692 296L742 289" stroke-width="1.6"/>
+                <circle cx="774" cy="316" r="8" stroke-width="2.2"/>
+                <path d="M782 316L806 322M796 319V326M803 321V327" stroke-width="2"/>
+                <!-- Folded Umbrella -->
+                <path d="M726 320L822 302C832 300 836 310 826 314L726 320Z" fill="var(--dashboard-hero-art-fill)" stroke-width="2.2"/>
+                <path d="M824 306C834 304 838 312 830 318" stroke-width="2.4"/>
+                <!-- Pen Cup -->
+                <rect x="852" y="262" width="28" height="36" rx="4" fill="var(--dashboard-hero-art-fill)" stroke-width="2.2"/>
+                <path d="M860 262L856 244M868 262L872 246" stroke-width="2"/>
+
+                <!-- Leaning Student Backpack -->
+                <path d="M446 300V280C446 262 460 250 479 250H506C525 250 539 262 539 280V300" stroke-width="3.2"/>
+                <path d="M414 344C414 314 436 294 466 294H523C552 294 575 314 575 344L592 378L581 464C579 480 567 489 551 489H439C423 489 411 480 409 464L398 378L414 344Z" fill="var(--dashboard-hero-art-wall)" stroke-width="3.4"/>
+                <path d="M413 354C433 372 455 381 494 381C533 381 555 372 574 354" stroke-width="2.8"/>
+                <rect x="458" y="402" width="72" height="54" rx="10" fill="var(--dashboard-hero-art-fill)" stroke-width="2.6"/>
+                <path d="M474 418H514M494 381V398" stroke-width="2.6"/>
+                <path d="M413 380L387 454M574 380L599 454" stroke-width="2.6"/>
+              </g>
+            </svg>
           </div>
-          <p class="text-xs sm:text-sm text-slate-500 font-medium">
-            Quickly report, track, and recover lost items on campus.
-          </p>
-          <div class="pt-2">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200 shadow-2xs">
-              <span class="material-symbols-outlined text-[16px] text-emerald-600">check_circle</span>
-              <span>Live Recovery Ticker: <strong><%= (typeof stats !== 'undefined' && stats && statsObj.total_claimed) ? statsObj.total_claimed : 0 %></strong> recovered</span>
-            </div>
-          </div>
         </div>
 
-        <!-- Center Backpack Asset Illustration (From screenshot) -->
-        <div class="hidden lg:flex items-center justify-center shrink-0 opacity-90 select-none pointer-events-none">
-          <svg class="w-28 h-28 text-blue-200/90" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="25" y="32" width="70" height="72" rx="28" fill="#D6E4F0" />
-            <rect x="32" y="38" width="56" height="60" rx="22" fill="#ADCBE3" />
-            <path d="M42 32V24C42 16.268 48.268 10 56 10H64C71.732 10 78 16.268 78 24V32" stroke="#4682B4" stroke-width="6" stroke-linecap="round" />
-            <rect x="42" y="62" width="36" height="28" rx="10" fill="#EAF1F8" />
-            <path d="M52 70H68" stroke="#4682B4" stroke-width="4" stroke-linecap="round" />
-            <circle cx="60" cy="50" r="4" fill="#09436B" />
-          </svg>
-        </div>
-
-        <!-- Action Buttons (Stacked Pills matching screenshot) -->
-        <div class="flex flex-col gap-3 shrink-0 z-10 w-full sm:w-auto">
-          <% if (user) { %>
-            <a href="/items/new?type=lost" class="w-full sm:w-56 h-12 px-6 rounded-full bg-[#09436B] hover:bg-[#154E77] text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-between gap-4 cursor-pointer">
-              <span class="flex items-center gap-1.5">
-                <span class="text-base font-normal">+</span>
-                <span>Report Lost</span>
-              </span>
-              <span class="material-symbols-outlined text-base">chevron_right</span>
-            </a>
-            <% if (user && user.role !== 'guest') { %>
-              <a href="/items/new?type=found" class="w-full sm:w-56 h-12 px-6 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs sm:text-sm font-bold shadow-2xs transition flex items-center justify-between gap-4 cursor-pointer">
-                <span class="flex items-center gap-1.5">
-                  <span class="text-base font-normal">+</span>
-                  <span>Report Found</span>
-                </span>
-                <span class="material-symbols-outlined text-base">chevron_right</span>
-              </a>
-            <% } else { %>
-              <a href="/claims/guest-claim" class="w-full sm:w-56 h-12 px-6 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-xs sm:text-sm font-bold shadow-2xs transition flex items-center justify-between gap-4 cursor-pointer" title="Security Desk Routing">
-                <span class="flex items-center gap-1.5">
-                  <span class="material-symbols-outlined text-base text-slate-600">shield</span>
-                  <span>Security Desk</span>
-                </span>
-                <span class="material-symbols-outlined text-base">chevron_right</span>
-              </a>
-            <% } %>
-          <% } else { %>
-            <a href="/login" class="w-full sm:w-56 h-12 px-6 rounded-full bg-[#09436B] hover:bg-[#154E77] text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-between gap-4">
-              <span>Sign In</span>
-              <span class="material-symbols-outlined text-base">chevron_right</span>
-            </a>
-          <% } %>
-        </div>
-      </div>
-
-      <!-- Interactive Smart Match Spotlight Card (if any matches) -->
-      <% if (smartMatchList && smartMatchList.length > 0) { %>
-        <% const topMatch = smartMatchList[0]; %>
-        <% const matchScore = Math.min(99, Math.max(0, Number(topMatch.match_score || 0))); %>
-        <div class="dashboard-match-card relative overflow-hidden rounded-3xl bg-gradient-to-r from-teal-500/10 via-white/85 to-sky-500/10 backdrop-blur-xl border border-teal-200/60 p-5 sm:p-6 shadow-[0_8px_30px_rgba(13,148,136,0.08)] transition hover:border-teal-300">
-          <div class="dashboard-match-glow absolute -right-12 -top-12 w-44 h-44 rounded-full bg-teal-300/20 blur-2xl pointer-events-none"></div>
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
-            <div class="flex items-center gap-4 min-w-0">
-              <!-- Circular Progress Ring -->
-              <div class="relative w-12 h-12 flex-shrink-0 flex items-center justify-center">
-                <svg class="w-12 h-12 -rotate-90 transform" viewBox="0 0 36 36">
-                  <path class="text-teal-100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="3.2"></path>
-                  <path class="text-teal-600" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-dasharray="<%= matchScore %>, 100" stroke-linecap="round" stroke-width="3.2"></path>
+        <div class="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-6 xl:px-8 pt-[104px] sm:pt-[126px] pb-14 sm:pb-16">
+          <div class="flex min-h-[190px] sm:min-h-[215px] flex-col justify-between gap-6 lg:flex-row lg:items-center">
+            <div class="max-w-lg space-y-2.5">
+              <h1 class="dashboard-overview__title text-3xl font-extrabold tracking-tight sm:text-[42px] sm:leading-[1.12]">
+                Welcome back, <%= user ? user.full_name : 'Guest' %>
+                <svg class="inline-block w-5 h-5 sm:w-6 sm:h-6 -mt-2 ml-1 opacity-75" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M10 2L11.8 7.2L17 9L11.8 10.8L10 16L8.2 10.8L3 9L8.2 7.2L10 2ZM19 13L19.9 15.6L22.5 16.5L19.9 17.4L19 20L18.1 17.4L15.5 16.5L18.1 15.6L19 13Z"/>
                 </svg>
-                <span class="absolute text-[11px] font-bold text-teal-800"><%= matchScore %>%</span>
-              </div>
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <span class="dashboard-match-badge px-2 py-0.5 rounded-full bg-teal-600/10 text-teal-800 text-[11px] font-bold">Smart Match</span>
-                  <span class="dashboard-match-date text-xs text-slate-500 hidden sm:inline">Discovered <%= timeAgo(topMatch.date_reported || topMatch.created_at || new Date()) %></span>
-                </div>
-                <p class="dashboard-match-title text-sm sm:text-base font-bold text-slate-900 truncate mt-0.5">
-                  <%= topMatch.title || topMatch.item_name || 'Matched Item' %> found at <%= topMatch.location_found || topMatch.location_found_lost || 'CSPC Campus' %>
-                </p>
+              </h1>
+              <p class="dashboard-overview__description max-w-md text-sm sm:text-[15px] leading-relaxed">
+                Lost something around campus? Post a quick report or check with the Security Desk.
+              </p>
+              <div class="pt-1">
+                <span class="dashboard-overview__ticker inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold">
+                  <span class="material-symbols-outlined text-[15px] text-emerald-500">check_circle</span>
+                  <span>Live Recovery Ticker: <strong><%= statsObj.total_claimed %></strong> recovered</span>
+                </span>
               </div>
             </div>
-            <a href="/items/<%= topMatch.id %>" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-bold shadow-[0_4px_14px_rgba(13,148,136,0.3)] active:scale-95 transition">
-              <span>Review Match</span>
-              <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
-            </a>
+
+            <div class="flex flex-wrap items-center gap-3 lg:ml-auto lg:self-end lg:translate-y-6">
+              <% if (user) { %>
+                <a href="/items/new?type=lost" class="dashboard-overview__button dashboard-overview__button--primary inline-flex h-11 sm:h-12 items-center justify-between gap-4 rounded-full px-6 text-xs sm:text-sm font-bold transition sm:min-w-[164px]">
+                  <span class="flex items-center gap-2"><span class="text-lg leading-none">+</span><span>Report Lost</span></span>
+                  <span class="material-symbols-outlined text-base">chevron_right</span>
+                </a>
+                <% if (user.role !== 'guest') { %>
+                  <a href="/items/new?type=found" class="dashboard-overview__button dashboard-overview__button--secondary inline-flex h-11 sm:h-12 items-center justify-between gap-4 rounded-full px-6 text-xs sm:text-sm font-semibold transition sm:min-w-[164px]">
+                    <span class="flex items-center gap-2"><span class="text-lg leading-none">+</span><span>Report Found</span></span>
+                    <span class="material-symbols-outlined text-base">chevron_right</span>
+                  </a>
+                <% } else { %>
+                  <a href="/claims/guest-claim" class="dashboard-overview__button dashboard-overview__button--secondary inline-flex h-11 sm:h-12 items-center justify-between gap-4 rounded-full px-6 text-xs sm:text-sm font-semibold transition sm:min-w-[164px]" title="Security Desk Routing">
+                    <span class="flex items-center gap-2"><span class="material-symbols-outlined text-base">shield</span><span>Security Desk</span></span>
+                    <span class="material-symbols-outlined text-base">chevron_right</span>
+                  </a>
+                <% } %>
+              <% } else { %>
+                <a href="/login" class="dashboard-overview__button dashboard-overview__button--primary inline-flex h-11 sm:h-12 items-center justify-between gap-4 rounded-full px-6 text-xs sm:text-sm font-bold transition sm:min-w-[164px]">
+                  <span>Sign In</span><span class="material-symbols-outlined text-base">chevron_right</span>
+                </a>
+              <% } %>
+            </div>
           </div>
         </div>
-      <% } %>
+      </section>
 
-      <!-- 4 Glass Bento KPI Tiles (Matching Screenshot Style) -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Tile 1: Active Lost -->
-        <a href="/catalog?type=lost" class="p-5 rounded-3xl bg-white/85 backdrop-blur-xl border border-white/90 shadow-[0_4px_20px_rgba(15,23,42,0.03)] hover:shadow-md transition flex flex-col justify-between group">
-          <div class="flex items-center justify-between mb-4">
-            <div class="w-11 h-11 rounded-full bg-rose-50 text-rose-500 border border-rose-100 flex items-center justify-center">
-              <span class="material-symbols-outlined text-[20px]">search</span>
-            </div>
-            <span class="text-[11px] font-bold text-rose-600 bg-rose-50 px-3 py-1 rounded-full">Lost</span>
+      <div class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 xl:px-8 mt-3 sm:mt-5 space-y-5 sm:space-y-6">
+        <!-- Flash Toasts -->
+        <% if (typeof msg !== 'undefined' && msg) { %>
+          <div class="p-4 rounded-2xl bg-teal-50 border border-teal-200 text-teal-800 text-xs sm:text-sm flex items-center gap-3 shadow-xs">
+            <span class="material-symbols-outlined text-teal-600">check_circle</span>
+            <span class="font-medium"><%= msg %></span>
           </div>
-          <div>
-            <div class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-none"><%= statsObj.active_lost %></div>
-            <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mt-3 flex items-center justify-between">
-              <span>Active Lost</span>
-              <span class="material-symbols-outlined text-slate-400 group-hover:translate-x-0.5 transition-transform text-base">chevron_right</span>
-            </div>
+        <% } %>
+        <% if (typeof error !== 'undefined' && error) { %>
+          <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm flex items-center gap-3 shadow-xs">
+            <span class="material-symbols-outlined text-rose-600">error</span>
+            <span class="font-medium"><%= error %></span>
           </div>
-        </a>
+        <% } %>
 
-        <!-- Tile 2: Posted Found -->
-        <a href="/catalog?type=found" class="p-5 rounded-3xl bg-white/85 backdrop-blur-xl border border-white/90 shadow-[0_4px_20px_rgba(15,23,42,0.03)] hover:shadow-md transition flex flex-col justify-between group">
-          <div class="flex items-center justify-between mb-4">
-            <div class="w-11 h-11 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center">
-              <span class="material-symbols-outlined text-[20px]">inventory_2</span>
+        <!-- 4 Stat Cards Row (Directly Below Hero Wave with Clean Gap) -->
+        <div class="dashboard-overview__stats relative z-20 gap-4">
+          <a href="/catalog?type=lost" class="dashboard-stat-card group">
+            <div class="flex items-start gap-3.5">
+              <span class="dashboard-stat-card__icon dashboard-stat-card__icon--lost shrink-0"><span class="material-symbols-outlined">search</span></span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="dashboard-stat-card__title">Lost</span>
+                  <span class="dashboard-stat-card__badge dashboard-stat-card__badge--lost">Lost</span>
+                </div>
+                <span class="dashboard-stat-card__label">Active Lost</span>
+                <strong><%= statsObj.active_lost %></strong>
+              </div>
             </div>
-            <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">Found</span>
-          </div>
-          <div>
-            <div class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-none"><%= statsObj.active_found %></div>
-            <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mt-3 flex items-center justify-between">
-              <span>Posted Found</span>
-              <span class="material-symbols-outlined text-slate-400 group-hover:translate-x-0.5 transition-transform text-base">chevron_right</span>
+          </a>
+          <a href="/catalog?type=found" class="dashboard-stat-card group">
+            <div class="flex items-start gap-3.5">
+              <span class="dashboard-stat-card__icon dashboard-stat-card__icon--found shrink-0"><span class="material-symbols-outlined">inventory_2</span></span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="dashboard-stat-card__title">Found</span>
+                  <span class="dashboard-stat-card__badge dashboard-stat-card__badge--found">Found</span>
+                </div>
+                <span class="dashboard-stat-card__label">Posted Found</span>
+                <strong><%= statsObj.active_found %></strong>
+              </div>
             </div>
-          </div>
-        </a>
+          </a>
+          <a href="/catalog?status=claimed" class="dashboard-stat-card group">
+            <div class="flex items-start gap-3.5">
+              <span class="dashboard-stat-card__icon dashboard-stat-card__icon--resolved shrink-0"><span class="material-symbols-outlined">handshake</span></span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="dashboard-stat-card__title">Resolved</span>
+                  <span class="dashboard-stat-card__badge dashboard-stat-card__badge--resolved">Resolved</span>
+                </div>
+                <span class="dashboard-stat-card__label">Reunited Total</span>
+                <strong><%= statsObj.total_claimed %></strong>
+              </div>
+            </div>
+          </a>
+          <% const rate = statsObj.total_reports > 0 ? Math.min(100, Math.round((statsObj.total_claimed / statsObj.total_reports) * 100)) : 0; %>
+          <a href="<%= user ? '/my-reports' : '/catalog' %>" class="dashboard-stat-card group">
+            <div class="flex items-start gap-3.5">
+              <span class="dashboard-stat-card__icon dashboard-stat-card__icon--rate shrink-0"><span class="material-symbols-outlined">verified_user</span></span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="dashboard-stat-card__title">Rate</span>
+                  <span class="dashboard-stat-card__badge dashboard-stat-card__badge--rate">Rate</span>
+                </div>
+                <span class="dashboard-stat-card__label">Recovery Rate</span>
+                <strong><%= rate %>%</strong>
+              </div>
+            </div>
+          </a>
+        </div>
 
-        <!-- Tile 3: Reunited Total -->
-        <a href="/catalog?status=claimed" class="p-5 rounded-3xl bg-white/85 backdrop-blur-xl border border-white/90 shadow-[0_4px_20px_rgba(15,23,42,0.03)] hover:shadow-md transition flex flex-col justify-between group">
-          <div class="flex items-center justify-between mb-4">
-            <div class="w-11 h-11 rounded-full bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center">
-              <span class="material-symbols-outlined text-[20px]">handshake</span>
-            </div>
-            <span class="text-[11px] font-bold text-amber-700 bg-amber-50 px-3 py-1 rounded-full">Resolved</span>
-          </div>
-          <div>
-            <div class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-none"><%= statsObj.total_claimed %></div>
-            <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mt-3 flex items-center justify-between">
-              <span>Reunited Total</span>
-              <span class="material-symbols-outlined text-slate-400 group-hover:translate-x-0.5 transition-transform text-base">chevron_right</span>
-            </div>
-          </div>
-        </a>
-
-        <!-- Tile 4: Recovery Rate -->
-        <% const rate = statsObj.total_reports > 0 ? Math.min(100, Math.round((statsObj.total_claimed / statsObj.total_reports) * 100)) : 25; %>
-        <a href="<%= user ? '/my-reports' : '/catalog' %>" class="p-5 rounded-3xl bg-white/85 backdrop-blur-xl border border-white/90 shadow-[0_4px_20px_rgba(15,23,42,0.03)] hover:shadow-md transition flex flex-col justify-between group">
-          <div class="flex items-center justify-between mb-4">
-            <div class="w-11 h-11 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center">
-              <span class="material-symbols-outlined text-[20px]">verified_user</span>
-            </div>
-            <span class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-full">Rate</span>
-          </div>
-          <div>
-            <div class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-none"><%= rate %>%</div>
-            <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mt-3 flex items-center justify-between">
-              <span>Recovery Rate</span>
-              <span class="material-symbols-outlined text-slate-400 group-hover:translate-x-0.5 transition-transform text-base">chevron_right</span>
-            </div>
-          </div>
-        </a>
-      </div>
-
-      <!-- Responsive dual-column dashboard with balanced side gutters -->
+      <!-- Responsive 50/50 dual-column dashboard aligning with the 4-card grid above -->
       <% if (user) { %>
-        <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.65fr)_minmax(18rem,1fr)] xl:grid-cols-[minmax(0,1.75fr)_minmax(20rem,1fr)] gap-5 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 items-stretch">
           
           <!-- Left panel: My Reported Items with 4-Step Tracker -->
-          <div class="min-w-0 rounded-3xl bg-white/85 backdrop-blur-xl border border-white/90 shadow-[0_4px_20px_rgba(15,23,42,0.03)] p-4 sm:p-6 space-y-4">
+          <div class="min-w-0 h-full rounded-2xl sm:rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200/80 shadow-[0_4px_20px_rgba(15,23,42,0.04)] p-4 sm:p-6 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100/90 pb-4">
               <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700">
@@ -495,7 +409,7 @@
                 </div>
                 <h2 class="text-base font-bold tracking-tight text-slate-900">My Reported Items</h2>
                 <span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-bold">
-                  <%= myReports ? myReports.length : 0 %> active
+                  <%= displayedActiveReportCount %> active
                 </span>
               </div>
               <a href="/my-reports" class="text-xs font-bold text-[#09436B] hover:underline flex items-center gap-1">
@@ -504,7 +418,7 @@
               </a>
             </div>
 
-            <% if (!myReports || myReports.length === 0) { %>
+            <% if (recentActiveReports.length === 0) { %>
               <!-- Empty state -->
               <div class="py-10 text-center space-y-4">
                 <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
@@ -520,7 +434,7 @@
               </div>
             <% } else { %>
               <div class="space-y-3">
-                <% myReports.forEach(r => { %>
+                <% recentActiveReports.forEach(r => { %>
                   <div class="rounded-2xl p-4 bg-white border border-slate-200/70 shadow-2xs hover:border-slate-300 transition space-y-3">
                     <div class="flex items-start justify-between gap-3">
                       <div class="flex items-center gap-3 min-w-0">
@@ -589,47 +503,44 @@
           </div>
 
           <!-- Right panel: Live Peer Claim Widget -->
-          <div class="min-w-0 rounded-3xl bg-white/85 backdrop-blur-xl border border-white/90 shadow-[0_4px_20px_rgba(15,23,42,0.03)] p-4 sm:p-6 flex flex-col justify-between gap-4">
+          <div class="min-w-0 h-full rounded-2xl sm:rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200/80 shadow-[0_4px_20px_rgba(15,23,42,0.04)] p-4 sm:p-6 flex flex-col justify-between gap-4">
             <div>
               <div class="flex items-center justify-between pb-4 border-b border-slate-100/90">
                 <div class="flex items-center gap-2">
                   <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
                   <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800">Live Peer Claim</h2>
                 </div>
-                <% if (activeRecentClaim) { %>
-                  <span class="text-[10px] font-bold text-slate-400">Claim #<%= activeRecentClaim.id %></span>
-                <% } %>
+                <span class="text-[10px] font-bold text-slate-400"><%= activeRecentClaims.length %> active</span>
               </div>
 
-              <% if (activeRecentClaim) { %>
+              <% if (activeRecentClaims.length > 0) { %>
                 <div class="mt-4 space-y-3">
-                  <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-700 shrink-0">
-                      <span class="material-symbols-outlined text-[18px]">handshake</span>
-                    </div>
-                    <div class="min-w-0">
-                      <h4 class="text-xs sm:text-sm font-bold text-slate-900 truncate"><%= activeRecentClaim.item_name %></h4>
-                      <p class="text-[11px] text-slate-500">Peer: <%= (user && activeRecentClaim.claimant_id === user.id) ? activeRecentClaim.reporter_name : activeRecentClaim.claimant_name %></p>
-                    </div>
-                  </div>
-
-                  <!-- Mini Chat Preview Bubble -->
-                  <div class="p-3.5 rounded-2xl bg-slate-50/90 border border-slate-200/60 relative">
-                    <div class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-500 mb-1">
-                      <span class="material-symbols-outlined text-[12px] text-teal-600">forum</span>
-                      <span>Latest Activity • <%= activeRecentClaim.last_message_at ? timeAgo(activeRecentClaim.last_message_at) : 'Active' %></span>
-                    </div>
-                    <p class="text-xs text-slate-700 italic line-clamp-2 leading-relaxed">
-                      "<%= activeRecentClaim.last_message || activeRecentClaim.proof_details %>"
-                    </p>
-                  </div>
-                </div>
-
-                <div class="pt-4 border-t border-slate-100 mt-4">
-                  <a href="/claims/<%= activeRecentClaim.id %>" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-slate-900 to-slate-800 hover:brightness-110 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95 shadow-xs">
-                    <span class="material-symbols-outlined text-[16px]">chat</span>
-                    <span>Open Conversation</span>
-                  </a>
+                  <% activeRecentClaims.forEach(recentClaimItem => { %>
+                    <article class="rounded-2xl border border-slate-200/70 bg-white/70 p-3">
+                      <div class="flex items-start justify-between gap-3">
+                        <div class="flex min-w-0 items-center gap-3">
+                          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-100 bg-amber-50 text-amber-700">
+                            <span class="material-symbols-outlined text-[18px]">handshake</span>
+                          </div>
+                          <div class="min-w-0">
+                            <h4 class="truncate text-xs font-bold text-slate-900 sm:text-sm"><%= recentClaimItem.item_name %></h4>
+                            <p class="truncate text-[11px] text-slate-500">
+                              Peer: <%= user && String(recentClaimItem.claimant_id) === String(user.id) ? recentClaimItem.reporter_name : recentClaimItem.claimant_name %>
+                            </p>
+                          </div>
+                        </div>
+                        <span class="shrink-0 text-[10px] font-semibold text-slate-400">
+                          <%= recentClaimItem.last_message_at ? timeAgo(recentClaimItem.last_message_at) : 'Active' %>
+                        </span>
+                      </div>
+                      <p class="mt-2 line-clamp-2 text-xs italic leading-relaxed text-slate-700">
+                        "<%= recentClaimItem.last_message || recentClaimItem.proof_details || 'Claim started' %>"
+                      </p>
+                      <a href="/claims/<%= recentClaimItem.id %>" class="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[#09436B] hover:underline">
+                        Open conversation <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+                      </a>
+                    </article>
+                  <% }) %>
                 </div>
               <% } else { %>
                 <!-- Quick Community Guidance Matching Screenshot -->
@@ -662,18 +573,20 @@
           </div>
           <div>
             <h2 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight">Campus Items Feed</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Live active lost and found reports across CSPC Nabua Campus</p>
+            <p class="text-xs text-slate-500 mt-0.5">Active lost and found reports posted in the last 7 days</p>
           </div>
         </div>
 
-        <form method="GET" action="/dashboard" class="flex flex-wrap items-center gap-2.5">
+        <div class="w-full min-w-0 md:flex-1">
+        <form id="dashboardFeedFilterForm" method="GET" action="/dashboard" class="flex flex-wrap items-center gap-2.5 md:justify-end">
+          <input type="hidden" name="period" value="week"/>
           <div class="relative">
-            <input type="text" name="q" value="<%= activeFilters.q %>" placeholder="Search item, location..." class="w-48 sm:w-64 h-10 pl-9 pr-4 rounded-full bg-slate-50/80 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3B82F6] focus:bg-white shadow-2xs transition"/>
+            <input id="dashboardFeedSearch" type="text" name="q" value="<%= activeFilters.q %>" placeholder="Search item, location..." class="w-48 sm:w-64 h-10 pl-9 pr-4 rounded-full bg-slate-50/80 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3B82F6] focus:bg-white shadow-2xs transition"/>
             <span class="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-base">search</span>
           </div>
 
           <div class="relative">
-            <select name="type" onchange="this.form.submit()" class="h-10 pl-3.5 pr-8 rounded-full bg-slate-50/80 border border-slate-200 text-xs text-slate-700 font-bold focus:outline-none shadow-2xs appearance-none cursor-pointer">
+            <select id="dashboardFeedTypeFilter" name="type" class="h-10 pl-3.5 pr-8 rounded-full bg-slate-50/80 border border-slate-200 text-xs text-slate-700 font-bold focus:outline-none shadow-2xs appearance-none cursor-pointer">
               <option value="">All Types</option>
               <option value="lost" <%= activeFilters.type === 'lost' ? 'selected' : '' %>>Lost Only</option>
               <option value="found" <%= activeFilters.type === 'found' ? 'selected' : '' %>>Found Only</option>
@@ -682,7 +595,7 @@
           </div>
 
           <div class="relative">
-            <select name="category" onchange="this.form.submit()" class="h-10 pl-3.5 pr-8 rounded-full bg-slate-50/80 border border-slate-200 text-xs text-slate-700 font-bold focus:outline-none shadow-2xs appearance-none cursor-pointer">
+            <select id="dashboardFeedCategoryFilter" name="category" class="h-10 pl-3.5 pr-8 rounded-full bg-slate-50/80 border border-slate-200 text-xs text-slate-700 font-bold focus:outline-none shadow-2xs appearance-none cursor-pointer">
               <option value="">All Categories</option>
               <% categories.forEach(cat => { %>
                 <option value="<%= cat %>" <%= activeFilters.category === cat ? 'selected' : '' %>><%= cat %></option>
@@ -696,74 +609,21 @@
             <span>Filter</span>
           </button>
         </form>
+        <div id="dashboardFeedFilterError" class="hidden mt-3 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800" role="alert"></div>
+        </div>
       </div>
 
       <!-- Items Grid Gallery -->
-      <div>
-        <% if (items.length === 0) { %>
-          <div class="p-12 text-center rounded-3xl bg-white/70 backdrop-blur-md border border-slate-200/80 shadow-xs">
-            <div class="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-3 text-slate-400">
-              <span class="material-symbols-outlined text-3xl">inventory</span>
-            </div>
-            <h3 class="text-sm font-bold text-slate-900">No matching campus items</h3>
-            <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Try clearing search filters or report this belonging to the community.</p>
-          </div>
-        <% } else { %>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            <% items.forEach(item => { %>
-              <div class="group rounded-3xl bg-white/85 backdrop-blur-xl border border-white/90 overflow-hidden shadow-[0_4px_20px_rgba(15,23,42,0.03)] hover:border-slate-300 hover:shadow-md transition flex flex-col justify-between">
-                <div>
-                  <!-- Image / Fallback -->
-                  <div class="p-3 pb-0">
-                    <div class="h-36 rounded-2xl bg-gradient-to-br from-slate-100 to-slate-200/80 flex items-center justify-center relative overflow-hidden">
-                      <% if (item.primary_image_path) { %>
-                        <img src="<%= item.primary_image_path %>" alt="<%= item.item_name %>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
-                      <% } else { %>
-                        <span class="material-symbols-outlined text-slate-400 text-[36px]">
-                          <%= item.category === 'Electronics' ? 'devices' : (item.category === 'Keys & Lanyards' ? 'badge' : 'category') %>
-                        </span>
-                      <% } %>
-                      
-                      <!-- Masked Badge -->
-                      <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-white/90 backdrop-blur-md text-slate-700 text-[10px] font-bold flex items-center gap-1 shadow-2xs border border-white/60">
-                        <span class="material-symbols-outlined text-[11px]">lock</span>
-                        <span><%= item.report_type === 'found' ? 'Found' : 'Lost' %></span>
-                      </span>
-
-                      <% if (item.status === 'claimed' || item.status === 'returned') { %>
-                        <span class="absolute top-2 right-2 px-2.5 py-0.5 rounded-full bg-slate-900/80 text-white text-[10px] font-bold">
-                          Claimed
-                        </span>
-                      <% } %>
-                    </div>
-                  </div>
-
-                  <!-- Details -->
-                  <div class="p-4 space-y-2">
-                    <div>
-                      <h3 class="text-xs sm:text-sm font-bold text-slate-900 truncate"><%= item.item_name %></h3>
-                      <div class="inline-flex items-center gap-1 text-[11px] text-slate-500 mt-0.5">
-                        <span class="material-symbols-outlined text-[13px] text-slate-400">location_on</span>
-                        <span class="truncate"><%= item.location_found_lost %></span>
-                      </div>
-                    </div>
-                    <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                      <%= item.description %>
-                    </p>
-                  </div>
-                </div>
-
-                <!-- Footer CTA -->
-                <div class="p-4 pt-0">
-                  <a href="/items/<%= item.id %>" class="w-full py-2.5 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-2xs hover:border-[#2B5B84]">
-                    <span>View Details</span>
-                    <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
-                  </a>
-                </div>
-              </div>
-            <% }) %>
-          </div>
-        <% } %>
+      <div class="relative min-h-[320px]">
+        <div id="dashboardFeedResults" class="min-h-[320px]" aria-live="polite" aria-busy="false">
+          <%- include('../partials/dashboardFeedItems') %>
+        </div>
+        <div id="dashboardFeedLoadingState" class="hidden absolute inset-0 z-10 flex items-start justify-center rounded-2xl bg-slate-950/10 pt-16 backdrop-blur-[1px]" role="status">
+          <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-4 py-2 text-xs font-bold text-slate-700 shadow-lg">
+            <span class="material-symbols-outlined animate-spin text-base">progress_activity</span>
+            Updating campus items...
+          </span>
+        </div>
       </div>
       <% } %>
     </div>
@@ -780,5 +640,213 @@
       <div>© 2026 CSPC Campus Care Network</div>
     </div>
   </footer>
+  <% if (isCatalog) { %>
+    <script>
+      (() => {
+        const filterForm = document.getElementById('catalogFilterForm');
+        const results = document.getElementById('catalogResults');
+        const loadingState = document.getElementById('catalogLoadingState');
+        const filterError = document.getElementById('catalogFilterError');
+        const typeFilter = document.getElementById('catalogTypeFilter');
+        const typeLinks = Array.from(document.querySelectorAll('[data-catalog-type]'));
+        if (!filterForm || !results || !loadingState || !filterError || !typeFilter) return;
+
+        let activeRequest = null;
+        let requestSequence = 0;
+
+        function setActiveType(type) {
+          typeFilter.value = type;
+          typeLinks.forEach((link) => {
+            const isActive = link.dataset.catalogType === type;
+            link.setAttribute('aria-current', isActive ? 'page' : 'false');
+            link.classList.toggle('bg-[#09436B]', isActive);
+            link.classList.toggle('text-white', isActive);
+            link.classList.toggle('shadow-sm', isActive);
+            link.classList.toggle('text-slate-600', !isActive);
+            link.classList.toggle('hover:bg-white', !isActive);
+          });
+        }
+
+        function updateControlsFromUrl(url) {
+          filterForm.elements.q.value = url.searchParams.get('q') || '';
+          filterForm.elements.category.value = url.searchParams.get('category') || '';
+          filterForm.elements.period.value = url.searchParams.get('period') || '';
+          const type = url.searchParams.get('type');
+          setActiveType(['lost', 'found'].includes(type) ? type : '');
+        }
+
+        function urlFromForm(typeOverride) {
+          const parameters = new URLSearchParams(new FormData(filterForm));
+          if (typeOverride !== undefined) parameters.set('type', typeOverride);
+          const url = new URL(filterForm.action, window.location.href);
+          url.search = parameters.toString();
+          return url;
+        }
+
+        async function updateResults(url, pushHistory) {
+          if (activeRequest) activeRequest.abort();
+          const controller = new AbortController();
+          activeRequest = controller;
+          const sequence = ++requestSequence;
+          results.setAttribute('aria-busy', 'true');
+          loadingState.classList.remove('hidden');
+          filterError.classList.add('hidden');
+
+          try {
+            const response = await fetch(url.href, {
+              method: 'GET',
+              credentials: 'same-origin',
+              headers: {
+                'Accept': 'text/html',
+                'X-Requested-With': 'XMLHttpRequest'
+              },
+              signal: controller.signal
+            });
+            if (!response.ok) throw new Error(`Catalog request failed (${response.status}).`);
+            if (!(response.headers.get('content-type') || '').toLowerCase().includes('text/html')) {
+              throw new Error('The server returned an unexpected catalog response.');
+            }
+
+            const html = await response.text();
+            if (sequence !== requestSequence) return;
+            results.innerHTML = html;
+            updateControlsFromUrl(url);
+            if (pushHistory && window.location.href !== url.href) {
+              window.history.pushState({ catalogFilters: true }, '', url.href);
+            }
+          } catch (error) {
+            if (error.name === 'AbortError' || sequence !== requestSequence) return;
+            console.error('Unable to update catalog results:', error);
+            filterError.textContent = 'Unable to update campus items right now. Your current results are still shown; please try again.';
+            filterError.classList.remove('hidden');
+          } finally {
+            if (sequence === requestSequence) {
+              results.setAttribute('aria-busy', 'false');
+              loadingState.classList.add('hidden');
+              activeRequest = null;
+            }
+          }
+        }
+
+        filterForm.addEventListener('submit', (event) => {
+          event.preventDefault();
+          updateResults(urlFromForm(), true);
+        });
+
+        filterForm.querySelectorAll('select').forEach((select) => {
+          select.addEventListener('change', () => filterForm.requestSubmit());
+        });
+
+        filterForm.addEventListener('click', (event) => {
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          const typeLink = event.target.closest('[data-catalog-type]');
+          if (!typeLink) return;
+          event.preventDefault();
+          updateResults(urlFromForm(typeLink.dataset.catalogType), true);
+        });
+
+        results.addEventListener('click', (event) => {
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          const clearLink = event.target.closest('[data-catalog-clear]');
+          if (!clearLink) return;
+          event.preventDefault();
+          updateResults(new URL(clearLink.href), true);
+        });
+
+        window.addEventListener('popstate', () => {
+          const url = new URL(window.location.href);
+          updateControlsFromUrl(url);
+          updateResults(url, false);
+        });
+      })();
+    </script>
+  <% } else { %>
+    <script>
+      (() => {
+        const filterForm = document.getElementById('dashboardFeedFilterForm');
+        const results = document.getElementById('dashboardFeedResults');
+        const loadingState = document.getElementById('dashboardFeedLoadingState');
+        const filterError = document.getElementById('dashboardFeedFilterError');
+        if (!filterForm || !results || !loadingState || !filterError) return;
+
+        let activeRequest = null;
+        let requestSequence = 0;
+
+        function urlFromForm() {
+          const parameters = new URLSearchParams(new FormData(filterForm));
+          const url = new URL(filterForm.action, window.location.href);
+          url.search = parameters.toString();
+          return url;
+        }
+
+        function updateControlsFromUrl(url) {
+          filterForm.elements.q.value = url.searchParams.get('q') || '';
+          filterForm.elements.type.value = url.searchParams.get('type') || '';
+          filterForm.elements.category.value = url.searchParams.get('category') || '';
+          filterForm.elements.period.value = 'week';
+        }
+
+        async function updateResults(url, pushHistory) {
+          if (activeRequest) activeRequest.abort();
+          const controller = new AbortController();
+          activeRequest = controller;
+          const sequence = ++requestSequence;
+          results.setAttribute('aria-busy', 'true');
+          loadingState.classList.remove('hidden');
+          filterError.classList.add('hidden');
+
+          try {
+            const response = await fetch(url.href, {
+              method: 'GET',
+              credentials: 'same-origin',
+              headers: {
+                'Accept': 'text/html',
+                'X-Requested-With': 'XMLHttpRequest'
+              },
+              signal: controller.signal
+            });
+            if (!response.ok) throw new Error(`Dashboard feed request failed (${response.status}).`);
+            if (!(response.headers.get('content-type') || '').toLowerCase().includes('text/html')) {
+              throw new Error('The server returned an unexpected dashboard feed response.');
+            }
+
+            const html = await response.text();
+            if (sequence !== requestSequence) return;
+            results.innerHTML = html;
+            updateControlsFromUrl(url);
+            if (pushHistory && window.location.href !== url.href) {
+              window.history.pushState({ dashboardFeedFilters: true }, '', url.href);
+            }
+          } catch (error) {
+            if (error.name === 'AbortError' || sequence !== requestSequence) return;
+            console.error('Unable to update dashboard feed:', error);
+            filterError.textContent = 'Unable to update campus items right now. Your current results are still shown; please try again.';
+            filterError.classList.remove('hidden');
+          } finally {
+            if (sequence === requestSequence) {
+              results.setAttribute('aria-busy', 'false');
+              loadingState.classList.add('hidden');
+              activeRequest = null;
+            }
+          }
+        }
+
+        filterForm.addEventListener('submit', (event) => {
+          event.preventDefault();
+          updateResults(urlFromForm(), true);
+        });
+
+        filterForm.querySelectorAll('select').forEach((select) => {
+          select.addEventListener('change', () => filterForm.requestSubmit());
+        });
+
+        window.addEventListener('popstate', () => {
+          const url = new URL(window.location.href);
+          updateControlsFromUrl(url);
+          updateResults(url, false);
+        });
+      })();
+    </script>
+  <% } %>
 </body>
 </html>

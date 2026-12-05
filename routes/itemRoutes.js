@@ -17,6 +17,8 @@ router.get('/catalog', controller.showDashboard);
 // Dedicated full-page Report Item form
 router.get('/items/new', requireNonAdminAuth, controller.showNewReportForm);
 
+router.post('/items/report/matches', requireNonAdminAuth, controller.previewReportMatches);
+
 router.post('/items/report', requireNonAdminAuth, controller.createItemReport);
 
 // Guest route to security desk protocol
