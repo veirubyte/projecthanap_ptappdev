@@ -582,17 +582,238 @@ async function runOverhaulRegressionSuite() {
             isAdmin: false,
             isCatalog: false,
             filters: {},
+            stats: { active_lost: 3, active_found: 2, total_claimed: 0, total_reports: 0 },
+            totalActiveReportCount: 3,
             items: [],
             categories: ['Electronics'],
             categoryCounts: {},
-            smartMatches: [{ id: 10, item_name: 'Black Umbrella', location_found_lost: 'Library', match_score: 64, date_reported: new Date() }],
-            myReports: [{ id: 21, item_name: 'Lost Umbrella', report_type: 'lost', status: 'active', active_claim_count: 0, location_found_lost: 'Library', date_reported: new Date() }]
+            myReports: [
+                { id: 21, item_name: 'Lost Umbrella', report_type: 'lost', status: 'active', active_claim_count: 0, location_found_lost: 'Library', date_reported: new Date() },
+                { id: 22, item_name: 'Found Notebook', report_type: 'found', status: 'active', active_claim_count: 1, location_found_lost: 'Cafeteria', date_reported: new Date() },
+                { id: 23, item_name: 'Oldest Active Report', report_type: 'lost', status: 'active', active_claim_count: 0, location_found_lost: 'Gym', date_reported: new Date() }
+            ],
+            recentClaims: [
+                { id: 51, item_name: 'Umbrella', claimant_id: 2, claimant_name: 'Student', reporter_name: 'Peer One', last_message: 'First active claim', last_message_at: new Date(), status: 'pending' },
+                { id: 52, item_name: 'Notebook', claimant_id: 2, claimant_name: 'Student', reporter_name: 'Peer Two', last_message: 'Second active claim', last_message_at: new Date(), status: 'escalated' },
+                { id: 53, item_name: 'Oldest Claim', claimant_id: 2, claimant_name: 'Student', reporter_name: 'Peer Three', last_message: 'Third active claim', last_message_at: new Date(), status: 'pending' }
+            ]
         },
         { filename: path.join(PAGES_DIR, 'dashboard.ejs') }
     );
-    assert(dashboardHtml.includes('64%'), 'Dashboard Smart Match must render actual score');
-    assert(!dashboardHtml.includes('92%'), 'Dashboard must not hardcode 92% match score');
+    assert(dashboardHtml.includes('Welcome back, Student'), 'Dashboard must greet the signed-in user in its overview hero');
+    assert.strictEqual((dashboardHtml.match(/dashboard-stat-card group/g) || []).length, 4, 'Dashboard overview must render all four metric cards');
+    assert(dashboardHtml.includes('viewBox="0 0 1000 500"'), 'Dashboard hero must render its code-drawn campus scene');
+    assert.strictEqual((dashboardHtml.match(/src="\/HANAP-AI-ICON\.png"/g) || []).length, 2, 'HANAP assistant panel and launcher must use the supplied icon asset');
+    const dashboardStyles = fs.readFileSync(path.join(ROOT_DIR, 'public', 'css', 'style.css'), 'utf8');
+    assert(dashboardStyles.includes('--dashboard-hero-top:') && dashboardStyles.includes('html.dark {'), 'Dashboard hero palette must adapt to the selected theme');
+    assert(dashboardHtml.includes('Found Notebook') && !dashboardHtml.includes('Oldest Active Report'), 'Dashboard must show only the two most recent active reports');
+    assert(dashboardHtml.includes('/claims/51') && dashboardHtml.includes('/claims/52') && !dashboardHtml.includes('/claims/53'), 'Dashboard must show only the two most active claims');
+    assert(!dashboardHtml.includes('dashboard-match-card'), 'Dashboard must not render the Smart Match spotlight card');
     assert(dashboardHtml.includes('Cataloged'), 'Dashboard Step 2 must not claim Matched when active_claim_count is 0');
+    assert(dashboardHtml.includes('id="dashboardFeedResults"') && dashboardHtml.includes('id="dashboardFeedLoadingState"'), 'Dashboard feed must keep asynchronous results and loading feedback separate from the hero');
+    assert(dashboardHtml.includes('name="period" value="week"') && dashboardHtml.includes('last 7 days'), 'Dashboard feed must default to reports from the last seven days');
+    assert(dashboardHtml.includes('dashboardFeedFilters') && dashboardHtml.includes('X-Requested-With'), 'Dashboard feed filters must update asynchronously and support browser history');
+
+    const catalogHtml = ejs.render(
+        fs.readFileSync(path.join(PAGES_DIR, 'dashboard.ejs'), 'utf8'),
+        {
+            ...sharedViewLocals,
+            user: { id: 2, full_name: 'Student', email: 's@my.cspc.edu.ph', role: 'student' },
+            isAdmin: false,
+            isCatalog: true,
+            filters: { q: '', type: '', category: '', period: '', status: 'active' },
+            stats: { active_lost: 3, active_found: 2, total_claimed: 1, total_reports: 5 },
+            items: [
+                { id: 31, item_name: 'Red Umbrella', category: 'Other', report_type: 'lost', status: 'active', location_found_lost: 'Main Gate', date_reported: new Date(), reporter_name: 'Campus Helper' }
+            ],
+            categories: ['Electronics', 'Other'],
+            categoryCounts: { Electronics: 2, Other: 1 },
+            recognizedFinders: [{ full_name: 'Campus Helper', item_count: 2 }],
+            successfulHandovers: []
+        },
+        { filename: path.join(PAGES_DIR, 'dashboard.ejs') }
+    );
+    assert(catalogHtml.includes('aria-label="Catalog search and filters"'), 'Catalog must render the consolidated search and filter toolbar');
+    assert(catalogHtml.includes('Campus Helpers') && catalogHtml.includes('Successful Returns'), 'Catalog must render the community helpers banner');
+    assert(catalogHtml.includes('lg:grid-cols-3') && catalogHtml.includes('/items/31'), 'Catalog posts must render as a responsive item-card grid with detail links');
+    assert(catalogHtml.includes('bg-[#F4F7FB]') && catalogHtml.includes('Browse Catalog'), 'Catalog redesign must preserve the page background and existing navigation');
+    assert(catalogHtml.includes('id="catalogResults"') && catalogHtml.includes('id="catalogLoadingState"'), 'Catalog must keep async results and loading feedback in dedicated containers');
+    assert(catalogHtml.includes('data-catalog-item-count') && catalogHtml.includes('data-catalog-clear'), 'Catalog results must refresh the item count and keep clear-filters actions inside the replaceable results');
+    assert(catalogHtml.includes('history.pushState') && catalogHtml.includes("addEventListener('popstate'"), 'Catalog filters must update and restore URL history without a full-page navigation');
+    assert(catalogHtml.includes('X-Requested-With') && catalogHtml.includes("results.innerHTML = html"), 'Catalog filtering must fetch and replace only the results markup');
+
+    const originalFindCatalogReports = itemReportModel.findCatalogReports;
+    let ajaxCatalogFilters = null;
+    let ajaxRenderedView = null;
+    let ajaxRenderedLocals = null;
+    let ajaxResponseBody = null;
+    itemReportModel.findCatalogReports = async (filters) => {
+        ajaxCatalogFilters = filters;
+        return [[{ id: 31, item_name: 'Red Umbrella', category: 'Other', report_type: 'found', status: 'active', location_found_lost: 'Main Gate', date_reported: new Date(), reporter_name: 'Campus Helper' }]];
+    };
+    const ajaxRes = {
+        statusCode: 200,
+        render(view, locals, callback) {
+            ajaxRenderedView = view;
+            ajaxRenderedLocals = locals;
+            callback(null, '<section>filtered catalog items</section>');
+            return this;
+        },
+        status(code) {
+            this.statusCode = code;
+            return this;
+        },
+        json(payload) {
+            this.jsonPayload = payload;
+            return this;
+        },
+        send(html) {
+            ajaxResponseBody = html;
+            return this;
+        }
+    };
+    try {
+        await itemController.showDashboard({
+            path: '/catalog',
+            session: {},
+            query: { type: 'found', category: 'Other', period: 'week', q: 'umbrella' },
+            xhr: true
+        }, ajaxRes);
+    } finally {
+        itemReportModel.findCatalogReports = originalFindCatalogReports;
+    }
+    assert.strictEqual(ajaxRenderedView, 'partials/catalogItems', 'Catalog XHR requests must render only the item-results partial');
+    assert.strictEqual(ajaxResponseBody, '<section>filtered catalog items</section>', 'Catalog XHR requests must send the rendered results markup');
+    assert.strictEqual(ajaxCatalogFilters.typeFilter, 'found', 'Catalog XHR requests must preserve the type filter');
+    assert.strictEqual(ajaxCatalogFilters.catFilter, 'Other', 'Catalog XHR requests must preserve the category filter');
+    assert.strictEqual(ajaxCatalogFilters.periodFilter, 'week', 'Catalog XHR requests must preserve the period filter');
+    assert.strictEqual(ajaxCatalogFilters.q, 'umbrella', 'Catalog XHR requests must preserve the search query');
+    assert.deepStrictEqual(ajaxRenderedLocals.filters, { q: 'umbrella', type: 'found', category: 'Other', period: 'week' }, 'Catalog XHR partials must receive active filters for the clear-filters action');
+
+    let ajaxDashboardFilters = null;
+    let ajaxDashboardView = null;
+    let ajaxDashboardLocals = null;
+    itemReportModel.findCatalogReports = async (filters) => {
+        ajaxDashboardFilters = filters;
+        return [[], []];
+    };
+    const dashboardAjaxRes = {
+        statusCode: 200,
+        render(view, locals, callback) {
+            ajaxDashboardView = view;
+            ajaxDashboardLocals = locals;
+            callback(null, '<div>filtered dashboard feed</div>');
+            return this;
+        },
+        status(code) {
+            this.statusCode = code;
+            return this;
+        },
+        json(payload) {
+            this.jsonPayload = payload;
+            return this;
+        },
+        send(html) {
+            this.responseBody = html;
+            return this;
+        }
+    };
+    try {
+        await itemController.showDashboard({
+            path: '/dashboard',
+            session: { user: { id: 2, role: 'student' } },
+            query: { type: 'lost', category: 'Electronics', q: 'wallet' },
+            xhr: true
+        }, dashboardAjaxRes);
+    } finally {
+        itemReportModel.findCatalogReports = originalFindCatalogReports;
+    }
+    assert.strictEqual(ajaxDashboardView, 'partials/dashboardFeedItems', 'Dashboard XHR requests must render only the feed cards');
+    assert.strictEqual(dashboardAjaxRes.responseBody, '<div>filtered dashboard feed</div>', 'Dashboard XHR requests must return only the feed partial markup');
+    assert.strictEqual(ajaxDashboardFilters.periodFilter, 'week', 'Dashboard feed queries must default to reports from the last seven days');
+    assert.deepStrictEqual(ajaxDashboardLocals.filters, { q: 'wallet', type: 'lost', category: 'Electronics', period: 'week' }, 'Dashboard feed partials must receive all active filters');
+
+    let activeReportsSql = '';
+    await itemReportModel.showDashboardQuery5([2], [], {
+        execute: async (sql, params) => {
+            activeReportsSql = sql;
+            assert.deepStrictEqual(params, [2]);
+            return [[], []];
+        }
+    });
+    assert(/r\.status\s*=\s*'active'/i.test(activeReportsSql), 'Dashboard recent reports query must filter to active reports');
+    assert(/ORDER BY r\.date_reported DESC,\s*r\.id DESC/i.test(activeReportsSql), 'Dashboard recent reports must be ordered newest first');
+    assert(/LIMIT\s+2/i.test(activeReportsSql), 'Dashboard recent reports query must return at most two rows');
+
+    let activeClaimsSql = '';
+    await claimModel.showDashboardQuery2([2, 2], [], {
+        execute: async (sql, params) => {
+            activeClaimsSql = sql;
+            assert.deepStrictEqual(params, [2, 2]);
+            return [[], []];
+        }
+    });
+    assert(/c\.status IN \('pending', 'escalated'\)/i.test(activeClaimsSql), 'Dashboard peer claims must be active claims only');
+    assert(/ORDER BY COALESCE\(/i.test(activeClaimsSql), 'Dashboard peer claims must be ranked by latest activity');
+    assert(/LIMIT\s+2/i.test(activeClaimsSql), 'Dashboard peer claims query must return at most two rows');
+
+    let reportMatchSql = '';
+    await itemReportModel.findReportMatchCandidates(['found', 2], [], {
+        execute: async (sql, params) => {
+            reportMatchSql = sql;
+            assert.deepStrictEqual(params, ['found', 2]);
+            return [[], []];
+        }
+    });
+    assert(/r\.report_type\s*=\s*\?/i.test(reportMatchSql), 'Report match query must only return opposite-type reports');
+    assert(/r\.status\s*=\s*'active'/i.test(reportMatchSql), 'Report match query must only return active reports');
+    assert(/r\.user_id\s*<>\s*\?/i.test(reportMatchSql), 'Report match query must exclude the current user');
+    assert(!/ORDER BY r\.date_reported DESC\s+LIMIT/i.test(reportMatchSql), 'Report match query must return all possible high-match candidates');
+
+    const originalFindReportMatchCandidates = itemReportModel.findReportMatchCandidates;
+    let reportMatchParams;
+    itemReportModel.findReportMatchCandidates = async (params) => {
+        reportMatchParams = params;
+        return [[
+            { id: 201, report_type: 'found', item_name: 'Black Umbrella', category: 'Electronics', location_found_lost: 'Main Library', description: 'Black umbrella with blue handle and silver button', date_reported: '2026-01-01' },
+            { id: 202, report_type: 'found', item_name: 'Silver Phone', category: 'Electronics', location_found_lost: 'Main Library', description: 'Silver phone', date_reported: '2026-02-01' },
+            { id: 203, report_type: 'lost', item_name: 'Black Umbrella', category: 'Electronics', location_found_lost: 'Main Library', description: 'Black umbrella with blue handle and silver button', date_reported: '2026-03-01' },
+            { id: 204, report_type: 'found', item_name: 'Wallet', category: 'Electronics', location_found_lost: 'Main Library', description: 'Wallet', date_reported: '2026-04-01' }
+        ], []];
+    };
+    try {
+        const matchResponse = createMockRes();
+        await itemController.previewReportMatches({
+            body: {
+                report_type: 'lost',
+                item_name: 'Black Umbrella',
+                category: 'Electronics',
+                location_found_lost: 'Main Library',
+                description: 'Black umbrella with blue handle and silver button'
+            },
+            session: { user: { id: 2, role: 'student' } }
+        }, matchResponse);
+        assert.deepStrictEqual(reportMatchParams, ['found', 2], 'Lost reports must be compared only with found reports');
+        assert.deepStrictEqual(matchResponse.jsonPayload.matches.map((match) => match.id), [201, 202], 'Only 80%+ opposite-type matches should be returned, sorted highest score first');
+        assert.strictEqual(matchResponse.jsonPayload.matches[0].match_score, 99, 'Identical category, location, and item details should score 99');
+        assert(matchResponse.jsonPayload.matches[1].match_score >= 80, 'Returned matches must meet the 80% threshold');
+
+        const foundMatchResponse = createMockRes();
+        await itemController.previewReportMatches({
+            body: {
+                report_type: 'found',
+                item_name: 'Black Umbrella',
+                category: 'Electronics',
+                location_found_lost: 'Main Library',
+                description: 'Black umbrella with blue handle and silver button'
+            },
+            session: { user: { id: 2, role: 'student' } }
+        }, foundMatchResponse);
+        assert.deepStrictEqual(reportMatchParams, ['lost', 2], 'Found reports must be compared only with lost reports');
+        assert.deepStrictEqual(foundMatchResponse.jsonPayload.matches.map((match) => match.id), [203], 'Found reports must not match other found reports');
+    } finally {
+        itemReportModel.findReportMatchCandidates = originalFindReportMatchCandidates;
+    }
 
     const rejectedPostHtml = ejs.render(
         fs.readFileSync(path.join(PAGES_DIR, 'postDetail.ejs'), 'utf8'),
@@ -609,6 +830,7 @@ async function runOverhaulRegressionSuite() {
     );
     assert(rejectedPostHtml.includes('id="claimSubmitForm"'), 'Claimant must be allowed to re-claim after rejection');
     assert(rejectedPostHtml.includes('Previous Claim Rejected'), 'Rejection re-claim notice must display');
+    assert.strictEqual((rejectedPostHtml.match(/src="\/HANAP-AI-ICON\.png"/g) || []).length, 3, 'Campus Match Engine and shared assistant must use the HANAP AI icon');
 
     const closedChatHtml = ejs.render(
         fs.readFileSync(path.join(PAGES_DIR, 'chat.ejs'), 'utf8'),
@@ -654,6 +876,9 @@ async function runOverhaulRegressionSuite() {
     );
     assert(navbarAdminHtml.includes('href="/admin/handover"'), 'Admin navbar bell must point to /admin/handover');
     assert(navbarAdminHtml.includes('hanap_notifications_seen_count'), 'Navbar must track seen count so new alerts appear');
+    assert(navbarAdminHtml.includes('id="mobileNavDropdown"') && navbarAdminHtml.includes('aria-controls="mobileNavDropdown"'), 'The brand must control a dedicated responsive primary-navigation list');
+    assert(navbarAdminHtml.includes("hoverViewport.matches") && navbarAdminHtml.includes("event.key === 'Escape'"), 'The responsive brand menu must support hover, touch/click, and keyboard dismissal');
+    assert(!navbarAdminHtml.includes('id="guestMenuBtn"'), 'Mobile navigation must use the brand menu instead of a separate guest hamburger');
 
     const loginSrc = fs.readFileSync(path.join(PAGES_DIR, 'login.ejs'), 'utf8');
     assert(loginSrc.includes("getElementById('signInBtn')"), 'login.ejs submit handler must disable #signInBtn');

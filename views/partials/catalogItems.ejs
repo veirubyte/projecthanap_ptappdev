@@ -1,0 +1,65 @@
+<section aria-label="Campus item posts">
+  <div class="mb-3 flex items-center justify-between gap-3 px-1">
+    <h1 class="text-sm font-bold text-slate-900">Recent campus posts</h1>
+    <div class="flex items-center gap-3">
+      <% const catalogFilters = typeof filters !== 'undefined' && filters ? filters : {}; %>
+      <% if (items.length > 0 && (catalogFilters.q || catalogFilters.type || catalogFilters.category || catalogFilters.period)) { %>
+        <a href="/catalog" data-catalog-clear class="text-[10px] font-bold text-[#09436B] dark:text-sky-300 hover:underline">Clear filters</a>
+      <% } %>
+      <span data-catalog-item-count class="text-[10px] font-medium text-slate-500"><%= items.length %> <%= items.length === 1 ? 'item' : 'items' %></span>
+    </div>
+  </div>
+
+  <% if (items.length === 0) { %>
+    <div class="p-10 sm:p-14 text-center rounded-3xl bg-white/75 backdrop-blur-md border border-slate-200/80 shadow-xs">
+      <div class="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-3 text-slate-400">
+        <span class="material-symbols-outlined text-3xl">inventory_2</span>
+      </div>
+      <h2 class="text-sm font-bold text-slate-900">No matching campus items</h2>
+      <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Try another search or clear the filters to browse all active posts.</p>
+      <a href="/catalog" data-catalog-clear class="inline-flex mt-4 px-4 py-2 rounded-xl bg-[#09436B] text-white text-xs font-bold hover:bg-[#154E77]">Clear filters</a>
+    </div>
+  <% } else { %>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <% items.forEach(item => { %>
+        <article class="group flex min-w-0 flex-col overflow-hidden rounded-[22px] border border-slate-200/80 bg-white/85 shadow-[0_8px_24px_rgba(15,23,42,0.05)] backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 hover:border-sky-400/70 hover:shadow-[0_14px_32px_rgba(15,23,42,0.12)] dark:border-sky-300/35 dark:bg-slate-900/65">
+          <a href="/items/<%= item.id %>" aria-label="View <%= item.item_name %> details" class="relative block h-28 overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200/80 dark:from-slate-800 dark:to-slate-700">
+            <% if (item.primary_image_path) { %>
+              <img src="<%= item.primary_image_path %>" alt="<%= item.item_name %>" loading="lazy" class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"/>
+            <% } else { %>
+              <span class="material-symbols-outlined flex h-full w-full items-center justify-center text-[40px] text-slate-400"><%= item.category === 'Electronics' ? 'devices' : (item.category === 'Keys & Lanyards' ? 'badge' : 'category') %></span>
+            <% } %>
+            <span class="absolute right-3 top-3 rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-wide <%= item.report_type === 'found' ? 'bg-emerald-400 text-emerald-950' : 'bg-rose-400 text-rose-950' %>"><%= item.report_type %></span>
+            <% if (item.status === 'claimed' || item.status === 'returned') { %>
+              <span class="absolute left-3 top-3 rounded-full bg-slate-950/75 px-2.5 py-1 text-[9px] font-bold text-white"><%= item.status === 'returned' ? 'Returned' : 'Claimed' %></span>
+            <% } %>
+          </a>
+
+          <div class="flex flex-1 flex-col p-4">
+            <h2 class="truncate text-base sm:text-lg font-extrabold tracking-tight text-slate-900"><%= item.item_name %></h2>
+            <p class="mt-1 flex items-center gap-1.5 truncate text-[11px] text-slate-500">
+              <span class="material-symbols-outlined text-[15px] text-slate-400">location_on</span>
+              <span class="truncate"><%= item.location_found_lost %></span>
+            </p>
+
+            <div class="mt-4 flex items-center justify-between gap-2 border-t border-slate-200/70 pt-3 dark:border-slate-700">
+              <div class="flex min-w-0 items-center gap-2">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-100 text-[9px] font-extrabold text-sky-900 dark:bg-sky-900/60 dark:text-sky-100"><%= (item.reporter_name || 'U').substring(0, 2).toUpperCase() %></span>
+                <div class="min-w-0">
+                  <p class="truncate text-[11px] font-bold text-slate-800"><%= item.reporter_name || 'HANAP Campus Member' %></p>
+                  <p class="text-[9px] text-slate-500">Reported <%= timeAgo(item.date_reported) %></p>
+                </div>
+              </div>
+              <span class="max-w-[45%] truncate rounded-full bg-slate-100/90 px-2.5 py-1 text-[9px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"><%= item.category %></span>
+            </div>
+          </div>
+
+          <a href="/items/<%= item.id %>" class="flex min-h-10 items-center justify-center gap-1.5 border-t border-slate-200/70 text-[11px] font-bold text-sky-700 transition hover:bg-sky-50/70 dark:border-slate-700 dark:text-sky-300 dark:hover:bg-sky-950/40">
+            <span>View Details</span>
+            <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+          </a>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</section>

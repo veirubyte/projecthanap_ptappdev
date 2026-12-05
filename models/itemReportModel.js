@@ -91,20 +91,20 @@ async function showDashboardQuery5(params, values = [], connection = db) {
             SELECT r.*, ${primaryImageSelect},
                    (SELECT COUNT(*) FROM claims c WHERE c.item_id = r.id AND c.status IN ('pending', 'escalated')) AS active_claim_count
             FROM item_reports r
-            WHERE r.user_id = ?
-            ORDER BY r.date_reported DESC
-            LIMIT 4
+            WHERE r.user_id = ? AND r.status = 'active'
+            ORDER BY r.date_reported DESC, r.id DESC
+            LIMIT 2
         `, params);
 }
 
-async function findMatchCandidates(params, values = [], connection = db) {
+async function findReportMatchCandidates(params, values = [], connection = db) {
     return connection.execute(`
             SELECT r.id, r.report_type, r.item_name, r.category, r.location_found_lost, r.description, r.date_reported, ${primaryImageSelect}
             FROM item_reports r
             WHERE r.status = 'active'
+              AND r.report_type = ?
               AND r.user_id <> ?
             ORDER BY r.date_reported DESC
-            LIMIT 80
         `, params);
 }
 
@@ -446,7 +446,7 @@ module.exports = {
     showDashboardQuery3,
     showDashboardQuery4,
     showDashboardQuery5,
-    findMatchCandidates,
+    findReportMatchCandidates,
     showDashboardQuery6,
     createItemReport,
     showItemDetails,

@@ -17,6 +17,55 @@
   --text-primary: #0f172a;
   --text-muted: #64748b;
   --font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --dashboard-hero-base: transparent;
+  --dashboard-hero-top: #b8ddf4;
+  --dashboard-hero-mid: #d5ecfa;
+  --dashboard-hero-top-end: #eaf5fc;
+  --dashboard-hero-title: #0f172a;
+  --dashboard-hero-copy: #334155;
+  --dashboard-hero-art: #315a73;
+  --dashboard-hero-art-fill: rgba(255, 255, 255, 0.55);
+  --dashboard-hero-art-wall: rgba(219, 234, 254, 0.72);
+  --dashboard-hero-art-shade: rgba(176, 201, 224, 0.65);
+  --dashboard-hero-art-opacity: 0.88;
+  --dashboard-hero-card: rgba(255, 255, 255, 0.92);
+  --dashboard-hero-card-border: rgba(226, 232, 240, 0.95);
+  --dashboard-hero-card-ink: #0f172a;
+  --dashboard-hero-card-muted: #64748b;
+  --dashboard-hero-primary: #0d3b66;
+  --dashboard-hero-primary-ink: #ffffff;
+  --dashboard-hero-secondary: rgba(255, 255, 255, 0.94);
+  --dashboard-hero-secondary-ink: #0f172a;
+  --dashboard-hero-secondary-border: rgba(203, 213, 225, 0.9);
+  --dashboard-hero-ticker: rgba(220, 252, 231, 0.85);
+  --dashboard-hero-ticker-ink: #166534;
+  --dashboard-hero-ticker-border: rgba(34, 197, 94, 0.25);
+}
+
+html.dark {
+  --dashboard-hero-base: transparent;
+  --dashboard-hero-top: #091529;
+  --dashboard-hero-mid: #0e223d;
+  --dashboard-hero-top-end: #163154;
+  --dashboard-hero-title: #f8fafc;
+  --dashboard-hero-copy: #cbd5e1;
+  --dashboard-hero-art: #82b5d8;
+  --dashboard-hero-art-fill: rgba(30, 58, 95, 0.48);
+  --dashboard-hero-art-wall: rgba(15, 26, 51, 0.68);
+  --dashboard-hero-art-shade: rgba(15, 23, 42, 0.78);
+  --dashboard-hero-art-opacity: 0.78;
+  --dashboard-hero-card: rgba(15, 23, 42, 0.85);
+  --dashboard-hero-card-border: rgba(51, 65, 85, 0.75);
+  --dashboard-hero-card-ink: #f8fafc;
+  --dashboard-hero-card-muted: #94a3b8;
+  --dashboard-hero-primary: #64c8f2;
+  --dashboard-hero-primary-ink: #062139;
+  --dashboard-hero-secondary: rgba(15, 23, 42, 0.86);
+  --dashboard-hero-secondary-ink: #f1f5f9;
+  --dashboard-hero-secondary-border: rgba(148, 163, 184, 0.35);
+  --dashboard-hero-ticker: rgba(16, 87, 63, 0.42);
+  --dashboard-hero-ticker-ink: #bbf7d0;
+  --dashboard-hero-ticker-border: rgba(74, 222, 128, 0.28);
 }
 
 body {
@@ -26,6 +75,291 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.dashboard-overview {
+  position: relative;
+  background: var(--dashboard-hero-base);
+}
+
+.dashboard-overview__backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(120deg, var(--dashboard-hero-top) 0%, var(--dashboard-hero-mid) 50%, var(--dashboard-hero-top-end) 100%);
+  -webkit-clip-path: url(#dashboardHeroWaveClip);
+  clip-path: url(#dashboardHeroWaveClip);
+}
+
+.dashboard-overview__title {
+  color: var(--dashboard-hero-title);
+}
+
+.dashboard-overview__description {
+  color: var(--dashboard-hero-copy);
+}
+
+.dashboard-overview__ticker {
+  border: 1px solid var(--dashboard-hero-ticker-border);
+  background: var(--dashboard-hero-ticker);
+  color: var(--dashboard-hero-ticker-ink);
+  backdrop-filter: blur(8px);
+}
+
+.dashboard-overview__button {
+  box-shadow: 0 10px 24px -6px rgba(13, 47, 76, 0.24);
+}
+
+.dashboard-overview__button--primary {
+  background: var(--dashboard-hero-primary);
+  color: var(--dashboard-hero-primary-ink);
+}
+
+.dashboard-overview__button--primary:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+.dashboard-overview__button--secondary {
+  border: 1px solid var(--dashboard-hero-secondary-border);
+  background: var(--dashboard-hero-secondary);
+  color: var(--dashboard-hero-secondary-ink);
+  backdrop-filter: blur(10px);
+}
+
+.dashboard-overview__button--secondary:hover {
+  filter: brightness(0.97);
+  transform: translateY(-1px);
+}
+
+.dashboard-overview__art {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  width: min(66%, 940px);
+  align-items: flex-end;
+  justify-content: flex-end;
+  color: var(--dashboard-hero-art);
+  opacity: var(--dashboard-hero-art-opacity);
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.25) 22%, rgba(0, 0, 0, 0.85) 50%, #000 74%);
+  mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.25) 22%, rgba(0, 0, 0, 0.85) 50%, #000 74%);
+}
+
+.dashboard-overview__art svg {
+  width: 100%;
+  height: 100%;
+}
+
+.dashboard-stat-card {
+  display: block;
+  min-width: 0;
+  padding: 15px 18px 16px;
+  border: 1px solid var(--dashboard-hero-card-border);
+  border-radius: 18px;
+  background: var(--dashboard-hero-card);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+  color: var(--dashboard-hero-card-ink);
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.dashboard-stat-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--dashboard-hero-art);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+}
+
+.dashboard-stat-card .dashboard-stat-card__title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--dashboard-hero-card-ink);
+}
+
+.dashboard-stat-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dashboard-stat-card__summary {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.dashboard-stat-card__summary > span:last-child {
+  min-width: 0;
+}
+
+.dashboard-stat-card__title {
+  display: block;
+}
+
+.dashboard-stat-card__subtitle {
+  display: block;
+  margin-top: 2px;
+  color: var(--dashboard-hero-card-muted);
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.dashboard-stat-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.dashboard-stat-card__icon .material-symbols-outlined,
+.dashboard-stat-card__icon .lucide-icon,
+.dashboard-stat-card__icon svg {
+  font-size: 20px;
+  width: 19px;
+  height: 19px;
+}
+
+.dashboard-stat-card__icon--lost {
+  color: #b44f64;
+  background: #fbe4e7;
+}
+
+.dashboard-stat-card__icon--found {
+  color: #19805b;
+  background: #ddf5e9;
+}
+
+.dashboard-stat-card__icon--resolved {
+  color: #a97118;
+  background: #fff0d0;
+}
+
+.dashboard-stat-card__icon--rate {
+  color: #6659a9;
+  background: #e9e6fb;
+}
+
+.dashboard-stat-card__badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.dashboard-stat-card__badge--lost {
+  background: #fbe4e7;
+  color: #913849;
+}
+
+.dashboard-stat-card__badge--found {
+  background: #ddf5e9;
+  color: #176444;
+}
+
+.dashboard-stat-card__badge--resolved {
+  background: #fff0d0;
+  color: #79500f;
+}
+
+.dashboard-stat-card__badge--rate {
+  background: #e9e6fb;
+  color: #51448f;
+}
+
+html.dark .dashboard-stat-card__icon--lost {
+  color: #f49aaa;
+  background: rgba(244, 154, 170, 0.15);
+}
+
+html.dark .dashboard-stat-card__icon--found {
+  color: #76d5ae;
+  background: rgba(118, 213, 174, 0.15);
+}
+
+html.dark .dashboard-stat-card__icon--resolved {
+  color: #f4c572;
+  background: rgba(244, 197, 114, 0.15);
+}
+
+html.dark .dashboard-stat-card__icon--rate {
+  color: #b9aefa;
+  background: rgba(185, 174, 250, 0.15);
+}
+
+html.dark .dashboard-stat-card__badge--lost {
+  background: rgba(244, 114, 133, 0.16);
+  color: #ffb4c0;
+}
+
+html.dark .dashboard-stat-card__badge--found {
+  background: rgba(74, 222, 160, 0.16);
+  color: #9ceac4;
+}
+
+html.dark .dashboard-stat-card__badge--resolved {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fbd48a;
+}
+
+html.dark .dashboard-stat-card__badge--rate {
+  background: rgba(167, 139, 250, 0.18);
+  color: #d3c6ff;
+}
+
+.dashboard-stat-card strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.dashboard-stat-card > .dashboard-stat-card__value {
+  margin-left: 52px;
+}
+
+.dashboard-stat-card__label {
+  display: block;
+  margin-top: 2px;
+  color: var(--dashboard-hero-card-muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+@media (max-width: 767px) {
+  .dashboard-overview__art {
+    width: 100%;
+    opacity: 0.24;
+  }
+}
+
+.dashboard-overview__stats {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+
+@media (min-width: 640px) {
+  .dashboard-overview__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .dashboard-overview__stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 /* ==============================================================================
@@ -129,9 +463,15 @@ html.dark body:not(.landing-page):not(.login-page):not(.register-page) {
   color: #f1f5f9 !important;
 }
 
-html.dark body:not(.landing-page):not(.login-page):not(.register-page) header {
-  background-color: rgba(15, 23, 42, 0.88) !important;
-  border-color: rgba(51, 65, 85, 0.7) !important;
+html.dark body:not(.landing-page):not(.login-page):not(.register-page) header.app-navbar {
+  background-color: transparent !important;
+  border-color: transparent !important;
+}
+
+html.dark body:not(.landing-page):not(.login-page):not(.register-page) header.app-navbar > div {
+  background-color: rgba(15, 23, 42, 0.84) !important;
+  border-color: rgba(148, 163, 184, 0.2) !important;
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.42) !important;
 }
 
 html.dark body:not(.landing-page):not(.login-page):not(.register-page) [class*="bg-white"] {
@@ -195,10 +535,10 @@ html.dark body:not(.landing-page):not(.login-page):not(.register-page) .app-navb
 
 html.dark body:not(.landing-page):not(.login-page):not(.register-page) .app-navbar nav a[class*="bg-white"],
 html.dark body:not(.landing-page):not(.login-page):not(.register-page) .app-navbar nav a[class*="bg-[#09436B]"] {
-  background-color: #2563eb !important;
-  border-color: #3b82f6 !important;
+  background-color: #273852 !important;
+  border-color: rgba(148, 163, 184, 0.3) !important;
   color: #ffffff !important;
-  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35) !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.35) !important;
 }
 
 html.dark body:not(.landing-page):not(.login-page):not(.register-page) .app-navbar [data-theme-toggle],
@@ -231,50 +571,6 @@ html.dark body:not(.landing-page):not(.login-page):not(.register-page) .app-navb
 html.dark body:not(.landing-page):not(.login-page):not(.register-page) .app-navbar #userMenuDropdown a:hover,
 html.dark body:not(.landing-page):not(.login-page):not(.register-page) .app-navbar #userMenuDropdown button:hover {
   background-color: rgba(51, 65, 85, 0.65) !important;
-}
-
-html.dark body:not(.landing-page):not(.login-page):not(.register-page) .dashboard-match-card {
-  background-image: linear-gradient(135deg, rgba(16, 39, 43, 0.95), rgba(13, 56, 56, 0.95)) !important;
-  background-color: #10272b !important;
-  border-color: #34766e !important;
-}
-
-html.dark body:not(.landing-page):not(.login-page):not(.register-page) .dashboard-match-glow {
-  background-color: rgba(45, 212, 191, 0.1) !important;
-}
-
-html.dark body:not(.landing-page):not(.login-page):not(.register-page) .dashboard-match-card .text-teal-800 {
-  color: #99f6e4 !important;
-}
-
-html.dark body:not(.landing-page):not(.login-page):not(.register-page) .dashboard-match-badge {
-  background-color: #174a46 !important;
-  color: #ccfbf1 !important;
-}
-
-html.dark body:not(.landing-page):not(.login-page):not(.register-page) .dashboard-match-date {
-  color: #cbd5e1 !important;
-}
-
-html.dark body:not(.landing-page):not(.login-page):not(.register-page) .dashboard-match-title {
-  color: #f8fafc !important;
-}
-
-html.dark body:not(.landing-page):not(.login-page):not(.register-page) .dashboard-match-card > div a {
-  background-color: #0f766e !important;
-  color: #ffffff !important;
-}
-
-html.dark body:not(.landing-page):not(.login-page):not(.register-page) .dashboard-match-card > div a:hover {
-  background-color: #0d9488 !important;
-}
-
-html.dark body:not(.landing-page):not(.login-page):not(.register-page) .dashboard-match-card .text-teal-100 {
-  color: #285d58 !important;
-}
-
-html.dark body:not(.landing-page):not(.login-page):not(.register-page) .dashboard-match-card .text-teal-600 {
-  color: #2dd4bf !important;
 }
 
 html.dark body:not(.landing-page):not(.login-page):not(.register-page) .match-engine-card {

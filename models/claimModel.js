@@ -25,8 +25,13 @@ async function showDashboardQuery2(params, values = [], connection = db) {
                 JOIN item_reports r ON r.id = c.item_id
                 JOIN users claimant ON claimant.id = c.claimant_id
                 JOIN users reporter ON reporter.id = r.user_id
-                WHERE c.claimant_id = ? OR r.user_id = ?
-                ORDER BY c.created_at DESC LIMIT 1
+                WHERE (c.claimant_id = ? OR r.user_id = ?)
+                  AND c.status IN ('pending', 'escalated')
+                ORDER BY COALESCE(
+                    (SELECT sent_at FROM claim_messages WHERE claim_id = c.id ORDER BY sent_at DESC LIMIT 1),
+                    c.created_at
+                ) DESC, c.id DESC
+                LIMIT 2
             `, params);
 }
 
