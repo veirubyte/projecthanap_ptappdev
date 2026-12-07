@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full hanap-hide-scrollbar">
+<html lang="en" class="h-full hanap-hide-scrollbar overflow-x-hidden">
 <head>
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
@@ -113,13 +113,13 @@
               </button>
 
               <div class="flex w-full sm:w-auto items-center gap-2 sm:ml-auto">
-                <a href="<%= user ? '/items/new?type=lost' : '/login' %>" class="flex-1 sm:flex-none h-11 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-[11px] font-extrabold transition inline-flex items-center justify-center gap-1.5">
-                  <span class="material-symbols-outlined text-[17px]">add</span>
+                <a href="<%= user ? '/items/new?type=lost' : '/login' %>" class="flex-1 sm:flex-none h-11 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shadow-xs transition inline-flex items-center justify-center gap-1.5">
+                  <i data-lucide="plus-circle" class="w-4 h-4"></i>
                   <span>Report Lost</span>
                 </a>
                 <% if (catalogCanReportFound) { %>
-                  <a href="/items/new?type=found" class="flex-1 sm:flex-none h-11 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-[11px] font-extrabold transition inline-flex items-center justify-center gap-1.5">
-                    <span class="material-symbols-outlined text-[17px]">check</span>
+                  <a href="/items/new?type=found" class="flex-1 sm:flex-none h-11 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-bold shadow-xs transition inline-flex items-center justify-center gap-1.5">
+                    <i data-lucide="package-plus" class="w-4 h-4"></i>
                     <span>Report Found</span>
                   </a>
                 <% } %>
@@ -153,7 +153,7 @@
             </div>
             <div id="catalogLoadingState" class="hidden absolute inset-0 z-10 flex items-start justify-center rounded-2xl bg-slate-950/10 pt-16 backdrop-blur-[1px]" role="status">
               <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-4 py-2 text-xs font-bold text-slate-700 shadow-lg dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200">
-                <span class="material-symbols-outlined animate-spin text-base">progress_activity</span>
+                <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
                 Updating campus items...
               </span>
             </div>
@@ -260,48 +260,50 @@
           </div>
         </div>
 
-        <div class="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-6 xl:px-8 pt-[104px] sm:pt-[126px] pb-14 sm:pb-16">
-          <div class="flex min-h-[190px] sm:min-h-[215px] flex-col justify-between gap-6 lg:flex-row lg:items-center">
-            <div class="max-w-lg space-y-2.5">
-              <h1 class="dashboard-overview__title text-3xl font-extrabold tracking-tight sm:text-[42px] sm:leading-[1.12]">
-                Welcome back, <%= user ? user.full_name : 'Guest' %>
-                <svg class="inline-block w-5 h-5 sm:w-6 sm:h-6 -mt-2 ml-1 opacity-75" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M10 2L11.8 7.2L17 9L11.8 10.8L10 16L8.2 10.8L3 9L8.2 7.2L10 2ZM19 13L19.9 15.6L22.5 16.5L19.9 17.4L19 20L18.1 17.4L15.5 16.5L18.1 15.6L19 13Z"/>
-                </svg>
+        <div class="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-6 xl:px-8 pt-[110px] sm:pt-[132px] pb-14 sm:pb-16">
+          <div class="flex min-h-[195px] sm:min-h-[220px] flex-col justify-center">
+            <div class="max-w-2xl space-y-3.5">
+              <div class="inline-flex items-center gap-1.5 rounded-full bg-white/65 dark:bg-slate-900/60 border border-white/80 dark:border-slate-700/70 backdrop-blur-md px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#09436B] dark:text-sky-300 shadow-2xs">
+                <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+                <span>CSPC Campus Recovery Hub</span>
+              </div>
+              <h1 class="dashboard-overview__title text-[26px] leading-tight font-extrabold tracking-tight sm:text-[38px] lg:text-[42px] sm:leading-[1.14]">
+                Welcome back, <%= user ? user.full_name : 'Guest' %><i data-lucide="sparkles" class="inline-block w-5 h-5 sm:w-6 sm:h-6 text-sky-600 dark:text-sky-400 align-middle -mt-1.5 ml-2"></i>
               </h1>
               <p class="dashboard-overview__description max-w-md text-sm sm:text-[15px] leading-relaxed">
                 Lost something around campus? Post a quick report or check with the Security Desk.
               </p>
-              <div class="pt-1">
+              <div class="flex flex-wrap items-center gap-2.5 pt-0.5">
                 <span class="dashboard-overview__ticker inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold">
-                  <span class="material-symbols-outlined text-[15px] text-emerald-500">check_circle</span>
-                  <span>Live Recovery Ticker: <strong><%= statsObj.total_claimed %></strong> recovered</span>
+                  <i data-lucide="badge-check" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"></i>
+                  <span>Campus Recovery Status: <strong><%= statsObj.total_claimed %></strong> <%= Number(statsObj.total_claimed) === 1 ? 'item' : 'items' %> reunited</span>
                 </span>
               </div>
-            </div>
 
-            <div class="flex flex-wrap items-center gap-3 lg:ml-auto lg:self-end lg:translate-y-6">
-              <% if (user) { %>
-                <a href="/items/new?type=lost" class="dashboard-overview__button dashboard-overview__button--primary inline-flex h-11 sm:h-12 items-center justify-between gap-4 rounded-full px-6 text-xs sm:text-sm font-bold transition sm:min-w-[164px]">
-                  <span class="flex items-center gap-2"><span class="text-lg leading-none">+</span><span>Report Lost</span></span>
-                  <span class="material-symbols-outlined text-base">chevron_right</span>
-                </a>
-                <% if (user.role !== 'guest') { %>
-                  <a href="/items/new?type=found" class="dashboard-overview__button dashboard-overview__button--secondary inline-flex h-11 sm:h-12 items-center justify-between gap-4 rounded-full px-6 text-xs sm:text-sm font-semibold transition sm:min-w-[164px]">
-                    <span class="flex items-center gap-2"><span class="text-lg leading-none">+</span><span>Report Found</span></span>
-                    <span class="material-symbols-outlined text-base">chevron_right</span>
+              <div class="pt-1.5 flex flex-wrap items-center gap-3">
+                <% if (user) { %>
+                  <a href="/items/new?type=lost" class="group dashboard-overview__button dashboard-overview__button--primary inline-flex h-11 sm:h-12 items-center justify-between gap-3.5 rounded-full px-5 sm:px-6 text-xs sm:text-sm font-bold transition sm:min-w-[168px]">
+                    <span class="flex items-center gap-2"><i data-lucide="plus-circle" class="w-4 h-4"></i><span>Report Lost</span></span>
+                    <i data-lucide="arrow-right" class="w-4 h-4 transition-transform group-hover:translate-x-0.5"></i>
                   </a>
+                  <% if (user.role !== 'guest') { %>
+                    <a href="/items/new?type=found" class="group dashboard-overview__button dashboard-overview__button--secondary inline-flex h-11 sm:h-12 items-center justify-between gap-3.5 rounded-full px-5 sm:px-6 text-xs sm:text-sm font-semibold transition sm:min-w-[168px]">
+                      <span class="flex items-center gap-2"><i data-lucide="package-plus" class="w-4 h-4"></i><span>Report Found</span></span>
+                      <i data-lucide="arrow-right" class="w-4 h-4 transition-transform group-hover:translate-x-0.5"></i>
+                    </a>
+                  <% } else { %>
+                    <a href="/claims/guest-claim" class="group dashboard-overview__button dashboard-overview__button--secondary inline-flex h-11 sm:h-12 items-center justify-between gap-3.5 rounded-full px-5 sm:px-6 text-xs sm:text-sm font-semibold transition sm:min-w-[168px]" title="Security Desk Routing">
+                      <span class="flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4"></i><span>Security Desk</span></span>
+                      <i data-lucide="arrow-right" class="w-4 h-4 transition-transform group-hover:translate-x-0.5"></i>
+                    </a>
+                  <% } %>
                 <% } else { %>
-                  <a href="/claims/guest-claim" class="dashboard-overview__button dashboard-overview__button--secondary inline-flex h-11 sm:h-12 items-center justify-between gap-4 rounded-full px-6 text-xs sm:text-sm font-semibold transition sm:min-w-[164px]" title="Security Desk Routing">
-                    <span class="flex items-center gap-2"><span class="material-symbols-outlined text-base">shield</span><span>Security Desk</span></span>
-                    <span class="material-symbols-outlined text-base">chevron_right</span>
+                  <a href="/login" class="group dashboard-overview__button dashboard-overview__button--primary inline-flex h-11 sm:h-12 items-center justify-between gap-3.5 rounded-full px-6 text-xs sm:text-sm font-bold transition sm:min-w-[164px]">
+                    <span class="flex items-center gap-2"><i data-lucide="log-in" class="w-4 h-4"></i><span>Sign In</span></span>
+                    <i data-lucide="arrow-right" class="w-4 h-4 transition-transform group-hover:translate-x-0.5"></i>
                   </a>
                 <% } %>
-              <% } else { %>
-                <a href="/login" class="dashboard-overview__button dashboard-overview__button--primary inline-flex h-11 sm:h-12 items-center justify-between gap-4 rounded-full px-6 text-xs sm:text-sm font-bold transition sm:min-w-[164px]">
-                  <span>Sign In</span><span class="material-symbols-outlined text-base">chevron_right</span>
-                </a>
-              <% } %>
+              </div>
             </div>
           </div>
         </div>
@@ -381,9 +383,9 @@
                   <%= displayedActiveReportCount %> active
                 </span>
               </div>
-              <a href="/my-reports" class="text-xs font-bold text-[#09436B] hover:underline flex items-center gap-1">
+              <a href="/my-reports" class="text-xs font-bold text-[#09436B] dark:text-sky-300 hover:underline inline-flex items-center gap-1">
                 <span>View All History</span>
-                <span>&rarr;</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
               </a>
             </div>
 
@@ -432,36 +434,53 @@
                       </div>
                     </div>
 
-                    <!-- 4-step horizontal progress tracker (from ZIP2) -->
-                    <div class="pt-2 border-t border-slate-100">
+                    <!-- 4-step horizontal progress tracker -->
+                    <div class="pt-2.5 border-t border-slate-100 dark:border-slate-800">
+                      <% const activeClaimsCount = Number(r.active_claim_count || 0); %>
+                      <% const hasMatchedActivity = activeClaimsCount > 0 || isResolvedReport || r.status === 'pending_review'; %>
                       <div class="grid grid-cols-4 gap-1 relative text-center">
-                        <!-- Step 1: Reported -->
-                        <div class="flex flex-col items-center">
-                          <div class="w-5 h-5 rounded-full bg-teal-600 text-white flex items-center justify-center text-[10px] font-bold">✓</div>
-                          <span class="text-[10px] font-bold text-slate-700 mt-1">Reported</span>
+                        <div class="absolute top-2.5 left-[12.5%] right-[12.5%] h-0.5 bg-slate-200 dark:bg-slate-700 pointer-events-none" aria-hidden="true">
+                          <div class="h-full bg-teal-600 transition-all <%= isResolvedReport ? 'w-full' : (hasMatchedActivity ? 'w-1/3' : 'w-0') %>"></div>
                         </div>
-                        <% const activeClaimsCount = Number(r.active_claim_count || 0); %>
-                        <% const hasMatchedActivity = activeClaimsCount > 0 || isResolvedReport || r.status === 'pending_review'; %>
-                        <!-- Step 2: Matched / Claims -->
-                        <div class="flex flex-col items-center <%= hasMatchedActivity ? '' : 'opacity-60' %>">
-                          <div class="w-5 h-5 rounded-full <%= isResolvedReport ? 'bg-teal-600 text-white' : (hasMatchedActivity ? 'bg-teal-600 text-white ring-4 ring-teal-100' : 'bg-slate-200 text-slate-600') %> flex items-center justify-center text-[10px] font-bold">
-                            <%= isResolvedReport ? '✓' : (activeClaimsCount > 0 ? activeClaimsCount : '2') %>
+                        <!-- Step 1: Reported -->
+                        <div class="flex flex-col items-center relative z-10">
+                          <div class="w-5 h-5 rounded-full bg-teal-600 text-white flex items-center justify-center text-[10px] font-bold">
+                            <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
                           </div>
-                          <span class="text-[10px] <%= hasMatchedActivity ? 'font-bold text-teal-700' : 'font-medium text-slate-500' %> mt-1"><%= hasMatchedActivity ? (activeClaimsCount > 0 ? `${activeClaimsCount} ${activeClaimsCount === 1 ? 'Claim' : 'Claims'}` : 'Matched') : 'Cataloged' %></span>
+                          <span class="text-[10px] font-bold text-slate-700 dark:text-slate-200 mt-1">Reported</span>
+                        </div>
+                        <!-- Step 2: Matched / Claims -->
+                        <div class="flex flex-col items-center relative z-10 <%= hasMatchedActivity ? '' : 'opacity-65' %>">
+                          <div class="w-5 h-5 rounded-full <%= isResolvedReport ? 'bg-teal-600 text-white' : (hasMatchedActivity ? 'bg-teal-600 text-white ring-4 ring-teal-100 dark:ring-teal-900/60' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300') %> flex items-center justify-center text-[10px] font-bold">
+                            <% if (isResolvedReport) { %>
+                              <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
+                            <% } else { %>
+                              <%= activeClaimsCount > 0 ? activeClaimsCount : '2' %>
+                            <% } %>
+                          </div>
+                          <span class="text-[10px] <%= hasMatchedActivity ? 'font-bold text-teal-700 dark:text-teal-300' : 'font-medium text-slate-500 dark:text-slate-400' %> mt-1"><%= hasMatchedActivity ? (activeClaimsCount > 0 ? `${activeClaimsCount} ${activeClaimsCount === 1 ? 'Claim' : 'Claims'}` : 'Matched') : 'Cataloged' %></span>
                         </div>
                         <!-- Step 3: Verifying -->
-                        <div class="flex flex-col items-center <%= isResolvedReport ? '' : 'opacity-50' %>">
-                          <div class="w-5 h-5 rounded-full <%= isResolvedReport ? 'bg-teal-600 text-white' : 'bg-slate-200 text-slate-600' %> flex items-center justify-center text-[10px] font-bold">
-                            <%= isResolvedReport ? '✓' : '3' %>
+                        <div class="flex flex-col items-center relative z-10 <%= isResolvedReport ? '' : 'opacity-55' %>">
+                          <div class="w-5 h-5 rounded-full <%= isResolvedReport ? 'bg-teal-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300' %> flex items-center justify-center text-[10px] font-bold">
+                            <% if (isResolvedReport) { %>
+                              <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
+                            <% } else { %>
+                              3
+                            <% } %>
                           </div>
-                          <span class="text-[10px] font-medium text-slate-500 mt-1">Verifying</span>
+                          <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-1">Verifying</span>
                         </div>
                         <!-- Step 4: Returned -->
-                        <div class="flex flex-col items-center <%= isResolvedReport ? '' : 'opacity-50' %>">
-                          <div class="w-5 h-5 rounded-full <%= isResolvedReport ? 'bg-teal-600 text-white' : 'bg-slate-200 text-slate-600' %> flex items-center justify-center text-[10px] font-bold">
-                            <%= isResolvedReport ? '✓' : '4' %>
+                        <div class="flex flex-col items-center relative z-10 <%= isResolvedReport ? '' : 'opacity-55' %>">
+                          <div class="w-5 h-5 rounded-full <%= isResolvedReport ? 'bg-teal-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300' %> flex items-center justify-center text-[10px] font-bold">
+                            <% if (isResolvedReport) { %>
+                              <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
+                            <% } else { %>
+                              4
+                            <% } %>
                           </div>
-                          <span class="text-[10px] font-medium text-slate-500 mt-1">Returned</span>
+                          <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-1">Returned</span>
                         </div>
                       </div>
                     </div>
@@ -522,9 +541,9 @@
                     Always verify identifying marks or serial numbers before handing over recovered property. You can also route items to the Main Gate Guardhouse.
                   </p>
                   <div class="pt-2">
-                    <a href="/claims" class="inline-flex items-center gap-1 text-xs font-bold text-[#09436B] bg-sky-50 hover:bg-sky-100 px-4 py-2 rounded-full transition">
+                    <a href="/claims" class="inline-flex items-center gap-1.5 text-xs font-bold text-[#09436B] dark:text-sky-300 bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 dark:hover:bg-sky-900/60 px-4 py-2 rounded-full transition">
                       <span>View Claims Hub</span>
-                      <span>&rarr;</span>
+                      <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                     </a>
                   </div>
                 </div>
@@ -588,8 +607,8 @@
           <%- include('../partials/dashboardFeedItems') %>
         </div>
         <div id="dashboardFeedLoadingState" class="hidden absolute inset-0 z-10 flex items-start justify-center rounded-2xl bg-slate-950/10 pt-16 backdrop-blur-[1px]" role="status">
-          <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-4 py-2 text-xs font-bold text-slate-700 shadow-lg">
-            <span class="material-symbols-outlined animate-spin text-base">progress_activity</span>
+          <span class="inline-flex items-center gap-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-lg">
+            <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
             Updating campus items...
           </span>
         </div>

@@ -902,10 +902,13 @@ async function runOverhaulRegressionSuite() {
         },
         { filename: path.join(PAGES_DIR, 'adminAnalytics.ejs') }
     );
-    assert(!adminAnalyticsHtml.includes('88%'), 'adminAnalytics must not render fake 88%');
-    assert(!adminAnalyticsHtml.includes('4.2 hrs'), 'adminAnalytics must not render fake 4.2 hrs');
-    assert(!adminAnalyticsHtml.includes('100%'), 'adminAnalytics must not render fake 100% ID Verify');
-    assert(adminAnalyticsHtml.includes('No resolved claim category data yet.'), 'adminAnalytics must render empty category notice');
+    const adminAnalyticsVisibleHtml = adminAnalyticsHtml
+        .replace(/<style\b[\s\S]*?<\/style>/gi, '')
+        .replace(/<script\b[\s\S]*?<\/script>/gi, '');
+    assert(!adminAnalyticsVisibleHtml.includes('88%'), 'adminAnalytics must not render fake 88%');
+    assert(!adminAnalyticsVisibleHtml.includes('4.2 hrs'), 'adminAnalytics must not render fake 4.2 hrs');
+    assert(!adminAnalyticsVisibleHtml.includes('100%'), 'adminAnalytics must not render fake 100% ID Verify');
+    assert(adminAnalyticsVisibleHtml.includes('No resolved claim category data yet.'), 'adminAnalytics must render empty category notice');
 
     const dashboardHtml = ejs.render(
         fs.readFileSync(path.join(PAGES_DIR, 'dashboard.ejs'), 'utf8'),

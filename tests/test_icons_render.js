@@ -163,10 +163,11 @@ server.listen(PORT, async () => {
         try { proc.kill(); } catch (_) {}
         const domWithoutScripts = dom.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
         const unrendered = domWithoutScripts.match(/<i[^>]*data-lucide="([^"]+)"[^>]*>[^<]*<\/i>/g) || [];
+        const unrenderedMaterial = domWithoutScripts.match(/class="[^"]*material-symbols-outlined[^"]*"[^>]*>[^<]+</g) || [];
         const unrenderedIcons = unrendered.map(tag => {
           const m = tag.match(/data-lucide="([^"]+)"/);
           return m ? m[1] : tag;
-        });
+        }).concat(unrenderedMaterial.map(tag => 'material:' + tag));
         brokenPerPage[pageLabel] = unrenderedIcons;
         resolve();
       }
@@ -192,6 +193,44 @@ server.listen(PORT, async () => {
   }
   console.log('================================================================');
   console.log(`Total Invisible Icons Across System: ${totalBroken}`);
+
+  // Additional UI & Emoji Integrity Guards
+  const emojiRegex = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2300}-\u{23FF}]/gu;
+  const walkFiles = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    return entry.isDirectory() ? walkFiles(full) : [full];
+  });
+  const emojiViolations = [];
+  for (const target of ['app.js', 'views', 'public/js', 'public/css', 'controllers', 'services', 'middleware', 'routes']) {
+    const files = fs.statSync(target).isDirectory() ? walkFiles(target) : [target];
+    for (const file of files) {
+      if (!/\.(js|ejs|css)$/.test(file) || file.endsWith('lucide.min.js')) continue;
+      const content = fs.readFileSync(file, 'utf8');
+      const matches = content.match(emojiRegex);
+      if (matches) {
+        emojiViolations.push(`${path.relative('.', file)} (${matches.join(' ')})`);
+      }
+    }
+  }
+  if (emojiViolations.length > 0) {
+    console.error(`Emoji characters found in app source/views: ${emojiViolations.join(', ')}`);
+    totalBroken += emojiViolations.length;
+  } else {
+    console.log('Emoji check: 0 emojis in source/views.');
+  }
+
+  // Verify every [data-password-field] / [data-password-toggle] button keeps explicit right-* positioning
+  for (const pwView of ['views/pages/login.ejs', 'views/pages/register.ejs', 'views/pages/forgotPassword.ejs', 'views/pages/settings.ejs']) {
+    const src = fs.readFileSync(pwView, 'utf8');
+    const buttonMatches = src.match(/<button\b[\s\S]*?(?:data-password-field|data-password-toggle)=[\s\S]*?>/g) || [];
+    for (const btnTag of buttonMatches) {
+      if (!/\bright-\d/.test(btnTag)) {
+        console.error(`Missing right-* class on password toggle button in ${pwView}: ${btnTag}`);
+        totalBroken += 1;
+      }
+    }
+  }
+
   server.close();
   if (totalBroken > 0) {
     process.exit(1);
