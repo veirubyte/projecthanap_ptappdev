@@ -414,6 +414,23 @@ async function runTests() {
             { filename: path.join(PAGES_DIR, '403.ejs') }
         );
         assert(admin403Html.includes('Sign in with an admin account'), 'Admin 403 without user should show admin sign-in CTA');
+        assert(admin403Html.includes('href="/login?auth_required=admin&next=%2Fadmin%2Fusers"'), 'Admin 403 sign-in button must route to admin login with next');
+
+        const loggedInWrongRole403Html = ejs.render(
+            fs.readFileSync(path.join(PAGES_DIR, '403.ejs'), 'utf8'),
+            {
+                httpStatus: 403,
+                statusLabel: 'Forbidden',
+                errorTitle: 'Admin Access Only',
+                errorMessage: 'Please sign in with an authorized account.',
+                attemptedPath: '/admin/users',
+                user: { id: 5, role: 'student' },
+                returnUrl: '/dashboard'
+            },
+            { filename: path.join(PAGES_DIR, '403.ejs') }
+        );
+        assert(loggedInWrongRole403Html.includes('Sign in with another account'), 'Role-mismatch 403 must provide a clickable button to switch account / sign in');
+        assert(loggedInWrongRole403Html.includes('/logout?next='), 'Switch account 403 CTA must log out cleanly into /login');
 
         const postDetailHtml = ejs.render(
             fs.readFileSync(path.join(PAGES_DIR, 'postDetail.ejs'), 'utf8'),
@@ -535,6 +552,13 @@ async function runTests() {
             });
             assert.strictEqual(guardRes.statusCode, 401);
             assert.strictEqual(guardRes.jsonPayload.error, 'Please sign in to use the HANAP assistant.');
+            assert.strictEqual(guardRes.jsonPayload.code, 'AUTH_REQUIRED');
+            assert.strictEqual(guardRes.jsonPayload.loginUrl, '/login?auth_required=1');
+
+            const assistantClientJs = fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', 'assistant.js'), 'utf8');
+            const assistantCss = fs.readFileSync(path.join(ROOT_DIR, 'public', 'css', 'assistant.css'), 'utf8');
+            assert(assistantClientJs.includes('hanap-assistant__signin-btn') && assistantClientJs.includes('addAuthPromptMessage'), 'Assistant client must render a clickable Sign In button on 401 auth prompts');
+            assert(assistantCss.includes('.hanap-assistant__signin-btn'), 'Assistant stylesheet must style the Sign In button');
 
             const adminRedirectRes = await httpGet(port, '/admin/dashboard');
             assert.strictEqual(adminRedirectRes.status, 302);

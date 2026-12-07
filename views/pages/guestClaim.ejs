@@ -119,10 +119,10 @@
               Return to Dashboard
             </a>
           <% } else { %>
-            <a href="/login" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition">
+            <a href="/login?next=%2Fclaims%2Fguest-claim" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition">
               Sign In (Student / Staff)
             </a>
-            <a href="/login?category=guest" class="px-5 py-2.5 rounded-xl bg-[#09436B] text-white text-xs font-bold shadow-xs hover:bg-[#204667] transition">
+            <a href="/login?category=guest&next=%2Fclaims%2Fguest-claim" class="px-5 py-2.5 rounded-xl bg-[#09436B] text-white text-xs font-bold shadow-xs hover:bg-[#204667] transition">
               Sign In as Guest
             </a>
           <% } %>

@@ -347,6 +347,26 @@
     }
 
     const csrfToken = '<%= typeof csrfToken !== "undefined" ? csrfToken : "" %>';
+    function handleAdminAuthRequired(payload) {
+      const baseLogin = (payload && typeof payload.loginUrl === 'string' && payload.loginUrl.startsWith('/') && !payload.loginUrl.startsWith('//'))
+        ? payload.loginUrl
+        : '/login?auth_required=admin';
+      const separator = baseLogin.includes('?') ? '&' : '?';
+      const nextUrl = `${window.location.pathname || '/admin/reports'}${window.location.search || ''}`;
+      const loginUrl = baseLogin.includes('next=') ? baseLogin : `${baseLogin}${separator}next=${encodeURIComponent(nextUrl)}`;
+      if (window.hanapMessage && typeof window.hanapMessage.promptSignIn === 'function') {
+        window.hanapMessage.promptSignIn({
+          authMode: 'admin',
+          title: 'Administrator Sign In Required',
+          message: (payload && payload.error) || 'Your administrator session has expired. Please sign in again.',
+          loginUrl,
+          nextUrl
+        });
+      } else {
+        window.location.href = loginUrl;
+      }
+    }
+
     const batchApproveBtn = document.getElementById('batchApproveBtn');
     if (batchApproveBtn) {
       batchApproveBtn.addEventListener('click', async () => {
@@ -363,6 +383,12 @@
             method: 'POST',
             headers: { 'Accept': 'application/json', 'x-csrf-token': csrfToken }
           });
+          if (res.status === 401 || (res.redirected && res.url.includes('/login'))) {
+            let errPayload = {};
+            try { errPayload = await res.json(); } catch (_) {}
+            handleAdminAuthRequired(errPayload);
+            return;
+          }
           if (!res.ok) throw new Error('Request failed');
           if (window.hanapMessage) {
             await window.hanapMessage.show({ type: 'success', title: 'Batch Approved', message: 'Archive batch approved.' });
@@ -391,6 +417,12 @@
               method: 'POST',
               headers: { 'Accept': 'application/json', 'x-csrf-token': csrfToken }
             });
+            if (res.status === 401 || (res.redirected && res.url.includes('/login'))) {
+              let errPayload = {};
+              try { errPayload = await res.json(); } catch (_) {}
+              handleAdminAuthRequired(errPayload);
+              return;
+            }
             if (!res.ok) throw new Error('Request failed');
           }
           btn.textContent = 'Approved';

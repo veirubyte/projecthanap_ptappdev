@@ -392,7 +392,7 @@
               <!-- Unauthenticated State -->
               <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-3">
                 <p class="text-xs text-slate-600"><%= isLostReportForView ? 'Please sign in to report that you found this item and coordinate handover with the owner.' : 'Please sign in to your institutional or guest account to verify ownership and file a claim.' %></p>
-                <a href="/login" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#09436B] text-white text-xs font-bold shadow-xs hover:bg-[#204667] transition">
+                <a href="/login?next=<%= encodeURIComponent('/items/' + item.id) %>" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#09436B] text-white text-xs font-bold shadow-xs hover:bg-[#204667] transition">
                   <span><%= isLostReportForView ? 'Sign In to Report Found' : 'Sign In to Claim' %></span>
                   <span class="material-symbols-outlined text-sm">login</span>
                 </a>
@@ -774,6 +774,7 @@
         return { answer: singleVal, answers: [singleVal] };
       }
 
+      let matchAuthPrompted = false;
       async function evaluateMatchOnServer(payload) {
         if (!itemId) return null;
         try {
@@ -793,6 +794,26 @@
             headers: headers,
             body: JSON.stringify(bodyData)
           });
+          const resContentType = (res.headers.get('content-type') || '').toLowerCase();
+          if (res.status === 401 || (res.redirected && res.url.includes('/login'))) {
+            if (!matchAuthPrompted && window.hanapMessage && typeof window.hanapMessage.promptSignIn === 'function') {
+              matchAuthPrompted = true;
+              let loginUrl = '';
+              if (resContentType.includes('application/json')) {
+                try {
+                  const errData = await res.json();
+                  if (errData && typeof errData.loginUrl === 'string') loginUrl = errData.loginUrl;
+                } catch (_) {}
+              }
+              window.hanapMessage.promptSignIn({
+                title: 'Sign in required',
+                message: 'Your session has expired. Please sign in to continue verifying ownership.',
+                loginUrl: loginUrl ? `${loginUrl}&next=${encodeURIComponent('/items/' + itemId)}` : '',
+                nextUrl: `/items/${encodeURIComponent(itemId)}`
+              });
+            }
+            return null;
+          }
           if (!res.ok) return null;
           const data = await res.json();
           if (typeof data.score === 'number') {

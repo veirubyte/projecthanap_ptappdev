@@ -1037,10 +1037,12 @@ const register = async (req, res) => {
 };
 
 const logout = (req, res, next) => {
+    const rawNext = typeof req.query?.next === 'string' ? req.query.next.trim() : '';
+    const isSafeLoginRedirect = rawNext.startsWith('/login') && !rawNext.startsWith('//') && !/^\/\\/.test(rawNext) && !/[\r\n\0]/.test(rawNext);
     req.session.destroy((error) => {
         if (error) return next(error);
         res.clearCookie('connect.sid');
-        return res.redirect('/login');
+        return res.redirect(isSafeLoginRedirect ? rawNext : '/login');
     });
 };
 
