@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
 const { isAdmin } = require('../config/roles');
+const { buildLoginRedirectUrl } = require('./auth');
 
 const isVercel = Boolean(process.env.VERCEL);
 const uploadDir = isVercel
@@ -181,7 +182,7 @@ function reportUploadBeforeCsrf(req, res, next) {
     const isAdminIntake = req.path === '/admin/items/log';
     if (!isUserReport && !isItemEdit && !isAdminIntake) return next();
     if (!req.session?.user) {
-        return res.redirect(`/login?msg=${encodeURIComponent('Please sign in to access this feature.')}`);
+        return res.redirect(buildLoginRedirectUrl(req, isAdminIntake ? 'admin' : '1'));
     }
     if (isAdminIntake && !isAdmin(req.session.user)) return next();
     return uploadReportPhotos(req, res, next);

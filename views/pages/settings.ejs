@@ -105,8 +105,13 @@
                           <div
                             class="flex items-center gap-3 p-3 rounded-2xl bg-slate-50/80 border border-slate-100 mb-2">
                             <div
-                              class="w-10 h-10 rounded-full bg-gradient-to-tr from-[#09436B] to-sky-600 text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
-                              <%= (profileUser.full_name || 'U' ).substring(0, 2).toUpperCase() %>
+                              class="w-10 h-10 rounded-full bg-gradient-to-tr from-[#09436B] to-sky-600 text-white flex items-center justify-center font-bold text-sm shadow-xs shrink-0 overflow-hidden">
+                              <% if (profileUser.avatar_url) { %>
+                                <img src="<%= profileUser.avatar_url %>" alt="<%= profileUser.full_name %>" referrerpolicy="no-referrer" class="w-full h-full object-cover" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"/>
+                                <span class="hidden"><%= (profileUser.full_name || 'U' ).substring(0, 2).toUpperCase() %></span>
+                              <% } else { %>
+                                <span><%= (profileUser.full_name || 'U' ).substring(0, 2).toUpperCase() %></span>
+                              <% } %>
                             </div>
                             <div class="flex flex-col min-w-0">
                               <span class="text-sm font-bold text-slate-900 truncate">
@@ -316,13 +321,15 @@
                                 authentication credentials.</p>
                             </div>
 
-                            <!-- Password Change Form -->
+                            <!-- Password Change / Setup Form -->
+                            <% const hasManualPasswordForView = (typeof hasManualPassword !== 'undefined') ? Boolean(hasManualPassword) : true; %>
                             <form action="/settings/security" method="POST" autocomplete="off"
                               class="flex flex-col gap-4">
                               <% if (typeof csrfToken !=='undefined' && csrfToken) { %>
                                 <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
                                 <% } %>
 
+                                  <% if (hasManualPasswordForView) { %>
                                   <div class="flex flex-col gap-1.5">
                                     <label class="text-xs font-bold text-slate-700 uppercase tracking-wider"
                                       for="currentPassword">Current Password *</label>
@@ -338,6 +345,15 @@
                                       </button>
                                     </div>
                                   </div>
+                                  <% } else { %>
+                                  <div class="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-200/80 text-xs text-slate-700 flex items-start gap-2.5">
+                                    <span class="material-symbols-outlined text-[#09436B] text-[18px] mt-0.5">verified_user</span>
+                                    <div>
+                                      <strong class="font-bold text-slate-900 block">Signed in with Google</strong>
+                                      <span class="text-slate-600">Set an optional password below if you also want to sign in manually with email and password.</span>
+                                    </div>
+                                  </div>
+                                  <% } %>
 
                                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div class="flex flex-col gap-1.5">
@@ -436,12 +452,12 @@
                                   <% if (typeof csrfToken !=='undefined' && csrfToken) { %>
                                     <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
                                     <% } %>
-                                      <div class="flex-1 flex flex-col gap-1.5">
+                                      <div class="flex-1 flex flex-col gap-1.5 <%= hasManualPasswordForView ? '' : 'hidden' %>">
                                         <label class="text-xs font-bold text-slate-700" for="disableMfaPassword">Current
                                           password to disable MFA</label>
                                         <div class="relative">
                                           <input id="disableMfaPassword" name="current_password" type="password"
-                                            autocomplete="current-password" required
+                                            autocomplete="current-password" <%= hasManualPasswordForView ? 'required' : '' %>
                                             class="w-full h-10 pl-3 pr-11 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#3B82F6]" />
                                           <button type="button" data-password-toggle="disableMfaPassword"
                                              aria-label="Show current password" aria-pressed="false"
@@ -462,12 +478,12 @@
                                     <% if (typeof csrfToken !=='undefined' && csrfToken) { %>
                                       <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
                                       <% } %>
-                                        <div class="flex-1 flex flex-col gap-1.5">
+                                        <div class="flex-1 flex flex-col gap-1.5 <%= hasManualPasswordForView ? '' : 'hidden' %>">
                                           <label class="text-xs font-bold text-slate-700"
                                             for="enableMfaPassword">Current password to enable MFA</label>
                                           <div class="relative">
                                             <input id="enableMfaPassword" name="current_password" type="password"
-                                              autocomplete="current-password" required
+                                              autocomplete="current-password" <%= hasManualPasswordForView ? 'required' : '' %>
                                               class="w-full h-10 pl-3 pr-11 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#3B82F6]" />
                                             <button type="button" data-password-toggle="enableMfaPassword"
                                                aria-label="Show current password" aria-pressed="false"

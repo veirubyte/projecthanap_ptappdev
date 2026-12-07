@@ -134,7 +134,14 @@
             <div class="flex items-center -space-x-2" aria-label="Top campus helpers">
               <% if (catalogFinders.length > 0) { %>
                 <% catalogFinders.slice(0, 5).forEach((helper, index) => { %>
-                  <span title="<%= helper.full_name %>" class="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-white dark:border-slate-800 text-[9px] font-extrabold <%= index % 2 === 0 ? 'bg-sky-200 text-sky-900' : 'bg-emerald-200 text-emerald-900' %>"><%= (helper.full_name || 'U').substring(0, 2).toUpperCase() %></span>
+                  <span title="<%= helper.full_name %>" class="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-white dark:border-slate-800 text-[9px] font-extrabold overflow-hidden <%= index % 2 === 0 ? 'bg-sky-200 text-sky-900' : 'bg-emerald-200 text-emerald-900' %>">
+                    <% if (helper.avatar_url) { %>
+                      <img src="<%= helper.avatar_url %>" alt="<%= helper.full_name %>" referrerpolicy="no-referrer" class="h-full w-full object-cover" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"/>
+                      <span class="hidden"><%= (helper.full_name || 'U').substring(0, 2).toUpperCase() %></span>
+                    <% } else { %>
+                      <span><%= (helper.full_name || 'U').substring(0, 2).toUpperCase() %></span>
+                    <% } %>
+                  </span>
                 <% }) %>
               <% } else { %>
                 <span class="relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-sky-200 text-[9px] font-extrabold text-sky-900">HN</span>

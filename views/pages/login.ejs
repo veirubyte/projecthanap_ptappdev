@@ -259,7 +259,7 @@
           <% } %>
 
           <!-- Reusable HANAP Alert Container (Accessible DIV) -->
-          <div id="authAlertContainer" class="<%= (typeof errorMessage !== 'undefined' && errorMessage) || (typeof msg !== 'undefined' && msg) ? '' : 'hidden' %>" role="alert">
+          <div id="authAlertContainer" class="<%= (typeof errorMessage !== 'undefined' && errorMessage) || (typeof noticeMessage !== 'undefined' && noticeMessage) || (typeof msg !== 'undefined' && msg) ? '' : 'hidden' %>" role="alert">
             <% if (typeof errorMessage !== 'undefined' && errorMessage) { %>
               <div class="p-4 rounded-2xl bg-rose-50/90 border border-rose-200/90 text-rose-800 text-xs shadow-xs space-y-2 animate-fadeIn" id="serverErrorBox">
                 <div class="flex items-start gap-2.5">
@@ -300,6 +300,16 @@
               </div>
             <% } %>
 
+            <% if (typeof noticeMessage !== 'undefined' && noticeMessage) { %>
+              <div class="p-4 rounded-2xl bg-amber-50/95 border border-amber-200/90 text-amber-900 text-xs shadow-xs flex items-start gap-2.5 animate-fadeIn" id="serverNoticeBox">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+                <div class="flex-1">
+                  <strong class="font-bold text-amber-950 block mb-0.5 text-xs"><%= (typeof noticeTitle !== 'undefined' && noticeTitle) ? noticeTitle : 'Sign in required' %></strong>
+                  <div class="font-medium leading-relaxed text-amber-800"><%= noticeMessage %></div>
+                </div>
+              </div>
+            <% } %>
+
             <% if (typeof msg !== 'undefined' && msg) { %>
               <div class="p-4 rounded-2xl bg-teal-50 border border-teal-200 text-teal-900 text-xs shadow-xs flex items-start gap-2.5" id="serverMsgBox">
                 <i data-lucide="check-circle-2" class="w-5 h-5 text-teal-600 shrink-0 mt-0.5"></i>
@@ -315,6 +325,9 @@
           <form class="space-y-4 pt-1" action="/login" method="POST" id="mfaVerifyForm" novalidate>
             <% if (typeof csrfToken !== 'undefined' && csrfToken) { %>
               <input type="hidden" name="_csrf" value="<%= csrfToken %>"/>
+            <% } %>
+            <% if (typeof nextUrl !== 'undefined' && nextUrl) { %>
+              <input type="hidden" name="next" value="<%= nextUrl %>"/>
             <% } %>
 
             <div class="space-y-2">
@@ -390,6 +403,7 @@
             <% if (typeof csrfToken !== 'undefined' && csrfToken) { %>
               <input type="hidden" name="_csrf" value="<%= csrfToken %>"/>
             <% } %>
+            <input type="hidden" name="next" id="nextInput" value="<%= (typeof nextUrl !== 'undefined' && nextUrl) ? nextUrl : '' %>"/>
             <input type="hidden" name="category" id="categoryInput" value="<%= (typeof category !== 'undefined' && category === 'guest') ? 'guest' : 'institution' %>"/>
 
             <!-- Email Input -->
@@ -474,7 +488,7 @@
             </div>
             <a
               id="googleLoginButton"
-              href="/auth/google?category=<%= (typeof category !== 'undefined' && category === 'guest') ? 'guest' : 'institution' %>"
+              href="/auth/google?category=<%= (typeof category !== 'undefined' && category === 'guest') ? 'guest' : 'institution' %><%= (typeof nextUrl !== 'undefined' && nextUrl) ? '&next=' + encodeURIComponent(nextUrl) : '' %>"
               class="mt-4 w-full h-11 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 hover:shadow-xs active:scale-[0.99] text-sm font-semibold text-slate-700 shadow-2xs transition-all flex items-center justify-center gap-2.5 focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/40"
             >
               <img src="/images/google-g.svg" alt="" aria-hidden="true" class="w-5 h-5"/>
@@ -527,7 +541,11 @@
 
       categoryInput.value = cat;
       if (googleLoginButton) {
+        const nextParam = document.getElementById('nextInput')?.value || '';
         googleLoginButton.href = `/auth/google?category=${encodeURIComponent(cat)}`;
+        if (nextParam) {
+          googleLoginButton.href += `&next=${encodeURIComponent(nextParam)}`;
+        }
       }
 
       if (cat === 'institution') {

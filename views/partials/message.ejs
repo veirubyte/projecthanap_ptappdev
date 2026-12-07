@@ -1,17 +1,45 @@
 <%
+  const validFeedbackTypes = ['success', 'warning', 'info', 'error', 'confirm'];
+  const rawMsgType = (typeof msgType !== 'undefined' && msgType) ? String(msgType).trim().toLowerCase() : '';
+  const rawNoticeType = (typeof noticeType !== 'undefined' && noticeType) ? String(noticeType).trim().toLowerCase() : '';
+  const feedbackNotice = (typeof noticeMessage !== 'undefined' && noticeMessage)
+    ? String(noticeMessage).trim()
+    : ((typeof notice !== 'undefined' && notice) ? String(notice).trim() : '');
   const feedbackMsg = (typeof msg !== 'undefined' && msg) ? String(msg).trim() : '';
   const feedbackErr = (typeof error !== 'undefined' && error)
     ? String(error).trim()
     : ((typeof errorMessage !== 'undefined' && errorMessage && (typeof suppressMessageModal === 'undefined' || !suppressMessageModal)) ? String(errorMessage).trim() : '');
-  const hasInitialFeedback = Boolean(feedbackMsg || feedbackErr);
-  const initialMode = feedbackMsg ? 'success' : (feedbackErr ? 'error' : 'confirm');
-  const initialText = feedbackMsg || feedbackErr;
-  const initialTitle = initialMode === 'success'
-    ? ((typeof msgTitle !== 'undefined' && msgTitle) ? String(msgTitle) : 'Success!')
-    : (initialMode === 'error'
-        ? ((typeof errorTitle !== 'undefined' && errorTitle) ? String(errorTitle) : 'Action Could Not Be Completed')
-        : 'Confirm Action');
-  const initialBadge = initialMode === 'success' ? 'Success' : (initialMode === 'error' ? 'Notice' : 'Confirmation');
+  const hasInitialFeedback = Boolean(feedbackErr || feedbackNotice || feedbackMsg);
+  const initialMode = feedbackErr
+    ? 'error'
+    : (feedbackNotice
+        ? (validFeedbackTypes.includes(rawNoticeType) ? rawNoticeType : 'warning')
+        : (feedbackMsg
+            ? (validFeedbackTypes.includes(rawMsgType) ? rawMsgType : 'success')
+            : 'confirm'));
+  const initialText = feedbackErr || feedbackNotice || feedbackMsg;
+  const fallbackTitles = {
+    success: 'Success!',
+    warning: 'Sign In Required',
+    info: 'Notice',
+    error: 'Action Could Not Be Completed',
+    confirm: 'Confirm Action'
+  };
+  const fallbackBadges = {
+    success: 'Success',
+    warning: 'Warning',
+    info: 'Notice',
+    error: 'Notice',
+    confirm: 'Confirmation'
+  };
+  const initialTitle = initialMode === 'error'
+    ? ((typeof errorTitle !== 'undefined' && errorTitle) ? String(errorTitle) : fallbackTitles.error)
+    : ((typeof msgTitle !== 'undefined' && msgTitle)
+        ? String(msgTitle)
+        : ((typeof noticeTitle !== 'undefined' && noticeTitle) ? String(noticeTitle) : fallbackTitles[initialMode]));
+  const initialBadge = (typeof msgBadge !== 'undefined' && msgBadge)
+    ? String(msgBadge)
+    : ((typeof noticeBadge !== 'undefined' && noticeBadge) ? String(noticeBadge) : fallbackBadges[initialMode]);
 %>
 <style>
   #hanapMessageOverlay {
@@ -111,8 +139,13 @@
     background: radial-gradient(circle, rgba(244, 63, 94, 0.22) 0%, rgba(244, 63, 94, 0.04) 70%, transparent 100%);
   }
 
-  #hanapMessageOverlay[data-mode="confirm"] .hanap-message-stage {
+  #hanapMessageOverlay[data-mode="confirm"] .hanap-message-stage,
+  #hanapMessageOverlay[data-mode="info"] .hanap-message-stage {
     background: radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, rgba(56, 189, 248, 0.05) 70%, transparent 100%);
+  }
+
+  #hanapMessageOverlay[data-mode="warning"] .hanap-message-stage {
+    background: radial-gradient(circle, rgba(245, 158, 11, 0.22) 0%, rgba(245, 158, 11, 0.04) 70%, transparent 100%);
   }
 
   #hanapMessageOverlay .hanap-message-mascot {
@@ -160,16 +193,30 @@
     border-color: #873e4a !important;
   }
 
-  #hanapMessageOverlay[data-mode="confirm"] .hanap-message-badge {
+  #hanapMessageOverlay[data-mode="confirm"] .hanap-message-badge,
+  #hanapMessageOverlay[data-mode="info"] .hanap-message-badge {
     background: #eff6ff !important;
     color: #09436b !important;
     border: 1px solid #bfdbfe !important;
   }
 
-  html.dark #hanapMessageOverlay[data-mode="confirm"] .hanap-message-badge {
+  html.dark #hanapMessageOverlay[data-mode="confirm"] .hanap-message-badge,
+  html.dark #hanapMessageOverlay[data-mode="info"] .hanap-message-badge {
     background: #172a46 !important;
     color: #9ecbfa !important;
     border-color: #2e5384 !important;
+  }
+
+  #hanapMessageOverlay[data-mode="warning"] .hanap-message-badge {
+    background: #fffbeb !important;
+    color: #92400e !important;
+    border: 1px solid #fde68a !important;
+  }
+
+  html.dark #hanapMessageOverlay[data-mode="warning"] .hanap-message-badge {
+    background: #451a03 !important;
+    color: #fde68a !important;
+    border-color: #92400e !important;
   }
 
   #hanapMessageOverlay .hanap-message-title {
@@ -268,6 +315,11 @@
     box-shadow: 0 10px 22px -6px rgba(225, 29, 72, 0.42);
   }
 
+  #hanapMessageOverlay[data-mode="warning"] .hanap-message-btn--primary {
+    background: linear-gradient(135deg, #d97706, #b45309) !important;
+    box-shadow: 0 10px 22px -6px rgba(217, 119, 6, 0.4);
+  }
+
   #hanapMessageOverlay .hanap-message-btn--primary:hover,
   #hanapMessageOverlay .hanap-message-btn--danger:hover {
     filter: brightness(1.08);
@@ -328,8 +380,8 @@
       />
       <img
         src="/message.png"
-        alt="Confirmation mascot"
-        class="hanap-message-mascot <%= initialMode === 'confirm' ? '' : 'hidden' %>"
+        alt="Notification mascot"
+        class="hanap-message-mascot <%= (initialMode === 'confirm' || initialMode === 'warning' || initialMode === 'info') ? '' : 'hidden' %>"
         data-message-mascot="confirm"
       />
     </div>
@@ -375,8 +427,9 @@
     let pendingResolve = null;
 
     function setMascot(mode) {
+      const targetMascot = (mode === 'warning' || mode === 'info') ? 'confirm' : mode;
       mascotImages.forEach((img) => {
-        const match = img.getAttribute('data-message-mascot') === mode;
+        const match = img.getAttribute('data-message-mascot') === targetMascot;
         img.classList.toggle('hidden', !match);
       });
     }
@@ -392,14 +445,20 @@
     }
 
     function openMessageModal(options = {}) {
-      const mode = ['success', 'error', 'confirm'].includes(options.type) ? options.type : 'success';
-      const defaultBadge = mode === 'success' ? 'Success' : (mode === 'error' ? 'Notice' : 'Confirmation');
+      const mode = ['success', 'warning', 'info', 'error', 'confirm'].includes(options.type) ? options.type : 'info';
+      const defaultBadge = mode === 'success'
+        ? 'Success'
+        : (mode === 'warning' ? 'Warning' : (mode === 'info' ? 'Notice' : (mode === 'error' ? 'Notice' : 'Confirmation')));
       const defaultTitle = mode === 'success'
         ? 'Success!'
-        : (mode === 'error' ? 'Action Could Not Be Completed' : 'Are You Sure?');
+        : (mode === 'warning'
+            ? 'Attention Required'
+            : (mode === 'info'
+                ? 'Notice'
+                : (mode === 'error' ? 'Action Could Not Be Completed' : 'Are You Sure?')));
       const defaultConfirm = mode === 'success'
         ? 'Continue'
-        : (mode === 'error' ? 'Got it' : 'Yes, Proceed');
+        : (mode === 'error' ? 'Got it' : (mode === 'confirm' ? 'Yes, Proceed' : 'Got it'));
 
       overlay.setAttribute('data-mode', mode);
       setMascot(mode);
@@ -432,7 +491,7 @@
     window.hanapMessage = {
       show(options = {}) {
         return openMessageModal({
-          type: options.type || 'success',
+          type: options.type || 'info',
           badge: options.badge,
           title: options.title,
           message: options.message || '',
@@ -513,15 +572,14 @@
       }
     }, true);
 
-    // If opened on page load from server-rendered ?msg= or ?error=, lock body scroll & clean URL query
+    // If opened on page load from server-rendered feedback params, lock body scroll & clean URL query
     if (overlay.dataset.initialOpen === 'true') {
       document.body.classList.add('overflow-hidden');
       try {
         const url = new URL(window.location.href);
-        if (url.searchParams.has('msg') || url.searchParams.has('error')) {
-          url.searchParams.delete('msg');
-          url.searchParams.delete('error');
-          url.searchParams.delete('errorTitle');
+        const transientParams = ['msg', 'error', 'errorTitle', 'auth_required', 'notice', 'notice_type'];
+        if (transientParams.some((param) => url.searchParams.has(param))) {
+          transientParams.forEach((param) => url.searchParams.delete(param));
           window.history.replaceState({}, '', url.pathname + url.search + url.hash);
         }
       } catch (e) {

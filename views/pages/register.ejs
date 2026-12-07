@@ -346,6 +346,22 @@
                 </button>
               </div>
 
+              <!-- One-Click Google Sign-Up / Sign-In -->
+              <div class="pt-1">
+                <div class="relative flex items-center justify-center">
+                  <span class="absolute inset-x-0 border-t border-slate-200"></span>
+                  <span class="relative bg-white/85 px-3 text-[11px] font-medium text-slate-400">OR CONTINUE WITH</span>
+                </div>
+                <a
+                  id="googleRegisterButton"
+                  href="/auth/google?category=<%= (typeof category !== 'undefined' && category === 'guest') ? 'guest' : 'institution' %>"
+                  class="mt-3 w-full h-11 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 hover:shadow-xs active:scale-[0.99] text-sm font-semibold text-slate-700 shadow-2xs transition-all flex items-center justify-center gap-2.5 focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/40"
+                >
+                  <img src="/images/google-g.svg" alt="" aria-hidden="true" class="w-5 h-5" />
+                  <span>Continue with Google</span>
+                </a>
+              </div>
+
               <!-- Bottom Navigation Link (No Dead Links) -->
               <div class="text-center pt-2">
                 <a class="text-xs text-slate-500 hover:text-slate-800 transition-colors" href="/login">
@@ -367,6 +383,7 @@
       const tabInst = document.getElementById('tab-institution');
       const tabGuest = document.getElementById('tab-guest');
       const categoryInput = document.getElementById('categoryInput');
+      const googleRegisterButton = document.getElementById('googleRegisterButton');
       const heading = document.getElementById('regHeading');
       const subtitle = document.getElementById('regSubtitle');
       const emailInput = document.getElementById('email');
@@ -382,6 +399,9 @@
       }
 
       categoryInput.value = cat;
+      if (googleRegisterButton) {
+        googleRegisterButton.href = `/auth/google?category=${encodeURIComponent(cat)}`;
+      }
 
       if (cat === 'institution') {
         roleField.classList.remove('hidden');

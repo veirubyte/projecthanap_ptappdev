@@ -7,7 +7,7 @@ const primaryImageSelect = `COALESCE((SELECT report_image.image_path
 
 async function findCatalogReports({ statusFilter, isCatalog, typeFilter, catFilter, periodFilter, q }) {
     let querySql = `
-            SELECT r.*, ${primaryImageSelect}, u.full_name AS reporter_name, reporter_role.role_code AS reporter_role
+            SELECT r.*, ${primaryImageSelect}, u.full_name AS reporter_name, u.avatar_url AS reporter_avatar, reporter_role.role_code AS reporter_role
             FROM item_reports r
             JOIN users u ON u.id = r.user_id
             JOIN account_roles reporter_role ON reporter_role.id = u.role_id
@@ -66,11 +66,11 @@ async function showDashboard(params, values = [], connection = db) {
 }
 
 async function showDashboardQuery2(params, values = [], connection = db) {
-    return connection.execute(`SELECT u.id, u.full_name, COUNT(r.id) AS item_count, MAX(r.date_reported) AS latest_at
+    return connection.execute(`SELECT u.id, u.full_name, u.avatar_url, COUNT(r.id) AS item_count, MAX(r.date_reported) AS latest_at
                      FROM item_reports r
                      JOIN users u ON u.id = r.user_id
                      WHERE r.report_type = 'found' AND r.status IN ('active', 'claimed', 'returned')
-                     GROUP BY u.id, u.full_name
+                     GROUP BY u.id, u.full_name, u.avatar_url
                      ORDER BY latest_at DESC
                      LIMIT 5`);
 }
@@ -148,7 +148,7 @@ async function createItemReport(params, imagePaths = []) {
 }
 
 async function showItemDetails(params, values = [], connection = db) {
-    return connection.execute(`SELECT r.*, ${primaryImageSelect}, u.full_name AS reporter_name, u.email AS reporter_email, reporter_role.role_code AS reporter_role
+    return connection.execute(`SELECT r.*, ${primaryImageSelect}, u.full_name AS reporter_name, u.email AS reporter_email, u.avatar_url AS reporter_avatar, reporter_role.role_code AS reporter_role
              FROM item_reports r
              JOIN users u ON u.id = r.user_id
              JOIN account_roles reporter_role ON reporter_role.id = u.role_id
