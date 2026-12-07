@@ -201,7 +201,7 @@ flowchart TD
 | **Database** | MySQL / PostgreSQL | `MySQL 8.0+` / `PostgreSQL 15+` | Dual-database architecture: Local MySQL or Cloud Supabase |
 | **Database Drivers** | `mysql2` & `pg` | `mysql2 ^3.24.6` / `pg ^8.23.1` | Unified connection pooling with prepared parameterized queries |
 | **Session Persistence** | `express-session` + Custom Store | `session ^1.19.0` | Database-backed sessions stored in `user_sessions` |
-| **Authentication** | `bcrypt` | `bcrypt ^6.0.0` | Salted password hashing (10 salt rounds) & secure credentials |
+| **Authentication** | `bcrypt`, `google-auth-library` | `bcrypt ^6.0.0`, `google-auth-library ^10.9.1` | Salted password hashing and Google OAuth 2.0 sign-in |
 | **Security Suite** | `helmet` & CSRF | `helmet ^8.3.0` | HTTP security headers, CSP, and cryptographic CSRF verification |
 | **AI SDK** | `@google/genai` | `^2.31.0` | Official Google GenAI SDK powering the HANAP AI Assistant (`gemini-3.6-flash`) |
 | **File Uploads** | `multer` + Base64 Fallback | `multer ^2.5.0` | Disk storage with serverless Base64 database persistence |
@@ -272,6 +272,18 @@ GEMINI_API_KEY=your_gemini_api_key_here
 GEMINI_MODEL=gemini-3.6-flash
 NODE_ENV=production
 ```
+
+### Google OAuth 2.0 Sign-In (Optional)
+
+1. In Google Cloud Console, create an OAuth 2.0 Client ID with application type **Web application**.
+2. Add `http://localhost:3000/auth/google/callback` as an authorized redirect URI for local development. For deployment, register the exact HTTPS callback URL for that host.
+3. Add the client ID, client secret, and exact callback URI to `.env`:
+   ```env
+   GOOGLE_CLIENT_ID=your-client-id
+   GOOGLE_CLIENT_SECRET=your-client-secret
+   GOOGLE_REDIRECT_URI=http://localhost:3000/auth/google/callback
+   ```
+4. Restart HANAP. The Google button only signs in existing HANAP accounts; Google sign-in does not create accounts or assign roles. Institutional accounts must use a verified CSPC email, and HANAP's MFA requirement still applies.
 
 ---
 

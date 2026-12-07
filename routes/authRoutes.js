@@ -3,6 +3,8 @@ const controller = require('../controllers/authController');
 const router = require('express').Router();
 
 router.get('/login', controller.showLogin);
+router.get('/auth/google', controller.startGoogleLogin);
+router.get('/auth/google/callback', controller.googleLoginCallback);
 
 // POST /login
 router.post('/login', controller.login);

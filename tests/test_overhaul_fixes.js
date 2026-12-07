@@ -14,6 +14,7 @@ const mfaService = require('../services/mfa');
 const userModel = require('../models/userModel');
 const claimModel = require('../models/claimModel');
 const itemReportModel = require('../models/itemReportModel');
+const auditLogModel = require('../models/auditLogModel');
 const itemController = require('../controllers/itemController');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
@@ -51,6 +52,333 @@ function createMockRes() {
             return this;
         }
     };
+}
+
+async function testReportEditFeedback() {
+    const messagePartialPath = path.join(__dirname, '..', 'views', 'partials', 'message.ejs');
+    const messagePartial = fs.readFileSync(messagePartialPath, 'utf8');
+    const successMessageHtml = ejs.render(messagePartial, { msg: 'Updated.' }, { filename: messagePartialPath });
+    const errorMessageHtml = ejs.render(messagePartial, { error: 'No changes.' }, { filename: messagePartialPath });
+    const confirmMessageHtml = ejs.render(messagePartial, {}, { filename: messagePartialPath });
+    assert(/class="hanap-message-actions hidden" id="hanapMessageActions"/.test(successMessageHtml), 'Success messages must not show action buttons');
+    assert(/class="hanap-message-actions hidden" id="hanapMessageActions"/.test(errorMessageHtml), 'Error messages must not show action buttons');
+    assert(/class="hanap-message-actions " id="hanapMessageActions"/.test(confirmMessageHtml), 'Confirmation dialogs must retain their action buttons');
+    assert(/#hanapMessageOverlay \.hanap-message-actions\.hidden\s*\{\s*display:\s*none\s*!important;/.test(messagePartial), 'Hidden message actions must override the modal action-row display style');
+    assert(/id="hanapMessageCloseBtn"[\s\S]*aria-label="Close message"/.test(successMessageHtml), 'Feedback modal must provide an accessible close button');
+    assert(/#hanapMessageOverlay \.hanap-message-close\s*\{[^}]*z-index:\s*10;[^}]*pointer-events:\s*auto\s*!important;/s.test(messagePartial), 'Close button must receive pointer events above the modal content');
+    assert(/closeBtn\.addEventListener\('click', \(event\) => \{\s*event\.preventDefault\(\);\s*event\.stopPropagation\(\);\s*closeMessageModal\(false\);/.test(messagePartial), 'Close button clicks must explicitly close the feedback modal');
+
+    const handoverViewPath = path.join(__dirname, '..', 'views', 'pages', 'custodyHandover.ejs');
+    const handoverSuccessHtml = ejs.render(fs.readFileSync(handoverViewPath, 'utf8'), {
+        user: { id: 1, full_name: 'Admin User', role: 'admin' },
+        claim: null,
+        pendingHandovers: [],
+        csrfToken: 'csrf-test',
+        msg: 'Physical custody release confirmed for claim #42.',
+        error: null
+    }, { filename: handoverViewPath });
+    assert(handoverSuccessHtml.includes('Physical custody release confirmed for claim #42.'), 'Handover success feedback must render on the handover page');
+    assert(handoverSuccessHtml.includes('id="hanapMessageCloseBtn"'), 'Handover success feedback must render its close button');
+    assert.strictEqual((handoverSuccessHtml.match(/id="hanapMessageOverlay"/g) || []).length, 1, 'Handover page must render only one message overlay');
+
+    const chatViewPath = path.join(__dirname, '..', 'views', 'pages', 'chat.ejs');
+    const chatView = fs.readFileSync(chatViewPath, 'utf8');
+    const chatLocals = {
+        csrfToken: 'csrf-test',
+        unreadNotificationCount: 0,
+        timeAgo: () => 'Just now',
+        msg: null,
+        error: null,
+        claim: { id: 33, claimant_id: 2, reporter_id: 9, status: 'pending', item_name: 'ID Card' },
+        messages: []
+    };
+    const userChatHtml = ejs.render(chatView, {
+        ...chatLocals,
+        user: { id: 2, role: 'student' },
+        userIsAdmin: false
+    }, { filename: chatViewPath });
+    const adminChatHtml = ejs.render(chatView, {
+        ...chatLocals,
+        user: { id: 1, role: 'admin' },
+        userIsAdmin: true
+    }, { filename: chatViewPath });
+    assert(userChatHtml.includes('href="/claims" title="Back to claims"'), 'Non-admin chat back button must return to the claims page');
+    assert(adminChatHtml.includes('href="/admin/dashboard" title="Back to admin dashboard"'), 'Admin chat back button must return to the admin dashboard');
+
+    const originalSelectReport = itemReportModel.updateItemReport;
+    const originalSelectImages = itemReportModel.showItemReportImages;
+    const originalUpdateReport = itemReportModel.updateItemReportQuery2;
+    let updateQueryCalled = false;
+    let forceDatabaseNoChange = false;
+    try {
+        const unchangedItem = {
+            id: 40,
+            user_id: 2,
+            report_type: 'lost',
+            item_name: 'Blue Lanyard',
+            category: 'Electronics',
+            description: 'Blue lanyard with campus ID.',
+            status: 'active',
+            location_found_lost: 'Main Library',
+            secret_challenge: null,
+            secret_answer: null,
+            custody_mode: 'peer_meetup',
+            custody_received_at: null
+        };
+        itemReportModel.updateItemReport = async () => [[unchangedItem]];
+        itemReportModel.showItemReportImages = async () => [[]];
+        itemReportModel.updateItemReportQuery2 = async () => {
+            updateQueryCalled = true;
+            return { removedPaths: [], changed: !forceDatabaseNoChange };
+        };
+
+        const requestFor = (itemName, item = unchangedItem, extraBody = {}) => ({
+            params: { id: '40' },
+            session: { user: { id: 2, role: 'student' } },
+            body: {
+                item_name: itemName,
+                category: item.category,
+                description: item.description,
+                status: item.status,
+                location_found_lost: item.location_found_lost,
+                ...extraBody
+            },
+            files: []
+        });
+
+        const unchangedResponse = createMockRes();
+        await itemController.updateItemReport(requestFor(unchangedItem.item_name), unchangedResponse);
+        assert(unchangedResponse.redirectUrl.includes('error='), 'Unchanged report submissions must redirect with an error');
+        assert(unchangedResponse.redirectUrl.includes('No%20Changes%20to%20Save'), 'Unchanged report errors must have the no-changes title');
+        assert.strictEqual(updateQueryCalled, false, 'Unchanged report submissions must not run the update query');
+
+        const legacyChallengeItem = {
+            ...unchangedItem,
+            secret_challenge: JSON.stringify(['What color is it?']),
+            secret_answer: JSON.stringify(['Blue'])
+        };
+        itemReportModel.updateItemReport = async () => [[legacyChallengeItem]];
+        const unchangedChallengeResponse = createMockRes();
+        await itemController.updateItemReport(requestFor(legacyChallengeItem.item_name, legacyChallengeItem, {
+            secret_challenges: ['What color is it?'],
+            secret_answers: ['Blue']
+        }), unchangedChallengeResponse);
+        assert(unchangedChallengeResponse.redirectUrl.includes('error='), 'Unchanged legacy single-question reports must not be treated as edits');
+        assert.strictEqual(updateQueryCalled, false, 'Equivalent serialized challenge data must not run the update query');
+
+        const whitespaceItem = {
+            ...unchangedItem,
+            item_name: 'Blue Lanyard ',
+            category: 'Electronics ',
+            description: ' Blue lanyard with campus ID. ',
+            location_found_lost: 'Main Library '
+        };
+        itemReportModel.updateItemReport = async () => [[whitespaceItem]];
+        const unchangedWhitespaceResponse = createMockRes();
+        await itemController.updateItemReport(requestFor('Blue Lanyard', whitespaceItem, {
+            category: 'Electronics',
+            description: 'Blue lanyard with campus ID.',
+            location_found_lost: 'Main Library'
+        }), unchangedWhitespaceResponse);
+        assert(unchangedWhitespaceResponse.redirectUrl.includes('error='), 'Whitespace normalization must not turn an unchanged report into a success');
+        assert.strictEqual(updateQueryCalled, false, 'Semantically unchanged report fields must not run the update query');
+
+        itemReportModel.updateItemReport = async () => [[unchangedItem]];
+        forceDatabaseNoChange = true;
+        const databaseNoChangeResponse = createMockRes();
+        await itemController.updateItemReport(requestFor('Blue Lanyard (different)'), databaseNoChangeResponse);
+        assert(databaseNoChangeResponse.redirectUrl.includes('error='), 'A database update that changes no rows must report no changes');
+
+        forceDatabaseNoChange = false;
+        const changedResponse = createMockRes();
+        await itemController.updateItemReport(requestFor('Blue Lanyard (updated)'), changedResponse);
+        assert(changedResponse.redirectUrl.includes('msg='), 'Changed report submissions must retain the success message');
+        assert.strictEqual(updateQueryCalled, true, 'Changed report submissions must run the update query');
+    } finally {
+        itemReportModel.updateItemReport = originalSelectReport;
+        itemReportModel.showItemReportImages = originalSelectImages;
+        itemReportModel.updateItemReportQuery2 = originalUpdateReport;
+    }
+
+    const originalUpdateProfile = userModel.updateProfile;
+    const originalUpdateProfileDepartment = userModel.updateProfileQuery3;
+    const originalUpdateProfileFields = userModel.updateProfileQuery4;
+    let profileWriteCalled = false;
+    try {
+        userModel.updateProfile = async () => [[{
+            role_code: 'student',
+            email: 'student@example.test',
+            student_id: 'TEST-001',
+            department_id: 7,
+            full_name: 'Test Student',
+            phone_number: '09123456789',
+            department: 'Computer Studies'
+        }]];
+        userModel.updateProfileQuery3 = async () => [{ insertId: 7 }];
+        userModel.updateProfileQuery4 = async () => {
+            profileWriteCalled = true;
+            return [{ affectedRows: 1 }];
+        };
+
+        const unchangedProfileResponse = createMockRes();
+        await itemController.updateProfile({
+            session: { user: { id: 987654321, role: 'student', full_name: 'Test Student' } },
+            body: {
+                full_name: ' Test Student ',
+                phone_number: ' 09123456789 ',
+                department: ' Computer Studies '
+            }
+        }, unchangedProfileResponse);
+        assert(unchangedProfileResponse.redirectUrl.includes('error='), 'Unchanged personal details must report an error');
+        assert(unchangedProfileResponse.redirectUrl.includes('No%20Changes%20to%20Save'), 'Unchanged personal details must use the no-changes title');
+        assert.strictEqual(profileWriteCalled, false, 'Unchanged personal details must not execute a profile update');
+    } finally {
+        userModel.updateProfile = originalUpdateProfile;
+        userModel.updateProfileQuery3 = originalUpdateProfileDepartment;
+        userModel.updateProfileQuery4 = originalUpdateProfileFields;
+    }
+}
+
+async function testHandoverCompletion() {
+    let dashboardSql = '';
+    await claimModel.showAdminDashboardQuery2([], [], {
+        execute: async (sql) => {
+            dashboardSql = sql;
+            return [[]];
+        }
+    });
+    assert(/c\.status IN \('pending', 'escalated'\)/i.test(dashboardSql), 'Guest claim dashboard must exclude completed handovers');
+
+    let handoverSelectSql = '';
+    await claimModel.confirmHandover([42], [], {
+        execute: async (sql, params) => {
+            handoverSelectSql = sql;
+            assert.deepStrictEqual(params, [42]);
+            return [[]];
+        }
+    });
+    assert(/status IN \('pending', 'escalated'\)/i.test(handoverSelectSql), 'Completed claims must not be selectable for another handover');
+
+    let handoverViewSql = '';
+    await claimModel.showHandoverClaim([42], [], {
+        execute: async (sql, params) => {
+            handoverViewSql = sql;
+            assert.deepStrictEqual(params, [42]);
+            return [[]];
+        }
+    });
+    assert(/c\.status IN \('pending', 'escalated'\)/i.test(handoverViewSql), 'Completed claims must not reopen the handover form');
+
+    let handoverUpdateSql = '';
+    await claimModel.confirmHandoverQuery2([42], [], {
+        execute: async (sql, params) => {
+            handoverUpdateSql = sql;
+            assert.deepStrictEqual(params, [42]);
+            return [{ affectedRows: 0 }];
+        }
+    });
+    assert(/id = \? AND status IN \('pending', 'escalated'\)/i.test(handoverUpdateSql), 'Handover completion must be conditional to prevent duplicate confirmations');
+
+    let rejectUpdateSql = '';
+    await claimModel.rejectHandover([42], [], {
+        execute: async (sql, params) => {
+            rejectUpdateSql = sql;
+            assert.deepStrictEqual(params, [42]);
+            return [{ affectedRows: 0 }];
+        }
+    });
+    assert(/id = \? AND status IN \('pending', 'escalated'\)/i.test(rejectUpdateSql), 'Handover rejection must only update pending claims');
+
+    const originalConfirm = claimModel.confirmHandover;
+    const originalConfirmUpdate = claimModel.confirmHandoverQuery2;
+    const originalConfirmMessage = claimModel.confirmHandoverQuery3;
+    const originalHandoverLookup = claimModel.showHandoverClaim;
+    const originalListCompeting = claimModel.listCompetingActiveClaims;
+    const originalRejectUpdate = claimModel.rejectHandover;
+    const originalRejectMessage = claimModel.rejectHandoverQuery2;
+    const originalItemConfirm = itemReportModel.confirmHandover;
+    const originalAuditLog = auditLogModel.logAudit;
+    let updateAttempted = false;
+    try {
+        claimModel.confirmHandover = async () => [[]];
+        claimModel.confirmHandoverQuery2 = async () => {
+            updateAttempted = true;
+            return [{ affectedRows: 1 }];
+        };
+        const response = createMockRes();
+        await itemController.confirmHandover({
+            params: { claimId: '42' },
+            session: { user: { id: 1, full_name: 'Admin', role: 'admin' } }
+        }, response);
+        assert(response.redirectUrl.includes('error='), 'Repeated handover attempts must report that the claim is no longer pending');
+        assert.strictEqual(updateAttempted, false, 'A completed handover must not be updated again');
+
+        claimModel.confirmHandover = async () => [[{ item_id: 10 }]];
+        claimModel.confirmHandoverQuery2 = async () => [{ affectedRows: 1 }];
+        claimModel.confirmHandoverQuery3 = async () => [{ affectedRows: 1 }];
+        claimModel.listCompetingActiveClaims = async () => [[]];
+        itemReportModel.confirmHandover = async () => [{ affectedRows: 1 }];
+        auditLogModel.logAudit = async () => [{ affectedRows: 1 }];
+        const successfulResponse = createMockRes();
+        await itemController.confirmHandover({
+            params: { claimId: '42' },
+            session: { user: { id: 1, full_name: 'Admin', role: 'admin' } },
+            ip: '127.0.0.1'
+        }, successfulResponse);
+        assert.strictEqual(
+            successfulResponse.redirectUrl,
+            '/admin/handover?msg=Physical%20custody%20release%20confirmed%20for%20claim%20%2342.',
+            'A completed handover must return to the refreshed queue with a success message'
+        );
+
+        claimModel.showHandoverClaim = async () => [[]];
+        const completedClaimResponse = createMockRes();
+        await itemController.showHandoverClaim({
+            params: { claimId: '42' },
+            session: { user: { id: 1, full_name: 'Admin', role: 'admin' } },
+            query: {}
+        }, completedClaimResponse);
+        assert(completedClaimResponse.redirectUrl.startsWith('/admin/handover?error='), 'A completed claim must not reopen its confirmation form');
+
+        let rejectionAttempted = false;
+        claimModel.confirmHandover = async () => [[]];
+        claimModel.rejectHandover = async () => {
+            rejectionAttempted = true;
+            return [{ affectedRows: 1 }];
+        };
+        const completedRejectResponse = createMockRes();
+        await itemController.rejectHandover({
+            params: { claimId: '42' },
+            session: { user: { id: 1, full_name: 'Admin', role: 'admin' } }
+        }, completedRejectResponse);
+        assert(completedRejectResponse.redirectUrl.startsWith('/admin/handover?error='), 'A completed claim must not report rejection success');
+        assert.strictEqual(rejectionAttempted, false, 'A completed claim must not be updated by rejection');
+
+        claimModel.confirmHandover = async () => [[{ item_id: 10 }]];
+        claimModel.rejectHandover = async () => [{ affectedRows: 1 }];
+        claimModel.rejectHandoverQuery2 = async () => [{ affectedRows: 1 }];
+        const rejectedResponse = createMockRes();
+        await itemController.rejectHandover({
+            params: { claimId: '43' },
+            session: { user: { id: 1, full_name: 'Admin', role: 'admin' } },
+            ip: '127.0.0.1'
+        }, rejectedResponse);
+        assert.strictEqual(
+            rejectedResponse.redirectUrl,
+            '/admin/handover?msg=Claim%20%2343%20rejected%20by%20security%20officer.',
+            'A rejected claim must return to the refreshed queue with a success message'
+        );
+    } finally {
+        claimModel.confirmHandover = originalConfirm;
+        claimModel.confirmHandoverQuery2 = originalConfirmUpdate;
+        claimModel.confirmHandoverQuery3 = originalConfirmMessage;
+        claimModel.showHandoverClaim = originalHandoverLookup;
+        claimModel.listCompetingActiveClaims = originalListCompeting;
+        claimModel.rejectHandover = originalRejectUpdate;
+        claimModel.rejectHandoverQuery2 = originalRejectMessage;
+        itemReportModel.confirmHandover = originalItemConfirm;
+        auditLogModel.logAudit = originalAuditLog;
+    }
 }
 
 function sendMultipartUpload(port, csrfValue, fileBuffer, filename = 'probe.png') {
@@ -104,6 +432,11 @@ async function runOverhaulRegressionSuite() {
     console.log('================================================================');
     console.log('🧪 PROJECT HANAP - SYSTEM OVERHAUL REGRESSION TEST SUITE');
     console.log('================================================================\n');
+
+    await testReportEditFeedback();
+    console.log('✅ PASS: Edit feedback hides action buttons and unchanged submissions report an error.');
+    await testHandoverCompletion();
+    console.log('✅ PASS: Completed handovers leave the queue and cannot be confirmed again.');
 
     // 1. 4-Role Architecture & Guardian Removal
     console.log('--- Test 1: 4-Role Architecture & Guardian Removal ---');

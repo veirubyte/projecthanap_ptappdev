@@ -182,7 +182,8 @@ async function showAdminDashboardQuery2(params, values = [], connection = db) {
             JOIN item_reports r ON r.id = c.item_id
             JOIN users u ON u.id = c.claimant_id
             JOIN account_roles ar ON ar.id = u.role_id
-            WHERE ar.role_code = 'guest' OR c.status = 'escalated' OR r.custody_mode = 'security_desk'
+            WHERE c.status IN ('pending', 'escalated')
+              AND (ar.role_code = 'guest' OR c.status = 'escalated' OR r.custody_mode = 'security_desk')
             ORDER BY c.created_at DESC
         `);
 }
@@ -235,15 +236,16 @@ async function showHandoverClaim(params, values = [], connection = db) {
             JOIN users u ON u.id = c.claimant_id
             JOIN account_roles ar ON ar.id = u.role_id
             WHERE c.id = ?
+              AND c.status IN ('pending', 'escalated')
         `, params);
 }
 
 async function confirmHandover(params, values = [], connection = db) {
-    return connection.execute('SELECT * FROM claims WHERE id = ?', params);
+    return connection.execute("SELECT * FROM claims WHERE id = ? AND status IN ('pending', 'escalated')", params);
 }
 
 async function confirmHandoverQuery2(params, values = [], connection = db) {
-    return connection.execute("UPDATE claims SET status = 'approved' WHERE id = ?", params);
+    return connection.execute("UPDATE claims SET status = 'approved' WHERE id = ? AND status IN ('pending', 'escalated')", params);
 }
 
 async function confirmHandoverQuery3(params, values = [], connection = db) {
@@ -251,7 +253,7 @@ async function confirmHandoverQuery3(params, values = [], connection = db) {
 }
 
 async function rejectHandover(params, values = [], connection = db) {
-    return connection.execute("UPDATE claims SET status = 'rejected' WHERE id = ?", params);
+    return connection.execute("UPDATE claims SET status = 'rejected' WHERE id = ? AND status IN ('pending', 'escalated')", params);
 }
 
 async function resetUserQuota(params, values = [], connection = db) {

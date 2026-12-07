@@ -42,9 +42,11 @@ async function updateNotificationSettings(params, values = [], connection = db) 
 }
 
 async function updateProfile(params, values = [], connection = db) {
-    return connection.execute(`SELECT ar.role_code, u.email, u.student_id, u.department_id
+    return connection.execute(`SELECT ar.role_code, u.email, u.student_id, u.department_id, u.full_name, u.phone_number,
+                    d.name AS department
              FROM users u
              JOIN account_roles ar ON ar.id = u.role_id
+             LEFT JOIN departments d ON d.id = u.department_id
              WHERE u.id = ?`, params);
 }
 

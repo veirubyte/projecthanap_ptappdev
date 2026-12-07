@@ -52,20 +52,6 @@
   <main class="w-full pt-2 sm:pt-4 pb-8 flex-1 flex flex-col items-center relative z-10">
     <!-- Minimalist Centered Messenger Workspace (max-width 960px) -->
     <div class="w-full max-w-[960px] mx-auto px-3 sm:px-6 flex flex-col flex-1">
-      
-      <!-- Flash Notifications -->
-      <% if (typeof msg !== 'undefined' && msg) { %>
-        <div class="mb-3 p-3.5 rounded-2xl bg-teal-50 border border-teal-200 text-teal-800 text-xs sm:text-sm flex items-center gap-2.5 shadow-xs">
-          <span class="material-symbols-outlined text-teal-600 text-[18px]">check_circle</span>
-          <span><%= msg %></span>
-        </div>
-      <% } %>
-      <% if (typeof error !== 'undefined' && error) { %>
-        <div class="mb-3 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm flex items-center gap-2.5 shadow-xs">
-          <span class="material-symbols-outlined text-rose-600 text-[18px]">error</span>
-          <span><%= error %></span>
-        </div>
-      <% } %>
 
       <!-- Elevated Frosted Glass Workspace Card -->
       <div class="claim-chat-workspace bg-white/80 backdrop-blur-2xl rounded-3xl border border-white/90 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.08),0_1px_3px_rgba(0,0,0,0.02)] flex flex-col h-[calc(100dvh-170px)] min-h-[480px] max-h-[760px] overflow-hidden relative">
@@ -75,7 +61,7 @@
           
           <!-- Left: Back Button + Thumbnail + Verified Meta -->
           <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
-            <a class="w-9 h-9 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-white/80 border border-slate-200/50 transition-all shrink-0" href="/claims" title="Back to claims">
+            <a class="w-9 h-9 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-white/80 border border-slate-200/50 transition-all shrink-0" href="<%= safeUserIsAdmin ? '/admin/dashboard' : '/claims' %>" title="<%= safeUserIsAdmin ? 'Back to admin dashboard' : 'Back to claims' %>">
               <span class="material-symbols-outlined text-[20px]">arrow_back</span>
             </a>
             <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-tr from-sky-50 to-blue-100/80 border border-blue-200/70 flex items-center justify-center shrink-0 shadow-xs text-primary overflow-hidden">
@@ -132,7 +118,7 @@
           <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 relative">
             <% const itemMarkedReturned = claim.item_status === 'returned' || claim.status === 'returned'; %>
             <% if (!itemMarkedReturned && (claim.status === 'approved' || claim.status === 'pending' || claim.status === 'escalated') && (safeUserIsReporter || safeUserIsAdmin)) { %>
-              <form action="/claims/<%= claim.id %>/status" method="POST" class="inline" onsubmit="return confirm('Mark this item as returned and close the case?');">
+              <form action="/claims/<%= claim.id %>/status" method="POST" class="inline" data-confirm="Mark this item as returned and close the case?" data-confirm-title="Mark Item Returned">
                 <% if (typeof csrfToken !== 'undefined' && csrfToken) { %>
                   <input type="hidden" name="_csrf" value="<%= csrfToken %>"/>
                 <% } %>
@@ -161,7 +147,7 @@
                 </button>
                 <div class="hidden absolute right-0 top-12 w-56 rounded-2xl bg-white/95 backdrop-blur-xl border border-slate-200/80 shadow-xl py-1.5 z-30" id="optionsMenu">
                   <% if (canApproveOrReject) { %>
-                    <form action="/claims/<%= claim.id %>/status" method="POST" onsubmit="return confirm('Approve this ownership claim?');">
+                    <form action="/claims/<%= claim.id %>/status" method="POST" data-confirm="Approve this ownership claim?" data-confirm-title="Approve Claim">
                       <% if (typeof csrfToken !== 'undefined' && csrfToken) { %>
                         <input type="hidden" name="_csrf" value="<%= csrfToken %>"/>
                       <% } %>
@@ -176,7 +162,7 @@
                     <% } %>
                   <% } %>
                   <% if (canEscalate) { %>
-                    <form action="/claims/<%= claim.id %>/status" method="POST" onsubmit="return confirm('Escalate this case to Campus Security for arbitration?');">
+                    <form action="/claims/<%= claim.id %>/status" method="POST" data-confirm="Escalate this case to Campus Security for arbitration?" data-confirm-title="Escalate to Security">
                       <% if (typeof csrfToken !== 'undefined' && csrfToken) { %>
                         <input type="hidden" name="_csrf" value="<%= csrfToken %>"/>
                       <% } %>
@@ -189,7 +175,7 @@
                   <% } %>
                   <% if (canApproveOrReject) { %>
                     <div class="h-px bg-slate-100 my-1"></div>
-                    <form action="/claims/<%= claim.id %>/status" method="POST" onsubmit="return confirm('Reject this ownership claim?');">
+                    <form action="/claims/<%= claim.id %>/status" method="POST" data-confirm="Reject this ownership claim?" data-confirm-title="Reject Claim" data-confirm-danger="true">
                       <% if (typeof csrfToken !== 'undefined' && csrfToken) { %>
                         <input type="hidden" name="_csrf" value="<%= csrfToken %>"/>
                       <% } %>

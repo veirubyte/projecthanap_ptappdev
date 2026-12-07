@@ -236,19 +236,22 @@ async function updateItemReportQuery2(params, imagePaths = [], options = {}) {
     const custodyMode = options.custodyMode || null;
     const reportId = params[7];
     let removedPaths = [];
+    let changed = false;
 
     try {
         await connection.beginTransaction();
         transactionOpen = true;
 
         if (custodyMode) {
-            await connection.execute(`UPDATE item_reports
+            const [result] = await connection.execute(`UPDATE item_reports
                  SET item_name = ?, category = ?, description = ?, status = ?, location_found_lost = ?, secret_challenge = ?, secret_answer = ?, custody_mode = ?
                  WHERE id = ?`, [...params.slice(0, 7), custodyMode, reportId]);
+            changed = Number(result.affectedRows || result.rowCount || 0) > 0;
         } else {
-            await connection.execute(`UPDATE item_reports
+            const [result] = await connection.execute(`UPDATE item_reports
                  SET item_name = ?, category = ?, description = ?, status = ?, location_found_lost = ?, secret_challenge = ?, secret_answer = ?
                  WHERE id = ?`, params);
+            changed = Number(result.affectedRows || result.rowCount || 0) > 0;
         }
 
         if (removeImageIds.length > 0) {
@@ -258,6 +261,7 @@ async function updateItemReportQuery2(params, imagePaths = [], options = {}) {
                 [reportId, ...removeImageIds]
             );
             removedPaths = toDelete.map((row) => row.image_path).filter(Boolean);
+            changed = changed || toDelete.length > 0;
             await connection.execute(
                 `DELETE FROM item_report_images WHERE report_id = ? AND id IN (${placeholders})`,
                 [reportId, ...removeImageIds]
@@ -270,10 +274,11 @@ async function updateItemReportQuery2(params, imagePaths = [], options = {}) {
         );
         let hasPrimary = remainingImages.some((row) => Number(row.is_primary) === 1);
         if (!hasPrimary && remainingImages.length > 0) {
-            await connection.execute(
+            const [result] = await connection.execute(
                 'UPDATE item_report_images SET is_primary = 1 WHERE id = ?',
                 [remainingImages[0].id]
             );
+            changed = changed || Number(result.affectedRows || result.rowCount || 0) > 0;
             hasPrimary = true;
         }
 
@@ -286,6 +291,7 @@ async function updateItemReportQuery2(params, imagePaths = [], options = {}) {
                 const isPrimary = (!hasPrimary && index === 0) ? 1 : 0;
                 await connection.execute(`INSERT INTO item_report_images (report_id, image_path, file_data, is_primary, sort_order)
                      VALUES (?, ?, ?, ?, ?)`, [reportId, imgPath, fileData, isPrimary, sortOrder]);
+                changed = true;
                 sortOrder += 1;
                 if (isPrimary) hasPrimary = true;
             }
@@ -293,7 +299,7 @@ async function updateItemReportQuery2(params, imagePaths = [], options = {}) {
 
         await connection.commit();
         transactionOpen = false;
-        return { removedPaths };
+        return { removedPaths, changed };
     } catch (err) {
         if (transactionOpen) await connection.rollback();
         throw err;

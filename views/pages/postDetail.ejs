@@ -98,20 +98,6 @@
   <!-- Main Content: Wireframe & Design Matching Layout -->
   <main class="w-full pt-3 pb-14 flex-1 relative z-10">
     <div class="max-w-[1240px] mx-auto px-4 sm:px-6 space-y-4">
-      
-      <!-- Flash Toasts -->
-      <% if (typeof msg !== 'undefined' && msg) { %>
-        <div class="p-3.5 rounded-2xl bg-teal-50 border border-teal-200 text-teal-800 text-xs sm:text-sm flex items-center gap-2.5 shadow-xs">
-          <span class="material-symbols-outlined text-teal-600 text-[18px]">check_circle</span>
-          <span class="font-medium"><%= msg %></span>
-        </div>
-      <% } %>
-      <% if (typeof error !== 'undefined' && error) { %>
-        <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm flex items-center gap-2.5 shadow-xs">
-          <span class="material-symbols-outlined text-rose-600 text-[18px]">error</span>
-          <span class="font-medium"><%= error %></span>
-        </div>
-      <% } %>
 
       <!-- Top Bar: Back to Catalog + Case # Pill + Options -->
       <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 py-1">
@@ -139,7 +125,7 @@
               <span class="material-symbols-outlined text-[15px]">edit</span>
               <span>Edit</span>
             </a>
-            <form action="/items/<%= item.id %>/delete" method="POST" id="deleteReportForm" class="inline" onsubmit="return confirm('Are you sure you want to permanently delete this report? This action cannot be undone.');">
+            <form action="/items/<%= item.id %>/delete" method="POST" id="deleteReportForm" class="inline" data-confirm="Are you sure you want to permanently delete this report? This action cannot be undone." data-confirm-title="Delete Report" data-confirm-danger="true">
               <% if (typeof csrfToken !== 'undefined' && csrfToken) { %>
                 <input type="hidden" name="_csrf" value="<%= csrfToken %>"/>
               <% } %>
@@ -623,17 +609,7 @@
         });
       }
 
-      // 2. Delete Report Confirmation
-      const deleteReportForm = document.getElementById('deleteReportForm');
-      if (deleteReportForm) {
-        deleteReportForm.addEventListener('submit', (e) => {
-          if (!window.confirm('Are you sure you want to permanently delete this report? This action cannot be undone.')) {
-            e.preventDefault();
-          }
-        });
-      }
-
-      // 3. Image Gallery & Error Fallback
+      // 2. Image Gallery & Error Fallback
       const mainImg = document.getElementById('mainDisplayImage');
       const fallbackPlaceholder = document.getElementById('imageFallbackPlaceholder');
       const expandImageLink = document.getElementById('expandImageLink');

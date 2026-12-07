@@ -101,20 +101,6 @@
     
     <!-- Main Dashboard Content Area -->
     <div class="min-w-0 flex-1 w-full flex flex-col gap-6">
-    
-    <!-- Flash Toasts -->
-    <% if (typeof msg !== 'undefined' && msg) { %>
-      <div class="p-4 rounded-2xl bg-teal-50 border border-teal-200 text-teal-800 text-xs sm:text-sm flex items-center gap-3 shadow-xs">
-        <span class="material-symbols-outlined text-teal-600">check_circle</span>
-        <span class="font-medium"><%= msg %></span>
-      </div>
-    <% } %>
-    <% if (typeof error !== 'undefined' && error) { %>
-      <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm flex items-center gap-3 shadow-xs">
-        <span class="material-symbols-outlined text-rose-600">error</span>
-        <span class="font-medium"><%= error %></span>
-      </div>
-    <% } %>
 
     <!-- 4 Glowing Admin Glass Bento KPI Tiles (from ZIP 1) -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

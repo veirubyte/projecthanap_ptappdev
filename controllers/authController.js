@@ -1,5 +1,6 @@
 const bcrypt = require('bcrypt');
 const crypto = require('crypto');
+const { OAuth2Client } = require('google-auth-library');
 const userModel = require('../models/userModel');
 const { getConnection } = require('../models/connectionModel');
 const DatabaseSessionStore = require('../config/sessionStore');
@@ -47,6 +48,66 @@ function renderLogin(res, options = {}) {
         msg: options.msg || null
     });
 }
+
+function getGoogleOAuthConfig() {
+    const clientId = String(process.env.GOOGLE_CLIENT_ID || '').trim();
+    const clientSecret = String(process.env.GOOGLE_CLIENT_SECRET || '').trim();
+    const redirectUri = String(process.env.GOOGLE_REDIRECT_URI || '').trim();
+    if (!clientId || !clientSecret || !redirectUri) {
+        const error = new Error('Google OAuth is not configured.');
+        error.code = 'GOOGLE_OAUTH_NOT_CONFIGURED';
+        throw error;
+    }
+    return { clientId, clientSecret, redirectUri };
+}
+
+function createGoogleOAuthClient(config) {
+    return new OAuth2Client(config.clientId, config.clientSecret, config.redirectUri);
+}
+
+function saveSessionStrict(req) {
+    if (!req.session || typeof req.session.save !== 'function') {
+        return Promise.reject(new Error('Cannot persist the authentication session.'));
+    }
+    return new Promise((resolve, reject) => {
+        req.session.save((error) => (error ? reject(error) : resolve()));
+    });
+}
+
+const GOOGLE_LOGIN_ERRORS = {
+    configuration: {
+        title: 'Google sign-in is not configured',
+        message: 'Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_REDIRECT_URI in the server environment, then restart HANAP.'
+    },
+    cancelled: {
+        title: 'Google sign-in cancelled',
+        message: 'Sign-in was cancelled. You can try again or use your HANAP password.'
+    },
+    invalid_state: {
+        title: 'Unable to verify Google sign-in',
+        message: 'The sign-in request expired or could not be verified. Please try again.'
+    },
+    account: {
+        title: 'HANAP account required',
+        message: 'This Google account is not linked to an existing HANAP account. Register first or use an account already registered with HANAP.'
+    },
+    category: {
+        title: 'Choose the correct account type',
+        message: 'This Google account does not match the selected Institution or Guest sign-in option.'
+    },
+    domain: {
+        title: 'CSPC account required',
+        message: 'Institutional Google sign-in requires a verified CSPC email address.'
+    },
+    email_service: {
+        title: 'Email service is not configured',
+        message: 'HANAP verified your Google account, but could not send the required sign-in code. Configure the SMTP settings and try again.'
+    },
+    failed: {
+        title: 'Google sign-in failed',
+        message: 'Unable to complete Google sign-in. Please try again or use your HANAP password.'
+    }
+};
 
 function maskEmail(email) {
     const [name, domain] = email.split('@');
@@ -137,6 +198,10 @@ const showLogin = (req, res) => {
         (req.query.category === 'guest' ? 'guest' : 'institution');
     const email = typeof req.query.registered_email === 'string' ? req.query.registered_email : (req.query.email || '');
     const msg = typeof req.query.msg === 'string' ? req.query.msg : null;
+    const googleErrorKey = typeof req.query.google_error === 'string' ? req.query.google_error : '';
+    const googleError = Object.prototype.hasOwnProperty.call(GOOGLE_LOGIN_ERRORS, googleErrorKey)
+        ? GOOGLE_LOGIN_ERRORS[googleErrorKey]
+        : null;
 
     return renderLogin(res, {
         category,
@@ -148,10 +213,143 @@ const showLogin = (req, res) => {
             : 0,
         mfaAttemptsRemaining: req.session?.mfaAttemptsRemaining,
         msg: accessDenied ? null : msg,
-        errorTitle: accessDenied ? 'Access denied' : null,
-        errorMessage: accessDenied ? (msg || 'Your account is not authorized to access that page.') : null,
+        errorTitle: accessDenied ? 'Access denied' : (googleError ? googleError.title : null),
+        errorMessage: accessDenied ? (msg || 'Your account is not authorized to access that page.') : (googleError ? googleError.message : null),
         status: 200
     });
+};
+
+const startGoogleLogin = async (req, res) => {
+    try {
+        const config = getGoogleOAuthConfig();
+        const client = createGoogleOAuthClient(config);
+        const { codeVerifier, codeChallenge } = await client.generateCodeVerifierAsync();
+        const category = req.query.category === 'guest' ? 'guest' : 'institution';
+        const oauthState = {
+            state: crypto.randomBytes(32).toString('hex'),
+            nonce: crypto.randomBytes(32).toString('hex'),
+            codeVerifier,
+            category
+        };
+
+        req.session.googleOAuthState = oauthState;
+        await saveSessionStrict(req);
+
+        return res.redirect(client.generateAuthUrl({
+            access_type: 'online',
+            prompt: 'select_account',
+            scope: ['openid', 'email', 'profile'],
+            state: oauthState.state,
+            nonce: oauthState.nonce,
+            code_challenge: codeChallenge,
+            code_challenge_method: 'S256'
+        }));
+    } catch (error) {
+        if (error.code !== 'GOOGLE_OAUTH_NOT_CONFIGURED') {
+            console.error('Google OAuth start error:', error.message);
+        }
+        return res.redirect(`/login?google_error=${error.code === 'GOOGLE_OAUTH_NOT_CONFIGURED' ? 'configuration' : 'failed'}`);
+    }
+};
+
+const googleLoginCallback = async (req, res) => {
+    const oauthState = req.session?.googleOAuthState;
+    if (req.session) delete req.session.googleOAuthState;
+
+    try {
+        await saveSessionStrict(req);
+    } catch (error) {
+        console.error('Google OAuth session error:', error.message);
+        return res.redirect('/login?google_error=failed');
+    }
+
+    if (!oauthState || !timingSafeMatch(req.query.state, oauthState.state)) {
+        return res.redirect('/login?google_error=invalid_state');
+    }
+    if (req.query.error === 'access_denied') {
+        return res.redirect('/login?google_error=cancelled');
+    }
+    if (typeof req.query.code !== 'string' || !req.query.code) {
+        return res.redirect('/login?google_error=failed');
+    }
+
+    try {
+        const config = getGoogleOAuthConfig();
+        const client = createGoogleOAuthClient(config);
+        const { tokens } = await client.getToken({
+            code: req.query.code,
+            codeVerifier: oauthState.codeVerifier
+        });
+        if (!tokens.id_token) {
+            return res.redirect('/login?google_error=failed');
+        }
+
+        const ticket = await client.verifyIdToken({
+            idToken: tokens.id_token,
+            audience: config.clientId
+        });
+        const identity = ticket.getPayload();
+        if (
+            !identity
+            || typeof identity.email !== 'string'
+            || identity.email_verified !== true
+            || typeof identity.sub !== 'string'
+            || identity.nonce !== oauthState.nonce
+        ) {
+            return res.redirect('/login?google_error=failed');
+        }
+
+        const email = identity.email.trim().toLowerCase();
+        const [rows] = await userModel.login([email], []);
+        if (!rows.length) {
+            return res.redirect('/login?google_error=account');
+        }
+
+        const userRecord = rows[0];
+        const category = oauthState.category;
+        if (
+            (category === 'guest' && (isInstitutional(userRecord) || isAdmin(userRecord)))
+            || (category === 'institution' && isGuest(userRecord))
+        ) {
+            return res.redirect('/login?google_error=category');
+        }
+        if (category === 'institution' && !isInstitutionalEmail(email)) {
+            return res.redirect('/login?google_error=domain');
+        }
+        if (!isInstitutional(userRecord) && !isGuest(userRecord) && !isAdmin(userRecord)) {
+            return res.redirect('/login?google_error=account');
+        }
+
+        const sessionUser = {
+            id: userRecord.id,
+            user_id: userRecord.id,
+            email: userRecord.email,
+            full_name: userRecord.full_name,
+            role: userRecord.role
+        };
+        const [mfaRows] = await userModel.loginQuery2([sessionUser.id], []);
+        const mfaEnabled = mfaRows.length > 0 && Boolean(mfaRows[0].mfa_enabled);
+
+        if (mfaEnabled && !isDeviceTrustedForUser(req, sessionUser.id)) {
+            const result = await issueCode(sessionUser.id, sessionUser.email);
+            req.session.pendingMfaUser = sessionUser;
+            req.session.pendingMfaCategory = category;
+            req.session.mfaCooldownUntil = Date.now() + result.retryAfterSeconds * 1000;
+            req.session.mfaAttemptsRemaining = result.attemptsRemaining;
+            recordSessionMfaCode(req, result);
+            await saveSessionStrict(req);
+            return res.redirect('/login');
+        }
+
+        if (mfaEnabled) touchDeviceLogin(req, res, sessionUser.id);
+        return await establishAuthenticatedSession(req, res, sessionUser);
+    } catch (error) {
+        if (error.code === 'SMTP_CONFIGURATION_MISSING') {
+            return res.redirect('/login?google_error=email_service');
+        }
+        console.error('Google OAuth callback error:', error.message);
+        return res.redirect('/login?google_error=failed');
+    }
 };
 
 const login = async (req, res) => {
@@ -1074,6 +1272,8 @@ const completePasswordReset = async (req, res) => {
 
 module.exports = {
     showLogin,
+    startGoogleLogin,
+    googleLoginCallback,
     login,
     showRegistration,
     register,
