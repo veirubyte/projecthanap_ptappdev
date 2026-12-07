@@ -76,8 +76,8 @@ function saveSessionStrict(req) {
 
 const GOOGLE_LOGIN_ERRORS = {
     configuration: {
-        title: 'Google sign-in is not configured',
-        message: 'Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GOOGLE_REDIRECT_URI in the server environment, then restart HANAP.'
+        title: "Google sign-in isn't available yet",
+        message: 'Please close this message and choose Register to create a HANAP account. If you already have an account, sign in with your email and password.'
     },
     cancelled: {
         title: 'Google sign-in cancelled',
