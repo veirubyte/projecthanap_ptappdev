@@ -104,6 +104,8 @@ CREATE TABLE IF NOT EXISTS public.users (
   full_name VARCHAR(150) NOT NULL,
   email VARCHAR(150) UNIQUE NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
+  google_id VARCHAR(255),
+  avatar_url TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   phone_number VARCHAR(50),
   student_id VARCHAR(50),
@@ -116,6 +118,7 @@ CREATE TABLE IF NOT EXISTS public.users (
 
 CREATE INDEX IF NOT EXISTS idx_users_role_id ON public.users(role_id);
 CREATE INDEX IF NOT EXISTS idx_users_department_id ON public.users(department_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_id_unique ON public.users (google_id) WHERE google_id IS NOT NULL;
 
 -- ----------------------------------------------------------------------------
 -- 4. Table: user_mfa

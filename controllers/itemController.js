@@ -1200,7 +1200,12 @@ const showSettings = async (req, res) => {
             return res.redirect('/logout');
         }
         const profileUser = userRows[0];
+        const hasManualPassword = Boolean(profileUser.password_hash && !String(profileUser.password_hash).startsWith('!oauth:'));
+        delete profileUser.password_hash;
         req.session.user.role = profileUser.role;
+        if (profileUser.avatar_url) {
+            req.session.user.avatar_url = profileUser.avatar_url;
+        }
         const mfaEnabled = Boolean(profileUser.mfa_enabled);
 
         // Fetch User's Reports
@@ -1215,6 +1220,7 @@ const showSettings = async (req, res) => {
         res.render('settings', {
             user,
             profileUser,
+            hasManualPassword,
             myReports,
             claimsMade,
             auditHistory,
@@ -1304,7 +1310,7 @@ const updateSecurity = async (req, res) => {
     const newPassword = typeof req.body.new_password === 'string' ? req.body.new_password : '';
     const confirmPassword = typeof req.body.confirm_password === 'string' ? req.body.confirm_password : '';
 
-    if (!currentPassword || !newPassword || !confirmPassword) {
+    if (!newPassword || !confirmPassword) {
         return res.redirect(`/settings?error=${encodeURIComponent('All password fields are required.')}#security`);
     }
 
@@ -1321,16 +1327,25 @@ const updateSecurity = async (req, res) => {
         const [rows] = await userModel.updateSecurity([user.id], []);
         if (rows.length === 0) return res.redirect('/logout');
 
-        const match = await bcrypt.compare(currentPassword, rows[0].password_hash);
-        if (!match) {
-            return res.redirect(`/settings?error=${encodeURIComponent('Current password is incorrect.')}#security`);
+        const hasManualPassword = Boolean(rows[0].password_hash && !String(rows[0].password_hash).startsWith('!oauth:'));
+        if (hasManualPassword) {
+            if (!currentPassword) {
+                return res.redirect(`/settings?error=${encodeURIComponent('All password fields are required.')}#security`);
+            }
+            const match = await bcrypt.compare(currentPassword, rows[0].password_hash);
+            if (!match) {
+                return res.redirect(`/settings?error=${encodeURIComponent('Current password is incorrect.')}#security`);
+            }
         }
 
         const hashed = await bcrypt.hash(newPassword, 10);
         await userModel.updateSecurityQuery2([hashed, user.id], []);
         await DatabaseSessionStore.destroyUserSessionsForUser(user.id, req.sessionID, req.sessionStore);
 
-        return res.redirect(`/settings?msg=${encodeURIComponent('Security password updated successfully.')}#security`);
+        const successText = hasManualPassword
+            ? 'Security password updated successfully.'
+            : 'HANAP password set successfully. You can now sign in with email and password too.';
+        return res.redirect(`/settings?msg=${encodeURIComponent(successText)}#security`);
     } catch (err) {
         console.error('Error changing password in settings:', err);
         return res.redirect(`/settings?error=${encodeURIComponent('Failed to update password.')}#security`);
@@ -1341,17 +1356,19 @@ const enableMfa = async (req, res) => {
     const user = req.session.user;
     const currentPassword = typeof req.body.current_password === 'string' ? req.body.current_password : '';
 
-    if (!currentPassword) {
-        return res.redirect(`/settings?error=${encodeURIComponent('Enter your current password to enable email MFA.')}#security`);
-    }
-
     try {
         const [userRows] = await userModel.enableMfa([user.id], []);
         if (userRows.length === 0) return res.redirect('/logout');
 
-        const passwordMatches = await bcrypt.compare(currentPassword, userRows[0].password_hash);
-        if (!passwordMatches) {
-            return res.redirect(`/settings?error=${encodeURIComponent('Current password is incorrect.')}#security`);
+        const hasManualPassword = Boolean(userRows[0].password_hash && !String(userRows[0].password_hash).startsWith('!oauth:'));
+        if (hasManualPassword) {
+            if (!currentPassword) {
+                return res.redirect(`/settings?error=${encodeURIComponent('Enter your current password to enable email MFA.')}#security`);
+            }
+            const passwordMatches = await bcrypt.compare(currentPassword, userRows[0].password_hash);
+            if (!passwordMatches) {
+                return res.redirect(`/settings?error=${encodeURIComponent('Current password is incorrect.')}#security`);
+            }
         }
 
         if (Boolean(userRows[0].mfa_enabled)) {
@@ -1374,17 +1391,20 @@ const enableMfa = async (req, res) => {
 
 const disableMfa = async (req, res) => {
     const currentPassword = typeof req.body.current_password === 'string' ? req.body.current_password : '';
-    if (!currentPassword) {
-        return res.redirect(`/settings?error=${encodeURIComponent('Enter your current password to disable MFA.')}#security`);
-    }
 
     try {
         const [userRows] = await userModel.disableMfa([req.session.user.id], []);
         if (userRows.length === 0) return res.redirect('/logout');
 
-        const passwordMatches = await bcrypt.compare(currentPassword, userRows[0].password_hash);
-        if (!passwordMatches) {
-            return res.redirect(`/settings?error=${encodeURIComponent('Current password is incorrect.')}#security`);
+        const hasManualPassword = Boolean(userRows[0].password_hash && !String(userRows[0].password_hash).startsWith('!oauth:'));
+        if (hasManualPassword) {
+            if (!currentPassword) {
+                return res.redirect(`/settings?error=${encodeURIComponent('Enter your current password to disable MFA.')}#security`);
+            }
+            const passwordMatches = await bcrypt.compare(currentPassword, userRows[0].password_hash);
+            if (!passwordMatches) {
+                return res.redirect(`/settings?error=${encodeURIComponent('Current password is incorrect.')}#security`);
+            }
         }
 
         if (!Boolean(userRows[0].mfa_enabled)) {

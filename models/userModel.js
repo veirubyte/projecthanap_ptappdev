@@ -1,10 +1,39 @@
 const db = require('../config/db');
 
 async function login(params, values = [], connection = db) {
-    return connection.execute(`SELECT u.id, u.full_name, u.email, u.password_hash, ar.role_code AS role
+    return connection.execute(`SELECT u.id, u.full_name, u.email, u.password_hash, u.google_id, u.avatar_url, ar.role_code AS role
              FROM users u
              JOIN account_roles ar ON ar.id = u.role_id
              WHERE LOWER(u.email) = LOWER(?)`, params);
+}
+
+async function findUserByGoogleIdOrEmail(params, values = [], connection = db) {
+    const googleId = params[0] || '';
+    const email = params[1] || '';
+    return connection.execute(`SELECT u.id, u.full_name, u.email, u.password_hash, u.google_id, u.avatar_url, ar.role_code AS role
+             FROM users u
+             JOIN account_roles ar ON ar.id = u.role_id
+             WHERE (u.google_id IS NOT NULL AND u.google_id = ?) OR LOWER(u.email) = LOWER(?)
+             ORDER BY CASE WHEN u.google_id = ? THEN 0 ELSE 1 END
+             LIMIT 1`, [googleId, email, googleId]);
+}
+
+async function linkGoogleIdentity(params, values = [], connection = db) {
+    const googleId = params[0] || '';
+    const avatarUrl = params[1] || '';
+    const userId = params[2];
+    return connection.execute(`UPDATE users
+             SET google_id = COALESCE(NULLIF(google_id, ''), ?),
+                 avatar_url = COALESCE(NULLIF(?, ''), avatar_url)
+             WHERE id = ?`, [googleId, avatarUrl, userId]);
+}
+
+async function createGoogleUser(params, values = [], connection = db) {
+    return connection.execute(
+        `INSERT INTO users (full_name, email, password_hash, role_id, mfa_enabled, google_id, avatar_url)
+         VALUES (?, ?, ?, ?, 0, ?, ?)`,
+        params
+    );
 }
 
 async function loginQuery2(params, values = [], connection = db) {
@@ -24,7 +53,8 @@ async function registerQuery4(params, values = [], connection = db) {
 }
 
 async function showSettings(params, values = [], connection = db) {
-    return connection.execute(`SELECT u.id, u.full_name, u.email, u.mfa_enabled, ar.role_code AS role, ar.display_name AS role_label,
+    return connection.execute(`SELECT u.id, u.full_name, u.email, u.mfa_enabled, u.password_hash, u.google_id, u.avatar_url,
+                    ar.role_code AS role, ar.display_name AS role_label,
                     u.phone_number, d.name AS department, u.student_id, u.created_at,
                     COALESCE(u.notify_claims, 1) AS notify_claims,
                     COALESCE(u.notify_chat, 1) AS notify_chat,
@@ -112,6 +142,9 @@ async function updateUserRoleQuery2(params, values = [], connection = db) {
 
 module.exports = {
     login,
+    findUserByGoogleIdOrEmail,
+    linkGoogleIdentity,
+    createGoogleUser,
     loginQuery2,
     register,
     registerQuery2,

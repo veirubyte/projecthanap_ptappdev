@@ -32,7 +32,20 @@ assert(loginRendered.includes('id="googleLoginButton"'), 'Login page must show G
 assert(loginRendered.includes('href="/auth/google?category=institution"'), 'Institution login must start Google OAuth with its category');
 assert(loginRendered.includes('src="/images/google-g.svg"'), 'Google sign-in button must include the Google logo');
 assert(loginEjs.includes('googleLoginButton.href = `/auth/google?category=${encodeURIComponent(cat)}`'), 'Google link must follow the selected login category');
-console.log('✅ PASS: Google sign-in button renders with its logo and follows the selected category.');
+const registerEjs = fs.readFileSync(path.join(viewsDir, 'register.ejs'), 'utf8');
+const registerRendered = ejs.render(registerEjs, {
+    category: 'institution',
+    errorTitle: null,
+    errorMessage: null,
+    errorType: null,
+    action: null,
+    invalidFields: [],
+    values: {},
+    success: null,
+    csrfToken: 'test-csrf-token'
+}, { filename: path.join(viewsDir, 'register.ejs') });
+assert(registerRendered.includes('id="regForm"') && registerRendered.includes('id="googleRegisterButton"'), 'Register page must allow both manual creation and Google OAuth');
+console.log('✅ PASS: Google sign-in/up buttons render cleanly on login and register and follow the selected category.');
 
 // Test 1: Admin Settings View includes Personal Details but excludes Danger Zone
 console.log('--- Test 1: Settings Page Admin vs Non-Admin Panels ---');

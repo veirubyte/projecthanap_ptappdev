@@ -46,6 +46,9 @@ async function autoMigrate() {
           ALTER TABLE public.users ADD COLUMN IF NOT EXISTS notify_claims SMALLINT NOT NULL DEFAULT 1;
           ALTER TABLE public.users ADD COLUMN IF NOT EXISTS notify_chat SMALLINT NOT NULL DEFAULT 1;
           ALTER TABLE public.users ADD COLUMN IF NOT EXISTS notify_broadcasts SMALLINT NOT NULL DEFAULT 1;
+          ALTER TABLE public.users ADD COLUMN IF NOT EXISTS google_id VARCHAR(255);
+          ALTER TABLE public.users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+          CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_id_unique ON public.users (google_id) WHERE google_id IS NOT NULL;
           ALTER TABLE public.password_resets ADD COLUMN IF NOT EXISTS last_sent_at TIMESTAMPTZ;
           ALTER TABLE public.password_resets ALTER COLUMN code_hash DROP NOT NULL;
           ALTER TABLE public.password_resets ALTER COLUMN expires_at DROP NOT NULL;
@@ -216,6 +219,13 @@ async function autoMigrate() {
       }
       if (!userColNames.includes('notify_broadcasts')) {
         await connection.query('ALTER TABLE `users` ADD COLUMN `notify_broadcasts` TINYINT(1) NOT NULL DEFAULT 1');
+      }
+      if (!userColNames.includes('google_id')) {
+        await connection.query('ALTER TABLE `users` ADD COLUMN `google_id` VARCHAR(255) NULL DEFAULT NULL');
+        await connection.query('ALTER TABLE `users` ADD UNIQUE INDEX `uq_users_google_id` (`google_id`)').catch(() => {});
+      }
+      if (!userColNames.includes('avatar_url')) {
+        await connection.query('ALTER TABLE `users` ADD COLUMN `avatar_url` TEXT NULL DEFAULT NULL');
       }
 
       // 7. Consolidate legacy parent role into campus guest & drop guardian_student_links

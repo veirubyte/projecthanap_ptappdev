@@ -20,12 +20,39 @@ function renderAccessDenied(req, res, options) {
     });
 }
 
+function getSafeInternalPath(rawPath, fallback = '/dashboard') {
+    if (typeof rawPath !== 'string') return fallback;
+    const trimmed = rawPath.trim();
+    if (!trimmed.startsWith('/') || trimmed.startsWith('//') || /^\/\\/.test(trimmed) || /[\r\n\0]/.test(trimmed)) {
+        return fallback;
+    }
+    const pathOnly = trimmed.split('?')[0].toLowerCase();
+    if (pathOnly === '/login' || pathOnly === '/register' || pathOnly === '/logout' || pathOnly.startsWith('/auth/')) {
+        return fallback;
+    }
+    return trimmed;
+}
+
+function buildLoginRedirectUrl(req, authMode = '1') {
+    const candidatePath = req.method === 'GET' ? req.originalUrl : '/items/new';
+    const safeNext = getSafeInternalPath(candidatePath, '/dashboard');
+    if (req.session) {
+        req.session.returnTo = safeNext;
+    }
+    const params = new URLSearchParams();
+    params.set('auth_required', authMode);
+    if (safeNext) {
+        params.set('next', safeNext);
+    }
+    return `/login?${params.toString()}`;
+}
+
 function requireAuth(req, res, next) {
     if (!req.session?.user) {
         if (wantsJson(req)) {
             return res.status(401).json({ error: 'Your session has expired. Please refresh the page and sign in again.' });
         }
-        return res.redirect(`/login?msg=${encodeURIComponent('Please sign in to access this feature.')}`);
+        return res.redirect(buildLoginRedirectUrl(req, '1'));
     }
     next();
 }
@@ -47,7 +74,7 @@ function requireNonAdminAuth(req, res, next) {
         if (wantsJson(req)) {
             return res.status(401).json({ error: 'Your session has expired. Please refresh the page and sign in again.' });
         }
-        return res.redirect(`/login?msg=${encodeURIComponent('Please sign in to access this feature.')}`);
+        return res.redirect(buildLoginRedirectUrl(req, '1'));
     }
     if (isAdmin(req.session.user)) return denyAdmin(req, res, next);
     next();
@@ -58,7 +85,7 @@ function requireAdmin(req, res, next) {
         if (wantsJson(req)) {
             return res.status(401).json({ error: 'Your administrator session has expired. Please sign in again.' });
         }
-        return res.redirect(`/login?msg=${encodeURIComponent('Please sign in with an administrator account to access this page.')}`);
+        return res.redirect(buildLoginRedirectUrl(req, 'admin'));
     }
     if (!isAdmin(req.session.user)) {
         return renderAccessDenied(req, res, {
@@ -71,4 +98,11 @@ function requireAdmin(req, res, next) {
     next();
 }
 
-module.exports = { requireAuth, denyAdmin, requireNonAdminAuth, requireAdmin };
+module.exports = {
+    requireAuth,
+    denyAdmin,
+    requireNonAdminAuth,
+    requireAdmin,
+    buildLoginRedirectUrl,
+    getSafeInternalPath
+};

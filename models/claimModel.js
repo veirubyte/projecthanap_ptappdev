@@ -92,8 +92,8 @@ async function listClaimsQuery2(params, values = [], connection = db) {
 async function showClaimChat(params, values = [], connection = db) {
     return connection.execute(`SELECT c.*, 
                     r.item_name, r.report_type, r.category, r.description AS item_description, r.location_found_lost, ${primaryImageSelect}, r.status AS item_status, r.user_id AS reporter_id,
-                    claimant.full_name AS claimant_name, claimant.email AS claimant_email, claimant_role.role_code AS claimant_role,
-                    reporter.full_name AS reporter_name, reporter.email AS reporter_email, reporter_role.role_code AS reporter_role
+                    claimant.full_name AS claimant_name, claimant.email AS claimant_email, claimant.avatar_url AS claimant_avatar, claimant_role.role_code AS claimant_role,
+                    reporter.full_name AS reporter_name, reporter.email AS reporter_email, reporter.avatar_url AS reporter_avatar, reporter_role.role_code AS reporter_role
              FROM claims c
              JOIN item_reports r ON r.id = c.item_id
              JOIN users claimant ON claimant.id = c.claimant_id
@@ -104,7 +104,7 @@ async function showClaimChat(params, values = [], connection = db) {
 }
 
 async function showClaimChatQuery2(params, values = [], connection = db) {
-    return connection.execute(`SELECT m.*, u.full_name AS sender_name, sender_role.role_code AS sender_role
+    return connection.execute(`SELECT m.*, u.full_name AS sender_name, u.avatar_url AS sender_avatar, sender_role.role_code AS sender_role
              FROM claim_messages m
              JOIN users u ON u.id = m.sender_id
              JOIN account_roles sender_role ON sender_role.id = u.role_id
@@ -203,7 +203,7 @@ async function showAdminDashboardQuery3(params, values = [], connection = db) {
 
 async function listAdminUsers(params, values = [], connection = db) {
     return connection.execute(`
-            SELECT u.id, u.full_name, u.email, ar.role_code AS role, ar.display_name AS role_label,
+            SELECT u.id, u.full_name, u.email, u.avatar_url, ar.role_code AS role, ar.display_name AS role_label,
                    d.name AS department, u.student_id, u.created_at,
                    (SELECT COUNT(*) FROM claims c WHERE c.claimant_id = u.id AND c.status = 'pending') AS claim_count
             FROM users u

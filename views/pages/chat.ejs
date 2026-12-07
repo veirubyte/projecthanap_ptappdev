@@ -217,8 +217,13 @@
               <% if (!isMe) { %>
                 <!-- Left Bubble (Other User) -->
                 <div class="flex items-end gap-2.5 max-w-[85%] sm:max-w-[65%]">
-                  <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-sky-100 to-indigo-100 text-[#2B5B84] border border-blue-200/60 text-[11px] font-bold flex items-center justify-center shrink-0 mb-0.5 shadow-2xs">
-                    <%= initials %>
+                  <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-sky-100 to-indigo-100 text-[#2B5B84] border border-blue-200/60 text-[11px] font-bold flex items-center justify-center shrink-0 mb-0.5 shadow-2xs overflow-hidden">
+                    <% if (msg.sender_avatar) { %>
+                      <img src="<%= msg.sender_avatar %>" alt="<%= msg.sender_name || 'User' %>" referrerpolicy="no-referrer" class="w-full h-full object-cover" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"/>
+                      <span class="hidden"><%= initials %></span>
+                    <% } else { %>
+                      <span><%= initials %></span>
+                    <% } %>
                   </div>
                   <div class="flex flex-col items-start">
                     <div class="claim-incoming-message px-4 py-2.5 rounded-2xl rounded-bl-sm bg-white/90 backdrop-blur-md border border-slate-200/60 text-slate-800 text-xs sm:text-sm shadow-[0_2px_8px_rgba(15,23,42,0.04)] leading-relaxed">
@@ -243,8 +248,13 @@
                       <span class="material-symbols-outlined text-[13px] text-sky-600 font-semibold">done_all</span>
                     </div>
                   </div>
-                  <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-sky-500 to-blue-700 text-white text-[11px] font-bold flex items-center justify-center shrink-0 mb-0.5 shadow-2xs">
-                    ME
+                  <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-sky-500 to-blue-700 text-white text-[11px] font-bold flex items-center justify-center shrink-0 mb-0.5 shadow-2xs overflow-hidden">
+                    <% if (user && user.avatar_url) { %>
+                      <img src="<%= user.avatar_url %>" alt="<%= user.full_name || 'Me' %>" referrerpolicy="no-referrer" class="w-full h-full object-cover" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"/>
+                      <span class="hidden">ME</span>
+                    <% } else { %>
+                      <span>ME</span>
+                    <% } %>
                   </div>
                 </div>
               <% } %>

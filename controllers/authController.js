@@ -20,11 +20,8 @@ const {
     issuePasswordResetCode,
     verifyPasswordResetCode: verifyPasswordResetChallenge
 } = require('../services/mfa');
-const {
-    isDeviceTrustedForUser,
-    recordDevice2FaVerification,
-    touchDeviceLogin
-} = require('../services/deviceTrust');
+const { isDeviceTrustedForUser, recordDevice2FaVerification, touchDeviceLogin } = require('../services/deviceTrust');
+const { getSafeInternalPath } = require('../middleware/auth');
 
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync(crypto.randomBytes(24).toString('hex'), 10);
 
@@ -45,8 +42,46 @@ function renderLogin(res, options = {}) {
         mfaEmail: options.mfaEmail || '',
         mfaCooldownSeconds: Math.max(0, Number(options.mfaCooldownSeconds) || 0),
         mfaAttemptsRemaining: Math.max(0, Math.min(5, Number(options.mfaAttemptsRemaining ?? 5))),
-        msg: options.msg || null
+        msg: options.msg || null,
+        noticeTitle: options.noticeTitle || null,
+        noticeMessage: options.noticeMessage || null,
+        noticeType: options.noticeType || null,
+        noticeBadge: options.noticeBadge || null,
+        nextUrl: options.nextUrl || ''
     });
+}
+
+function sanitizeAvatarUrl(rawUrl) {
+    if (typeof rawUrl !== 'string') return null;
+    const trimmed = rawUrl.trim();
+    if (!trimmed || trimmed.length > 1000) return null;
+    if (!/^https:\/\//i.test(trimmed)) return null;
+    return trimmed;
+}
+
+function determineGoogleRoleCode(email) {
+    const domain = String(email || '').trim().toLowerCase().split('@')[1] || '';
+    if (domain === 'my.cspc.edu.ph') return 'student';
+    if (domain === 'cspc.edu.ph') return 'staff';
+    return 'guest';
+}
+
+function resolvePostLoginRedirect(rawNext, isAdminUser) {
+    const fallback = isAdminUser ? '/admin/dashboard' : '/dashboard';
+    const safeNext = getSafeInternalPath(rawNext, fallback);
+    const pathOnly = safeNext.split('?')[0].toLowerCase();
+    if (!isAdminUser && pathOnly.startsWith('/admin')) {
+        return '/dashboard';
+    }
+    if (isAdminUser && !pathOnly.startsWith('/admin') && !pathOnly.startsWith('/claims/') && !pathOnly.startsWith('/settings')) {
+        return '/admin/dashboard';
+    }
+    return safeNext;
+}
+
+function isDuplicateEntryError(error) {
+    if (!error) return false;
+    return error.code === 'ER_DUP_ENTRY' || error.code === '23505';
 }
 
 function getGoogleOAuthConfig() {
@@ -89,7 +124,7 @@ const GOOGLE_LOGIN_ERRORS = {
     },
     account: {
         title: 'HANAP account required',
-        message: 'This Google account is not linked to an existing HANAP account. Register first or use an account already registered with HANAP.'
+        message: 'A verified Google email or active HANAP account is required to sign in. Please verify your email or register a HANAP account.'
     },
     category: {
         title: 'Choose the correct account type',
@@ -137,17 +172,21 @@ async function saveSession(req) {
     });
 }
 
-async function establishAuthenticatedSession(req, res, sessionUser) {
+async function establishAuthenticatedSession(req, res, sessionUser, explicitNextUrl = null) {
+    const candidateNext = explicitNextUrl || req.session?.returnTo || '';
+    const destination = resolvePostLoginRedirect(candidateNext, isAdmin(sessionUser));
+
     if (req.session && typeof req.session.regenerate === 'function') {
         await new Promise((resolve, reject) => {
             req.session.regenerate((err) => (err ? reject(err) : resolve()));
         });
-    } else {
+    } else if (req.session) {
         delete req.session.pendingMfaUser;
         delete req.session.pendingMfaCategory;
         delete req.session.mfaCooldownUntil;
         delete req.session.mfaAttemptsRemaining;
         delete req.session.validMfaCodeHashes;
+        delete req.session.returnTo;
     }
 
     req.session.csrfToken = crypto.randomBytes(24).toString('hex');
@@ -155,7 +194,7 @@ async function establishAuthenticatedSession(req, res, sessionUser) {
     req.session.user = sessionUser;
     await saveSession(req);
 
-    return res.redirect(isAdmin(sessionUser) ? '/admin/dashboard' : '/dashboard');
+    return res.redirect(destination);
 }
 
 /**
@@ -197,22 +236,45 @@ const showLogin = (req, res) => {
     const category = req.session?.pendingMfaCategory ||
         (req.query.category === 'guest' ? 'guest' : 'institution');
     const email = typeof req.query.registered_email === 'string' ? req.query.registered_email : (req.query.email || '');
+    const nextUrl = getSafeInternalPath(
+        typeof req.query.next === 'string' ? req.query.next : (req.session?.returnTo || ''),
+        ''
+    );
+    const authRequired = typeof req.query.auth_required === 'string' ? req.query.auth_required : '';
     const msg = typeof req.query.msg === 'string' ? req.query.msg : null;
     const googleErrorKey = typeof req.query.google_error === 'string' ? req.query.google_error : '';
     const googleError = Object.prototype.hasOwnProperty.call(GOOGLE_LOGIN_ERRORS, googleErrorKey)
         ? GOOGLE_LOGIN_ERRORS[googleErrorKey]
         : null;
 
+    let noticeTitle = null;
+    let noticeMessage = null;
+    let noticeType = null;
+    let noticeBadge = null;
+    if (authRequired === '1' || authRequired === 'admin') {
+        noticeType = 'warning';
+        noticeBadge = 'Sign In Required';
+        noticeTitle = authRequired === 'admin' ? 'Administrator Sign In Required' : 'Sign in required';
+        noticeMessage = authRequired === 'admin'
+            ? 'Please sign in with an administrator account to access this page.'
+            : 'Please sign in to access this feature.';
+    }
+
     return renderLogin(res, {
         category,
         email,
+        nextUrl,
         mfaPending: Boolean(req.session?.pendingMfaUser),
         mfaEmail: req.session?.pendingMfaUser ? maskEmail(req.session.pendingMfaUser.email) : '',
         mfaCooldownSeconds: req.session?.mfaCooldownUntil
             ? Math.max(0, Math.ceil((req.session.mfaCooldownUntil - Date.now()) / 1000))
             : 0,
         mfaAttemptsRemaining: req.session?.mfaAttemptsRemaining,
-        msg: accessDenied ? null : msg,
+        msg: (accessDenied || authRequired) ? null : msg,
+        noticeTitle,
+        noticeMessage,
+        noticeType,
+        noticeBadge,
         errorTitle: accessDenied ? 'Access denied' : (googleError ? googleError.title : null),
         errorMessage: accessDenied ? (msg || 'Your account is not authorized to access that page.') : (googleError ? googleError.message : null),
         status: 200
@@ -225,11 +287,16 @@ const startGoogleLogin = async (req, res) => {
         const client = createGoogleOAuthClient(config);
         const { codeVerifier, codeChallenge } = await client.generateCodeVerifierAsync();
         const category = req.query.category === 'guest' ? 'guest' : 'institution';
+        const returnTo = getSafeInternalPath(
+            typeof req.query.next === 'string' ? req.query.next : (req.session?.returnTo || ''),
+            ''
+        );
         const oauthState = {
             state: crypto.randomBytes(32).toString('hex'),
             nonce: crypto.randomBytes(32).toString('hex'),
             codeVerifier,
-            category
+            category,
+            returnTo
         };
 
         req.session.googleOAuthState = oauthState;
@@ -292,32 +359,89 @@ const googleLoginCallback = async (req, res) => {
         if (
             !identity
             || typeof identity.email !== 'string'
-            || identity.email_verified !== true
+            || !identity.email.trim()
             || typeof identity.sub !== 'string'
+            || !identity.sub.trim()
             || identity.nonce !== oauthState.nonce
         ) {
             return res.redirect('/login?google_error=failed');
         }
+        if (identity.email_verified !== true) {
+            return res.redirect('/login?google_error=account');
+        }
 
         const email = identity.email.trim().toLowerCase();
-        const [rows] = await userModel.login([email], []);
-        if (!rows.length) {
+        const googleId = identity.sub.trim();
+        const avatarUrl = sanitizeAvatarUrl(identity.picture);
+        const displayName = (typeof identity.name === 'string' && identity.name.trim())
+            ? identity.name.trim().slice(0, 150)
+            : (email.split('@')[0] || 'HANAP Member').slice(0, 150);
+
+        const lookupUser = async () => {
+            if (typeof userModel.findUserByGoogleIdOrEmail === 'function') {
+                const [found] = await userModel.findUserByGoogleIdOrEmail([googleId, email], []);
+                return found;
+            }
+            const [fallbackRows] = await userModel.login([email], []);
+            return fallbackRows;
+        };
+
+        let rows = await lookupUser();
+        let userRecord = rows[0] || null;
+
+        if (!userRecord) {
+            const roleCode = determineGoogleRoleCode(email);
+            if (typeof userModel.registerQuery2 !== 'function' || typeof userModel.createGoogleUser !== 'function') {
+                return res.redirect('/login?google_error=account');
+            }
+            const [roleRows] = await userModel.registerQuery2([roleCode], []);
+            if (!roleRows || roleRows.length !== 1) {
+                throw new Error(`Account role is missing from account_roles: ${roleCode}`);
+            }
+
+            const oauthPasswordPlaceholder = `!oauth:${crypto.randomBytes(32).toString('hex')}`;
+            try {
+                const [insertResult] = await userModel.createGoogleUser(
+                    [displayName, email, oauthPasswordPlaceholder, roleRows[0].id, googleId, avatarUrl],
+                    []
+                );
+                userRecord = {
+                    id: insertResult && insertResult.insertId ? insertResult.insertId : null,
+                    full_name: displayName,
+                    email,
+                    role: roleCode,
+                    google_id: googleId,
+                    avatar_url: avatarUrl
+                };
+                if (!userRecord.id) {
+                    rows = await lookupUser();
+                    userRecord = rows[0] || null;
+                }
+            } catch (createErr) {
+                if (isDuplicateEntryError(createErr)) {
+                    rows = await lookupUser();
+                    userRecord = rows[0] || null;
+                } else {
+                    throw createErr;
+                }
+            }
+        }
+
+        if (!userRecord || (!isInstitutional(userRecord) && !isGuest(userRecord) && !isAdmin(userRecord))) {
             return res.redirect('/login?google_error=account');
         }
 
-        const userRecord = rows[0];
-        const category = oauthState.category;
-        if (
-            (category === 'guest' && (isInstitutional(userRecord) || isAdmin(userRecord)))
-            || (category === 'institution' && isGuest(userRecord))
-        ) {
-            return res.redirect('/login?google_error=category');
-        }
-        if (category === 'institution' && !isInstitutionalEmail(email)) {
-            return res.redirect('/login?google_error=domain');
-        }
-        if (!isInstitutional(userRecord) && !isGuest(userRecord) && !isAdmin(userRecord)) {
-            return res.redirect('/login?google_error=account');
+        // Link missing google_id and refresh Google profile picture if needed
+        if (typeof userModel.linkGoogleIdentity === 'function' && (!userRecord.google_id || (avatarUrl && avatarUrl !== userRecord.avatar_url))) {
+            try {
+                await userModel.linkGoogleIdentity([googleId, avatarUrl || '', userRecord.id], []);
+                if (!userRecord.google_id) userRecord.google_id = googleId;
+                if (avatarUrl) userRecord.avatar_url = avatarUrl;
+            } catch (linkErr) {
+                if (!isDuplicateEntryError(linkErr)) {
+                    throw linkErr;
+                }
+            }
         }
 
         const sessionUser = {
@@ -325,15 +449,18 @@ const googleLoginCallback = async (req, res) => {
             user_id: userRecord.id,
             email: userRecord.email,
             full_name: userRecord.full_name,
-            role: userRecord.role
+            role: userRecord.role,
+            avatar_url: userRecord.avatar_url || avatarUrl || null
         };
         const [mfaRows] = await userModel.loginQuery2([sessionUser.id], []);
         const mfaEnabled = mfaRows.length > 0 && Boolean(mfaRows[0].mfa_enabled);
+        const returnTo = oauthState.returnTo || req.session?.returnTo || '';
 
         if (mfaEnabled && !isDeviceTrustedForUser(req, sessionUser.id)) {
             const result = await issueCode(sessionUser.id, sessionUser.email);
             req.session.pendingMfaUser = sessionUser;
-            req.session.pendingMfaCategory = category;
+            req.session.pendingMfaCategory = isGuest(userRecord) ? 'guest' : 'institution';
+            req.session.returnTo = returnTo;
             req.session.mfaCooldownUntil = Date.now() + result.retryAfterSeconds * 1000;
             req.session.mfaAttemptsRemaining = result.attemptsRemaining;
             recordSessionMfaCode(req, result);
@@ -342,7 +469,7 @@ const googleLoginCallback = async (req, res) => {
         }
 
         if (mfaEnabled) touchDeviceLogin(req, res, sessionUser.id);
-        return await establishAuthenticatedSession(req, res, sessionUser);
+        return await establishAuthenticatedSession(req, res, sessionUser, returnTo);
     } catch (error) {
         if (error.code === 'SMTP_CONFIGURATION_MISSING') {
             return res.redirect('/login?google_error=email_service');
@@ -475,6 +602,10 @@ const login = async (req, res) => {
 
     const rawCategory = typeof req.body.category === 'string' ? req.body.category.trim().toLowerCase() : 'institution';
     const category = rawCategory === 'guest' ? 'guest' : 'institution';
+    const nextUrl = getSafeInternalPath(
+        typeof req.body.next === 'string' ? req.body.next : (typeof req.query.next === 'string' ? req.query.next : (req.session?.returnTo || '')),
+        ''
+    );
     const email = typeof req.body.email === 'string' ? req.body.email.trim() : '';
     const cleanEmail = email.toLowerCase();
     const password = typeof req.body.password === 'string' ? req.body.password : '';
@@ -496,6 +627,7 @@ const login = async (req, res) => {
         return renderLogin(res, {
             category,
             email,
+            nextUrl,
             invalidFields,
             errorTitle: 'Complete the required information',
             errorMessage: missingErrors.join('\n'),
@@ -509,6 +641,7 @@ const login = async (req, res) => {
         return renderLogin(res, {
             category,
             email,
+            nextUrl,
             invalidFields: ['email'],
             errorTitle: 'Invalid email format',
             errorMessage: 'Please enter a valid email address.',
@@ -523,6 +656,7 @@ const login = async (req, res) => {
             return renderLogin(res, {
                 category: 'institution',
                 email,
+                nextUrl,
                 invalidFields: ['email'],
                 errorTitle: 'Institutional account required',
                 errorMessage: 'The email you entered is not a recognized CSPC institutional email.\nIf you are a campus visitor or external guest, please select "Guest" to continue.',
@@ -544,6 +678,7 @@ const login = async (req, res) => {
                 return renderLogin(res, {
                     category: 'institution',
                     email,
+                    nextUrl,
                     invalidFields: ['email'],
                     errorTitle: 'Account not found',
                     errorMessage: 'This CSPC institutional email is valid, but no registered HANAP account was found.\nPlease register first or contact the appropriate administrator.',
@@ -555,6 +690,7 @@ const login = async (req, res) => {
                 return renderLogin(res, {
                     category: 'guest',
                     email,
+                    nextUrl,
                     invalidFields: ['email', 'password'],
                     errorTitle: 'Unable to sign in',
                     errorMessage: 'The email or password is incorrect.\nPlease check your credentials and try again.',
@@ -572,6 +708,7 @@ const login = async (req, res) => {
             return renderLogin(res, {
                 category,
                 email,
+                nextUrl,
                 invalidFields: ['password'],
                 errorTitle: 'Unable to sign in',
                 errorMessage: 'The email or password is incorrect.\nPlease check your credentials and try again.',
@@ -586,6 +723,7 @@ const login = async (req, res) => {
             return renderLogin(res, {
                 category: 'guest',
                 email,
+                nextUrl,
                 invalidFields: ['email'],
                 errorTitle: 'Institution account detected',
                 errorMessage: 'This account belongs to the CSPC institutional community.\nPlease select "Institution" to sign in.',
@@ -600,6 +738,7 @@ const login = async (req, res) => {
             return renderLogin(res, {
                 category: 'institution',
                 email,
+                nextUrl,
                 invalidFields: ['email'],
                 errorTitle: 'Institutional account required',
                 errorMessage: 'Your email is not a recognized CSPC institutional email. If you are a campus visitor or guest, please select Guest.',
@@ -614,7 +753,8 @@ const login = async (req, res) => {
             user_id: userRecord.id,
             email: userRecord.email,
             full_name: userRecord.full_name,
-            role: userRecord.role
+            role: userRecord.role,
+            avatar_url: userRecord.avatar_url || null
         };
 
         const [mfaRows] = await userModel.loginQuery2([sessionUser.id], []);
@@ -629,7 +769,7 @@ const login = async (req, res) => {
                 const verification = await verifyCode(sessionUser.id, initialCode, req.session.validMfaCodeHashes);
                 if (verification.status === 'verified') {
                     recordDevice2FaVerification(req, res, sessionUser.id);
-                    return await establishAuthenticatedSession(req, res, sessionUser);
+                    return await establishAuthenticatedSession(req, res, sessionUser, nextUrl);
                 }
             }
 
@@ -639,6 +779,7 @@ const login = async (req, res) => {
             res.locals.csrfToken = req.session.csrfToken;
             req.session.pendingMfaUser = sessionUser;
             req.session.pendingMfaCategory = category;
+            req.session.returnTo = nextUrl;
             req.session.mfaCooldownUntil = Date.now() + result.retryAfterSeconds * 1000;
             req.session.mfaAttemptsRemaining = result.attemptsRemaining;
             recordSessionMfaCode(req, result);
@@ -646,6 +787,7 @@ const login = async (req, res) => {
 
             return renderLogin(res, {
                 category,
+                nextUrl,
                 mfaPending: true,
                 mfaEmail: maskEmail(sessionUser.email),
                 mfaCooldownSeconds: result.retryAfterSeconds,
@@ -658,11 +800,11 @@ const login = async (req, res) => {
             });
             } else {
                 touchDeviceLogin(req, res, sessionUser.id);
-                return await establishAuthenticatedSession(req, res, sessionUser);
+                return await establishAuthenticatedSession(req, res, sessionUser, nextUrl);
             }
         }
 
-        return await establishAuthenticatedSession(req, res, sessionUser);
+        return await establishAuthenticatedSession(req, res, sessionUser, nextUrl);
     } catch (error) {
         console.error('Login system error:', error);
         if (error.code === 'SMTP_CONFIGURATION_MISSING') {
