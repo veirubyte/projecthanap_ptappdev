@@ -179,6 +179,25 @@ async function runGoogleOAuthTests() {
             })
         }, unregisteredResponse);
         assert.strictEqual(unregisteredResponse.redirectUrl, '/login?google_error=account');
+
+        const configErrorResponse = {
+            status(code) {
+                this.statusCode = code;
+                return this;
+            },
+            render(view, locals) {
+                this.view = view;
+                this.locals = locals;
+                return this;
+            }
+        };
+        authController.showLogin({
+            query: { google_error: 'configuration' },
+            session: {}
+        }, configErrorResponse);
+        assert.strictEqual(configErrorResponse.locals.errorTitle, "Google sign-in isn't available yet");
+        assert(configErrorResponse.locals.errorMessage.includes('choose Register'), 'Configuration errors must give users an actionable next step');
+        assert(!configErrorResponse.locals.errorMessage.includes('GOOGLE_CLIENT_ID'), 'Configuration messages must not expose developer environment variable names');
     } finally {
         OAuth2Client.prototype.generateCodeVerifierAsync = originalGoogleMethods.generateCodeVerifierAsync;
         OAuth2Client.prototype.generateAuthUrl = originalGoogleMethods.generateAuthUrl;
