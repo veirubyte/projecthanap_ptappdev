@@ -45,20 +45,6 @@
 
   <!-- Main Content -->
   <main class="w-full max-w-[1440px] mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 space-y-6 relative z-10">
-    
-    <!-- Flash Messages -->
-    <% if (typeof msg !== 'undefined' && msg) { %>
-      <div class="p-4 rounded-2xl bg-teal-50 border border-teal-200 text-teal-800 text-xs sm:text-sm flex items-center gap-3 shadow-xs">
-        <span class="material-symbols-outlined text-teal-600">check_circle</span>
-        <span class="font-medium"><%= msg %></span>
-      </div>
-    <% } %>
-    <% if (typeof error !== 'undefined' && error) { %>
-      <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs sm:text-sm flex items-center gap-3 shadow-xs">
-        <span class="material-symbols-outlined text-rose-600">error</span>
-        <span class="font-medium"><%= error %></span>
-      </div>
-    <% } %>
 
     <!-- Header Section -->
     <div class="claims-page-header rounded-2xl p-5 bg-white/75 backdrop-blur-xl border border-white/80 shadow-[0_4px_24px_rgba(15,23,42,0.03)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -209,7 +195,7 @@
                   <span class="text-[11px] text-slate-400">Claim #<%= claim.id %></span>
                   <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
                     <% if (claim.status === 'pending') { %>
-                      <form action="/claims/<%= claim.id %>/cancel" method="POST" class="inline" onsubmit="return confirm('Are you sure you want to withdraw this ownership claim?');">
+                      <form action="/claims/<%= claim.id %>/cancel" method="POST" class="inline" data-confirm="Are you sure you want to withdraw this ownership claim?" data-confirm-title="Withdraw Claim" data-confirm-danger="true">
                         <% if (typeof csrfToken !== 'undefined' && csrfToken) { %>
                           <input type="hidden" name="_csrf" value="<%= csrfToken %>"/>
                         <% } %>

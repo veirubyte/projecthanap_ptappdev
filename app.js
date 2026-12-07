@@ -177,8 +177,10 @@ app.use((req, res, next) => {
 const loginLimiter = rateLimiter({ max: 60, windowMs: 15 * 60 * 1000 });
 const registerLimiter = rateLimiter({ max: 30, windowMs: 60 * 60 * 1000 });
 const resetLimiter = rateLimiter({ max: 30, windowMs: 15 * 60 * 1000 });
+const googleOAuthLimiter = rateLimiter({ max: 30, windowMs: 15 * 60 * 1000 });
 app.post('/login', loginLimiter);
 app.post('/register', registerLimiter);
+app.use('/auth/google', googleOAuthLimiter);
 app.post('/forgot-password/request', resetLimiter);
 app.post('/forgot-password/verify', resetLimiter);
 app.post('/forgot-password/reset', resetLimiter);

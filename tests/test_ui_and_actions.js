@@ -9,6 +9,31 @@ console.log('================================================================\n'
 
 const viewsDir = path.join(__dirname, '../views/pages');
 
+// Test 0: Google OAuth sign-in button and category-aware redirect
+console.log('--- Test 0: Google OAuth Sign-In Button ---');
+const loginEjs = fs.readFileSync(path.join(viewsDir, 'login.ejs'), 'utf8');
+const loginRendered = ejs.render(loginEjs, {
+    category: 'institution',
+    errorTitle: null,
+    errorMessage: null,
+    errorType: null,
+    action: null,
+    invalidFields: [],
+    email: '',
+    mfaPending: false,
+    mfaEmail: '',
+    mfaCooldownSeconds: 0,
+    mfaAttemptsRemaining: 5,
+    msg: null,
+    csrfToken: 'test-csrf-token'
+}, { filename: path.join(viewsDir, 'login.ejs') });
+
+assert(loginRendered.includes('id="googleLoginButton"'), 'Login page must show Google sign-in outside MFA verification');
+assert(loginRendered.includes('href="/auth/google?category=institution"'), 'Institution login must start Google OAuth with its category');
+assert(loginRendered.includes('src="/images/google-g.svg"'), 'Google sign-in button must include the Google logo');
+assert(loginEjs.includes('googleLoginButton.href = `/auth/google?category=${encodeURIComponent(cat)}`'), 'Google link must follow the selected login category');
+console.log('✅ PASS: Google sign-in button renders with its logo and follows the selected category.');
+
 // Test 1: Admin Settings View includes Personal Details but excludes Danger Zone
 console.log('--- Test 1: Settings Page Admin vs Non-Admin Panels ---');
 const settingsEjs = fs.readFileSync(path.join(viewsDir, 'settings.ejs'), 'utf8');

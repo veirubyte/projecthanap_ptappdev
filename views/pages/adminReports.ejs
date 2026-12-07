@@ -350,6 +350,13 @@
     const batchApproveBtn = document.getElementById('batchApproveBtn');
     if (batchApproveBtn) {
       batchApproveBtn.addEventListener('click', async () => {
+        if (window.hanapMessage) {
+          const ok = await window.hanapMessage.confirm({
+            title: 'Approve Archive Batch',
+            message: 'Are you sure you want to approve all pending archive disposition items?'
+          });
+          if (!ok) return;
+        }
         try {
           const res = await fetch('/admin/reports/batch-approve', {
             credentials: 'same-origin',
@@ -357,10 +364,19 @@
             headers: { 'Accept': 'application/json', 'x-csrf-token': csrfToken }
           });
           if (!res.ok) throw new Error('Request failed');
-          showToast('Archive batch approved.');
-          setTimeout(() => location.reload(), 1000);
+          if (window.hanapMessage) {
+            await window.hanapMessage.show({ type: 'success', title: 'Batch Approved', message: 'Archive batch approved.' });
+            location.reload();
+          } else {
+            showToast('Archive batch approved.');
+            setTimeout(() => location.reload(), 1000);
+          }
         } catch (e) {
-          showToast('Error approving batch.');
+          if (window.hanapMessage) {
+            window.hanapMessage.show({ type: 'error', title: 'Batch Approval Failed', message: 'Error approving batch.' });
+          } else {
+            showToast('Error approving batch.');
+          }
         }
       });
     }
@@ -379,9 +395,17 @@
           }
           btn.textContent = 'Approved';
           btn.className = 'px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold transition-all shadow-sm';
-          showToast('Item approved for disposition.');
+          if (window.hanapMessage) {
+            window.hanapMessage.show({ type: 'success', title: 'Disposition Approved', message: 'Item approved for disposition.' });
+          } else {
+            showToast('Item approved for disposition.');
+          }
         } catch (e) {
-          showToast('Error approving item.');
+          if (window.hanapMessage) {
+            window.hanapMessage.show({ type: 'error', title: 'Approval Failed', message: 'Error approving item.' });
+          } else {
+            showToast('Error approving item.');
+          }
         }
       });
     });

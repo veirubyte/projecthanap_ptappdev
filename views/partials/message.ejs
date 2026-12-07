@@ -1,0 +1,532 @@
+<%
+  const feedbackMsg = (typeof msg !== 'undefined' && msg) ? String(msg).trim() : '';
+  const feedbackErr = (typeof error !== 'undefined' && error)
+    ? String(error).trim()
+    : ((typeof errorMessage !== 'undefined' && errorMessage && (typeof suppressMessageModal === 'undefined' || !suppressMessageModal)) ? String(errorMessage).trim() : '');
+  const hasInitialFeedback = Boolean(feedbackMsg || feedbackErr);
+  const initialMode = feedbackMsg ? 'success' : (feedbackErr ? 'error' : 'confirm');
+  const initialText = feedbackMsg || feedbackErr;
+  const initialTitle = initialMode === 'success'
+    ? ((typeof msgTitle !== 'undefined' && msgTitle) ? String(msgTitle) : 'Success!')
+    : (initialMode === 'error'
+        ? ((typeof errorTitle !== 'undefined' && errorTitle) ? String(errorTitle) : 'Action Could Not Be Completed')
+        : 'Confirm Action');
+  const initialBadge = initialMode === 'success' ? 'Success' : (initialMode === 'error' ? 'Notice' : 'Confirmation');
+%>
+<style>
+  #hanapMessageOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 140;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(2, 6, 23, 0.56);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    animation: hanapFadeIn 180ms ease-out;
+  }
+
+  #hanapMessageOverlay.hidden {
+    display: none !important;
+  }
+
+  #hanapMessageOverlay:not(.hidden) {
+    display: flex !important;
+  }
+
+  #hanapMessageOverlay .hanap-message-card {
+    position: relative;
+    width: 100%;
+    max-width: 430px;
+    border-radius: 28px;
+    padding: 1.75rem 1.5rem 1.5rem;
+    background: rgba(255, 255, 255, 0.97) !important;
+    border: 1px solid rgba(226, 232, 240, 0.95) !important;
+    box-shadow: 0 28px 70px rgba(15, 23, 42, 0.24);
+    color: #0f172a !important;
+    text-align: center;
+    animation: hanapMessagePop 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  html.dark #hanapMessageOverlay .hanap-message-card {
+    background: rgba(17, 28, 46, 0.97) !important;
+    border: 1px solid #2c3b50 !important;
+    box-shadow: 0 28px 70px rgba(2, 6, 23, 0.68);
+    color: #f8fafc !important;
+  }
+
+  #hanapMessageOverlay .hanap-message-close {
+    position: absolute;
+    z-index: 10;
+    top: 14px;
+    right: 14px;
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(241, 245, 249, 0.8) !important;
+    color: #64748b !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    pointer-events: auto !important;
+    transition: all 150ms ease;
+  }
+
+  #hanapMessageOverlay .hanap-message-close:hover {
+    background: rgba(226, 232, 240, 0.95) !important;
+    color: #0f172a !important;
+  }
+
+  html.dark #hanapMessageOverlay .hanap-message-close {
+    background: rgba(30, 41, 59, 0.85) !important;
+    border-color: rgba(71, 85, 105, 0.6) !important;
+    color: #cbd5e1 !important;
+  }
+
+  html.dark #hanapMessageOverlay .hanap-message-close:hover {
+    background: rgba(51, 65, 85, 0.95) !important;
+    color: #ffffff !important;
+  }
+
+  #hanapMessageOverlay .hanap-message-stage {
+    position: relative;
+    width: 132px;
+    height: 132px;
+    margin: 0 auto 0.85rem;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 200ms ease, box-shadow 200ms ease;
+  }
+
+  #hanapMessageOverlay[data-mode="success"] .hanap-message-stage {
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.04) 70%, transparent 100%);
+  }
+
+  #hanapMessageOverlay[data-mode="error"] .hanap-message-stage {
+    background: radial-gradient(circle, rgba(244, 63, 94, 0.22) 0%, rgba(244, 63, 94, 0.04) 70%, transparent 100%);
+  }
+
+  #hanapMessageOverlay[data-mode="confirm"] .hanap-message-stage {
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, rgba(56, 189, 248, 0.05) 70%, transparent 100%);
+  }
+
+  #hanapMessageOverlay .hanap-message-mascot {
+    width: 118px;
+    height: 118px;
+    object-fit: contain;
+    filter: drop-shadow(0 10px 18px rgba(15, 23, 42, 0.16));
+    user-select: none;
+  }
+
+  #hanapMessageOverlay .hanap-message-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.85rem;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 0.65rem;
+  }
+
+  #hanapMessageOverlay[data-mode="success"] .hanap-message-badge {
+    background: #ecfdf5 !important;
+    color: #065f46 !important;
+    border: 1px solid #a7f3d0 !important;
+  }
+
+  html.dark #hanapMessageOverlay[data-mode="success"] .hanap-message-badge {
+    background: #123b36 !important;
+    color: #99f6e4 !important;
+    border-color: #23675c !important;
+  }
+
+  #hanapMessageOverlay[data-mode="error"] .hanap-message-badge {
+    background: #fef2f2 !important;
+    color: #991b1b !important;
+    border: 1px solid #fecaca !important;
+  }
+
+  html.dark #hanapMessageOverlay[data-mode="error"] .hanap-message-badge {
+    background: #48232c !important;
+    color: #fecdd3 !important;
+    border-color: #873e4a !important;
+  }
+
+  #hanapMessageOverlay[data-mode="confirm"] .hanap-message-badge {
+    background: #eff6ff !important;
+    color: #09436b !important;
+    border: 1px solid #bfdbfe !important;
+  }
+
+  html.dark #hanapMessageOverlay[data-mode="confirm"] .hanap-message-badge {
+    background: #172a46 !important;
+    color: #9ecbfa !important;
+    border-color: #2e5384 !important;
+  }
+
+  #hanapMessageOverlay .hanap-message-title {
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: #0f172a !important;
+    margin: 0;
+  }
+
+  html.dark #hanapMessageOverlay .hanap-message-title {
+    color: #f8fafc !important;
+  }
+
+  #hanapMessageOverlay .hanap-message-text {
+    margin: 0.55rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: #475569 !important;
+    white-space: pre-line;
+    word-break: break-word;
+  }
+
+  html.dark #hanapMessageOverlay .hanap-message-text {
+    color: #cbd5e1 !important;
+  }
+
+  #hanapMessageOverlay .hanap-message-actions {
+    margin-top: 1.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7rem;
+  }
+
+  #hanapMessageOverlay .hanap-message-actions.hidden {
+    display: none !important;
+  }
+
+  #hanapMessageOverlay .hanap-message-btn {
+    flex: 1;
+    min-height: 44px;
+    padding: 0.65rem 1.1rem;
+    border-radius: 14px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 140ms ease, filter 140ms ease, background-color 140ms ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border: none;
+  }
+
+  #hanapMessageOverlay .hanap-message-btn:active {
+    transform: scale(0.98);
+  }
+
+  #hanapMessageOverlay .hanap-message-btn--cancel {
+    background: #f1f5f9 !important;
+    color: #334155 !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+
+  #hanapMessageOverlay .hanap-message-btn--cancel:hover {
+    background: #e2e8f0 !important;
+  }
+
+  html.dark #hanapMessageOverlay .hanap-message-btn--cancel {
+    background: #172438 !important;
+    color: #e2e8f0 !important;
+    border-color: #34465d !important;
+  }
+
+  html.dark #hanapMessageOverlay .hanap-message-btn--cancel:hover {
+    background: #20314a !important;
+  }
+
+  #hanapMessageOverlay .hanap-message-btn--primary {
+    background: linear-gradient(135deg, #09436b, #0058be) !important;
+    color: #ffffff !important;
+    box-shadow: 0 10px 22px -6px rgba(9, 67, 107, 0.45);
+  }
+
+  #hanapMessageOverlay[data-mode="success"] .hanap-message-btn--primary {
+    background: linear-gradient(135deg, #059669, #0d9488) !important;
+    box-shadow: 0 10px 22px -6px rgba(5, 150, 105, 0.45);
+  }
+
+  #hanapMessageOverlay[data-mode="error"] .hanap-message-btn--primary,
+  #hanapMessageOverlay .hanap-message-btn--danger {
+    background: linear-gradient(135deg, #e11d48, #be123c) !important;
+    color: #ffffff !important;
+    box-shadow: 0 10px 22px -6px rgba(225, 29, 72, 0.42);
+  }
+
+  #hanapMessageOverlay .hanap-message-btn--primary:hover,
+  #hanapMessageOverlay .hanap-message-btn--danger:hover {
+    filter: brightness(1.08);
+  }
+
+  @keyframes hanapFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes hanapMessagePop {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+</style>
+
+<div
+  id="hanapMessageOverlay"
+  class="<%= hasInitialFeedback ? '' : 'hidden' %>"
+  data-mode="<%= initialMode %>"
+  data-initial-open="<%= hasInitialFeedback ? 'true' : 'false' %>"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="hanapMessageTitle"
+  aria-describedby="hanapMessageBody"
+>
+  <div class="hanap-message-card" id="hanapMessageCard">
+    <button
+      type="button"
+      class="hanap-message-close"
+      id="hanapMessageCloseBtn"
+      aria-label="Close message"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+
+    <div class="hanap-message-stage">
+      <img
+        src="/success-logo.png"
+        alt="Success mascot"
+        class="hanap-message-mascot <%= initialMode === 'success' ? '' : 'hidden' %>"
+        data-message-mascot="success"
+      />
+      <img
+        src="/error-logo.png"
+        alt="Error mascot"
+        class="hanap-message-mascot <%= initialMode === 'error' ? '' : 'hidden' %>"
+        data-message-mascot="error"
+      />
+      <img
+        src="/message.png"
+        alt="Confirmation mascot"
+        class="hanap-message-mascot <%= initialMode === 'confirm' ? '' : 'hidden' %>"
+        data-message-mascot="confirm"
+      />
+    </div>
+
+    <span class="hanap-message-badge" id="hanapMessageBadge"><%= initialBadge %></span>
+    <h2 class="hanap-message-title" id="hanapMessageTitle"><%= initialTitle %></h2>
+    <p class="hanap-message-text" id="hanapMessageBody"><%= initialText %></p>
+
+    <div class="hanap-message-actions <%= initialMode === 'confirm' ? '' : 'hidden' %>" id="hanapMessageActions">
+      <button
+        type="button"
+        class="hanap-message-btn hanap-message-btn--cancel hidden"
+        id="hanapMessageCancelBtn"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        class="hanap-message-btn hanap-message-btn--primary"
+        id="hanapMessageConfirmBtn"
+      >
+        <%= initialMode === 'success' ? 'Continue' : (initialMode === 'error' ? 'Got it' : 'Yes, Proceed') %>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const overlay = document.getElementById('hanapMessageOverlay');
+    if (!overlay || overlay.dataset.hanapInitialized === 'true') return;
+    overlay.dataset.hanapInitialized = 'true';
+
+    const badgeEl = document.getElementById('hanapMessageBadge');
+    const titleEl = document.getElementById('hanapMessageTitle');
+    const bodyEl = document.getElementById('hanapMessageBody');
+    const actionsEl = document.getElementById('hanapMessageActions');
+    const closeBtn = document.getElementById('hanapMessageCloseBtn');
+    const cancelBtn = document.getElementById('hanapMessageCancelBtn');
+    const confirmBtn = document.getElementById('hanapMessageConfirmBtn');
+    const mascotImages = Array.from(overlay.querySelectorAll('[data-message-mascot]'));
+
+    let pendingResolve = null;
+
+    function setMascot(mode) {
+      mascotImages.forEach((img) => {
+        const match = img.getAttribute('data-message-mascot') === mode;
+        img.classList.toggle('hidden', !match);
+      });
+    }
+
+    function closeMessageModal(result) {
+      overlay.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+      const resolver = pendingResolve;
+      pendingResolve = null;
+      if (typeof resolver === 'function') {
+        resolver(Boolean(result));
+      }
+    }
+
+    function openMessageModal(options = {}) {
+      const mode = ['success', 'error', 'confirm'].includes(options.type) ? options.type : 'success';
+      const defaultBadge = mode === 'success' ? 'Success' : (mode === 'error' ? 'Notice' : 'Confirmation');
+      const defaultTitle = mode === 'success'
+        ? 'Success!'
+        : (mode === 'error' ? 'Action Could Not Be Completed' : 'Are You Sure?');
+      const defaultConfirm = mode === 'success'
+        ? 'Continue'
+        : (mode === 'error' ? 'Got it' : 'Yes, Proceed');
+
+      overlay.setAttribute('data-mode', mode);
+      setMascot(mode);
+
+      badgeEl.textContent = options.badge || defaultBadge;
+      titleEl.textContent = options.title || defaultTitle;
+      bodyEl.textContent = options.message || '';
+
+      const isConfirm = mode === 'confirm';
+      actionsEl.classList.toggle('hidden', !isConfirm);
+      cancelBtn.textContent = options.cancelText || 'Cancel';
+      cancelBtn.classList.toggle('hidden', !isConfirm);
+
+      confirmBtn.textContent = options.confirmText || defaultConfirm;
+      confirmBtn.classList.remove('hanap-message-btn--danger', 'hanap-message-btn--primary');
+      confirmBtn.classList.add(options.danger ? 'hanap-message-btn--danger' : 'hanap-message-btn--primary');
+
+      overlay.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+
+      setTimeout(() => {
+        (isConfirm ? confirmBtn : confirmBtn).focus();
+      }, 20);
+
+      return new Promise((resolve) => {
+        pendingResolve = resolve;
+      });
+    }
+
+    window.hanapMessage = {
+      show(options = {}) {
+        return openMessageModal({
+          type: options.type || 'success',
+          badge: options.badge,
+          title: options.title,
+          message: options.message || '',
+          confirmText: options.confirmText
+        });
+      },
+      confirm(options = {}) {
+        const message = typeof options === 'string' ? options : (options.message || 'Are you sure you want to proceed?');
+        const opts = typeof options === 'string' ? { message } : options;
+        return openMessageModal({
+          type: 'confirm',
+          badge: opts.badge || 'Please Confirm',
+          title: opts.title || 'Proceed with this action?',
+          message,
+          confirmText: opts.confirmText || 'Yes, Proceed',
+          cancelText: opts.cancelText || 'Cancel',
+          danger: Boolean(opts.danger)
+        });
+      },
+      close() {
+        closeMessageModal(false);
+      }
+    };
+
+    confirmBtn.addEventListener('click', () => closeMessageModal(true));
+    cancelBtn.addEventListener('click', () => closeMessageModal(false));
+
+    closeBtn.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      closeMessageModal(false);
+    });
+
+    overlay.addEventListener('click', (event) => {
+      if (event.target === overlay) {
+        closeMessageModal(false);
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !overlay.classList.contains('hidden')) {
+        closeMessageModal(false);
+      }
+    });
+
+    // Automatically intercept any form with data-confirm="..." using message.png modal
+    document.addEventListener('submit', async (event) => {
+      const form = event.target;
+      if (!form || !form.matches || !form.matches('form[data-confirm]')) return;
+      if (form.dataset.hanapConfirmed === 'true') {
+        delete form.dataset.hanapConfirmed;
+        return;
+      }
+
+      event.preventDefault();
+      event.stopImmediatePropagation();
+
+      const promptText = form.getAttribute('data-confirm') || 'Are you sure you want to proceed?';
+      const promptTitle = form.getAttribute('data-confirm-title') || 'Confirm Action';
+      const confirmLabel = form.getAttribute('data-confirm-ok') || 'Yes, Proceed';
+      const isDanger = form.getAttribute('data-confirm-danger') === 'true'
+        || /delete|reject|remove|warning|permanently/i.test(promptText);
+
+      const accepted = await window.hanapMessage.confirm({
+        title: promptTitle,
+        message: promptText,
+        confirmText: confirmLabel,
+        danger: isDanger
+      });
+
+      if (accepted) {
+        form.dataset.hanapConfirmed = 'true';
+        if (typeof form.requestSubmit === 'function') {
+          form.requestSubmit();
+        } else {
+          HTMLFormElement.prototype.submit.call(form);
+        }
+      }
+    }, true);
+
+    // If opened on page load from server-rendered ?msg= or ?error=, lock body scroll & clean URL query
+    if (overlay.dataset.initialOpen === 'true') {
+      document.body.classList.add('overflow-hidden');
+      try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('msg') || url.searchParams.has('error')) {
+          url.searchParams.delete('msg');
+          url.searchParams.delete('error');
+          url.searchParams.delete('errorTitle');
+          window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+        }
+      } catch (e) {
+        // Ignore URL cleanup errors
+      }
+    }
+  })();
+</script>

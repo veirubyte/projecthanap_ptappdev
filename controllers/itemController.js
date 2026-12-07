@@ -1043,7 +1043,8 @@ const showEditItemForm = async (req, res) => {
             challengePairs,
             csrfToken: res.locals.csrfToken || '',
             msg: req.query.msg || null,
-            error: req.query.error || null
+            error: req.query.error || null,
+            errorTitle: req.query.errorTitle || null
         });
     } catch (err) {
         console.error('Error fetching report for edit:', err);
@@ -1141,11 +1142,40 @@ const updateItemReport = async (req, res) => {
             && !item.custody_received_at
         ) ? requestedCustody : null;
 
+        const existingChallenges = parseChallenges(item.secret_challenge);
+        const existingAnswers = parseChallenges(item.secret_answer);
+        const existingPairs = Array.from({ length: Math.max(existingChallenges.length, existingAnswers.length) }, (_, index) => ({
+            question: existingChallenges[index] || '',
+            answer: existingAnswers[index] || ''
+        }));
+        const normalizeReportText = (value) => (typeof value === 'string' ? value.replace(/\r\n?/g, '\n').trim() : '');
+        const hasChanges = (
+            itemName !== normalizeReportText(item.item_name)
+            || category !== normalizeReportText(item.category)
+            || description !== normalizeReportText(item.description)
+            || finalStatus !== normalizeReportText(item.status || 'active')
+            || location !== normalizeReportText(item.location_found_lost)
+            || JSON.stringify(verificationPairs) !== JSON.stringify(existingPairs)
+            || (custodyMode !== null && custodyMode !== item.custody_mode)
+            || validRemoveIds.length > 0
+            || uploadedFiles.length > 0
+        );
+        if (!hasChanges) {
+            return res.redirect(
+                `/items/${itemId}/edit?error=${encodeURIComponent('No changes were made. Update a field or change the photos before saving.')}&errorTitle=${encodeURIComponent('No Changes to Save')}`
+            );
+        }
+
         const updateResult = await itemReportModel.updateItemReportQuery2(
             [itemName, category, description, finalStatus, location, secretChallenge, secretAnswer, itemId],
             imagePaths,
             { removeImageIds: validRemoveIds, custodyMode }
         );
+        if (!updateResult.changed) {
+            return res.redirect(
+                `/items/${itemId}/edit?error=${encodeURIComponent('No changes were made. Update a field or change the photos before saving.')}&errorTitle=${encodeURIComponent('No Changes to Save')}`
+            );
+        }
         if (updateResult && Array.isArray(updateResult.removedPaths) && updateResult.removedPaths.length > 0) {
             await removeReportImageFiles(updateResult.removedPaths);
         }
@@ -1193,7 +1223,8 @@ const showSettings = async (req, res) => {
             activeTab: req.query.tab || (isAdmin(profileUser) ? 'security' : 'personal'),
             csrfToken: res.locals.csrfToken || '',
             msg: req.query.msg || null,
-            error: req.query.error || null
+            error: req.query.error || null,
+            errorTitle: req.query.errorTitle || null
         });
     } catch (err) {
         console.error('Error fetching settings:', err);
@@ -1204,7 +1235,7 @@ const showSettings = async (req, res) => {
 const updateProfile = async (req, res) => {
     const user = req.session.user;
     const fullName = typeof req.body.full_name === 'string' ? req.body.full_name.trim() : '';
-    const phoneNumber = typeof req.body.phone_number === 'string' ? req.body.phone_number.trim() : null;
+    const phoneNumber = typeof req.body.phone_number === 'string' ? req.body.phone_number.trim() : '';
     const requestedDepartment = typeof req.body.department === 'string' ? req.body.department.trim() : '';
 
     if (!fullName) {
@@ -1224,6 +1255,18 @@ const updateProfile = async (req, res) => {
         if (canEditDepartment && department.length > 255) {
             return res.redirect(`/settings?error=${encodeURIComponent('Department / course must be 255 characters or fewer.')}#personal`);
         }
+        const normalizeProfileText = (value) => (typeof value === 'string' ? value.trim() : '');
+        const currentProfile = roleRows[0];
+        const profileHasChanges = (
+            fullName !== normalizeProfileText(currentProfile.full_name)
+            || phoneNumber !== normalizeProfileText(currentProfile.phone_number)
+            || (canEditDepartment && department !== normalizeProfileText(currentProfile.department))
+        );
+        if (!profileHasChanges) {
+            return res.redirect(
+                `/settings?error=${encodeURIComponent('No changes were made to your personal information. Update a field before saving.')}&errorTitle=${encodeURIComponent('No Changes to Save')}#personal`
+            );
+        }
 
         const connection = await getConnection();
         try {
@@ -1233,7 +1276,7 @@ const updateProfile = async (req, res) => {
                 const [departmentResult] = await userModel.updateProfileQuery3([department], [], connection);
                 departmentId = departmentResult.insertId;
             }
-            await userModel.updateProfileQuery4([fullName, email, phoneNumber, departmentId, studentId, user.id], [], connection);
+            await userModel.updateProfileQuery4([fullName, email, phoneNumber || null, departmentId, studentId, user.id], [], connection);
             await connection.commit();
         } catch (err) {
             await connection.rollback();
@@ -1609,7 +1652,7 @@ const showHandoverClaim = async (req, res) => {
         const [claimRows] = await claimModel.showHandoverClaim([claimId], []);
 
         if (claimRows.length === 0) {
-            return res.redirect('/admin/handover?error=Claim not found.');
+            return res.redirect(`/admin/handover?error=${encodeURIComponent('This claim has already been completed or is no longer pending.')}`);
         }
 
         res.render('custodyHandover', {
@@ -1634,10 +1677,15 @@ const confirmHandover = async (req, res) => {
     }
     try {
         const [claimRows] = await claimModel.confirmHandover([claimId], []);
-        if (claimRows.length === 0) return res.redirect('/admin/handover');
+        if (claimRows.length === 0) {
+            return res.redirect(`/admin/dashboard?error=${encodeURIComponent('This handover is already complete or is no longer pending.')}`);
+        }
         const claim = claimRows[0];
 
-        await claimModel.confirmHandoverQuery2([claimId], []);
+        const [claimUpdate] = await claimModel.confirmHandoverQuery2([claimId], []);
+        if (!claimUpdate || Number(claimUpdate.affectedRows) !== 1) {
+            return res.redirect(`/admin/dashboard?error=${encodeURIComponent('This handover is already complete or is no longer pending.')}`);
+        }
         await itemReportModel.confirmHandover([claim.item_id], []);
 
         await claimModel.confirmHandoverQuery3([claimId, user.id, `[SECURITY LOG] Officer ${user.full_name} confirmed physical custody release and handover.`], []);
@@ -1646,7 +1694,7 @@ const confirmHandover = async (req, res) => {
 
         await logAudit(user.id, `Officer confirmed physical custody release for claim #${claimId}`, req.ip);
 
-        return res.redirect(`/admin/dashboard?msg=Physical custody release confirmed for claim #${claimId}.`);
+        return res.redirect(`/admin/handover?msg=${encodeURIComponent(`Physical custody release confirmed for claim #${claimId}.`)}`);
     } catch (err) {
         console.error('Error confirming handover release:', err);
         return res.redirect(`/admin/handover/${claimId}?error=Failed to confirm release.`);
@@ -1660,12 +1708,21 @@ const rejectHandover = async (req, res) => {
         return res.redirect('/admin/handover?error=Invalid claim ID.');
     }
     try {
-        await claimModel.rejectHandover([claimId], []);
+        const [claimRows] = await claimModel.confirmHandover([claimId], []);
+        if (claimRows.length === 0) {
+            return res.redirect(`/admin/handover?error=${encodeURIComponent('This claim has already been completed or is no longer pending.')}`);
+        }
+
+        const [claimUpdate] = await claimModel.rejectHandover([claimId], []);
+        if (!claimUpdate || Number(claimUpdate.affectedRows) !== 1) {
+            return res.redirect(`/admin/handover?error=${encodeURIComponent('This claim has already been completed or is no longer pending.')}`);
+        }
+
         await claimModel.rejectHandoverQuery2([claimId, user.id, `[SECURITY LOG] Officer ${user.full_name} rejected physical custody release.`], []);
         invalidateAllUnreadCache();
         await logAudit(user.id, `Officer rejected custody release for claim #${claimId}`, req.ip);
 
-        return res.redirect(`/admin/dashboard?msg=Claim #${claimId} rejected by security officer.`);
+        return res.redirect(`/admin/handover?msg=${encodeURIComponent(`Claim #${claimId} rejected by security officer.`)}`);
     } catch (err) {
         console.error('Error rejecting handover:', err);
         return res.redirect(`/admin/handover/${claimId}?error=Failed to reject claim.`);
