@@ -18,16 +18,16 @@
   --text-muted: #64748b;
   --font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --dashboard-hero-base: transparent;
-  --dashboard-hero-top: #b8ddf4;
-  --dashboard-hero-mid: #d5ecfa;
-  --dashboard-hero-top-end: #eaf5fc;
+  --dashboard-hero-top: #c2e3f7;
+  --dashboard-hero-mid: #dcf0fc;
+  --dashboard-hero-top-end: #f0f8fe;
   --dashboard-hero-title: #0f172a;
   --dashboard-hero-copy: #334155;
   --dashboard-hero-art: #315a73;
   --dashboard-hero-art-fill: rgba(255, 255, 255, 0.55);
   --dashboard-hero-art-wall: rgba(219, 234, 254, 0.72);
   --dashboard-hero-art-shade: rgba(176, 201, 224, 0.65);
-  --dashboard-hero-art-opacity: 0.88;
+  --dashboard-hero-art-opacity: 0.82;
   --dashboard-hero-card: rgba(255, 255, 255, 0.92);
   --dashboard-hero-card-border: rgba(226, 232, 240, 0.95);
   --dashboard-hero-card-ink: #0f172a;
@@ -53,7 +53,7 @@ html.dark {
   --dashboard-hero-art-fill: rgba(30, 58, 95, 0.48);
   --dashboard-hero-art-wall: rgba(15, 26, 51, 0.68);
   --dashboard-hero-art-shade: rgba(15, 23, 42, 0.78);
-  --dashboard-hero-art-opacity: 0.78;
+  --dashboard-hero-art-opacity: 0.74;
   --dashboard-hero-card: rgba(15, 23, 42, 0.85);
   --dashboard-hero-card-border: rgba(51, 65, 85, 0.75);
   --dashboard-hero-card-ink: #f8fafc;
@@ -146,13 +146,15 @@ body {
   color: var(--dashboard-hero-art);
   opacity: var(--dashboard-hero-art-opacity);
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.25) 22%, rgba(0, 0, 0, 0.85) 50%, #000 74%);
-  mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.25) 22%, rgba(0, 0, 0, 0.85) 50%, #000 74%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.22) 24%, rgba(0, 0, 0, 0.86) 52%, #000 74%);
+  mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.22) 24%, rgba(0, 0, 0, 0.86) 52%, #000 74%);
 }
 
 .dashboard-overview__art svg {
   width: 100%;
   height: 100%;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0px, rgba(0, 0, 0, 0.12) 72px, rgba(0, 0, 0, 0.78) 118px, #000 158px);
+  mask-image: linear-gradient(to bottom, transparent 0px, rgba(0, 0, 0, 0.12) 72px, rgba(0, 0, 0, 0.78) 118px, #000 158px);
 }
 
 .dashboard-stat-card {

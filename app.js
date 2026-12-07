@@ -241,8 +241,8 @@ app.use((err, req, res, next) => {
 if (require.main === module) {
     app.listen(port, () => {
         console.log(`================================================================`);
-        console.log(`🚀 Project HANAP Server active on http://localhost:${port}`);
-        console.log(`📍 Environment: ${process.env.NODE_ENV || 'development'}`);
+        console.log(`[HANAP] Server active on http://localhost:${port}`);
+        console.log(`[HANAP] Environment: ${process.env.NODE_ENV || 'development'}`);
         console.log(`================================================================`);
     });
 

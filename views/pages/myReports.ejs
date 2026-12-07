@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full">
+<html lang="en" class="h-full hanap-hide-scrollbar">
 <head>
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
@@ -54,7 +54,7 @@
       </div>
       <div class="flex items-center gap-2">
         <a href="/items/new" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#09436B] hover:bg-[#154E77] text-white shadow-xs transition">
-          <span class="material-symbols-outlined text-[16px]">add_circle</span>
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
           <span>Report an Item</span>
         </a>
       </div>
@@ -70,7 +70,7 @@
           <p class="text-xs text-slate-400">Report a lost or found campus belonging to start tracking matches.</p>
           <div class="pt-1">
             <a href="/items/new" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#09436B] hover:bg-[#154E77] text-white shadow-xs transition">
-              <span class="material-symbols-outlined text-[16px]">add_circle</span>
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
               <span>Report an Item</span>
             </a>
           </div>
@@ -147,5 +147,17 @@
       <% } %>
     </div>
   </main>
+
+  <!-- Footer -->
+  <footer class="w-full border-t border-slate-200/60 bg-white/50 backdrop-blur-md py-4 mt-8 relative z-10">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 xl:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-slate-800">Project HANAP</span>
+        <span>•</span>
+        <span>Camarines Sur Polytechnic Colleges</span>
+      </div>
+      <div>© 2026 CSPC Campus Care Network</div>
+    </div>
+  </footer>
 </body>
 </html>

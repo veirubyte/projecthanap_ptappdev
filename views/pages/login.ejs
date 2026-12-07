@@ -430,15 +430,13 @@
                   autocomplete="current-password"
                 />
                 
-                <div class="absolute right-1.5 top-0 h-full flex items-center z-10">
-                  <button 
-                    aria-label="Toggle password visibility" 
-                    class="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 transition-colors focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/30 cursor-pointer" 
-                    data-password-field="password" data-password-icon="loginEyeIcon"
-                    type="button">
-                    <i data-lucide="eye" class="w-4 h-4 text-slate-400 hover:text-slate-700 pointer-events-none" id="loginEyeIcon"></i>
-                  </button>
-                </div>
+                <button 
+                  aria-label="Toggle password visibility" 
+                  class="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 transition-colors focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/30 cursor-pointer z-10" 
+                  data-password-field="password" data-password-icon="loginEyeIcon"
+                  type="button">
+                  <i data-lucide="eye" class="w-4 h-4 text-slate-400 hover:text-slate-700 pointer-events-none" id="loginEyeIcon"></i>
+                </button>
               </div>
             </div>
 
@@ -477,7 +475,7 @@
             <a
               id="googleLoginButton"
               href="/auth/google?category=<%= (typeof category !== 'undefined' && category === 'guest') ? 'guest' : 'institution' %>"
-              class="mt-4 w-full h-11 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-700 shadow-2xs transition-colors flex items-center justify-center gap-2.5 focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/40"
+              class="mt-4 w-full h-11 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 hover:shadow-xs active:scale-[0.99] text-sm font-semibold text-slate-700 shadow-2xs transition-all flex items-center justify-center gap-2.5 focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/40"
             >
               <img src="/images/google-g.svg" alt="" aria-hidden="true" class="w-5 h-5"/>
               <span>Continue with Google</span>
