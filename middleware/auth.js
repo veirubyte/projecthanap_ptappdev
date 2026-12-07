@@ -50,7 +50,11 @@ function buildLoginRedirectUrl(req, authMode = '1') {
 function requireAuth(req, res, next) {
     if (!req.session?.user) {
         if (wantsJson(req)) {
-            return res.status(401).json({ error: 'Your session has expired. Please refresh the page and sign in again.' });
+            return res.status(401).json({
+                error: 'Your session has expired. Please refresh the page and sign in again.',
+                code: 'AUTH_REQUIRED',
+                loginUrl: '/login?auth_required=1'
+            });
         }
         return res.redirect(buildLoginRedirectUrl(req, '1'));
     }
@@ -72,7 +76,11 @@ function denyAdmin(req, res, next) {
 function requireNonAdminAuth(req, res, next) {
     if (!req.session?.user) {
         if (wantsJson(req)) {
-            return res.status(401).json({ error: 'Your session has expired. Please refresh the page and sign in again.' });
+            return res.status(401).json({
+                error: 'Your session has expired. Please refresh the page and sign in again.',
+                code: 'AUTH_REQUIRED',
+                loginUrl: '/login?auth_required=1'
+            });
         }
         return res.redirect(buildLoginRedirectUrl(req, '1'));
     }
@@ -83,7 +91,11 @@ function requireNonAdminAuth(req, res, next) {
 function requireAdmin(req, res, next) {
     if (!req.session?.user) {
         if (wantsJson(req)) {
-            return res.status(401).json({ error: 'Your administrator session has expired. Please sign in again.' });
+            return res.status(401).json({
+                error: 'Your administrator session has expired. Please sign in again.',
+                code: 'AUTH_REQUIRED',
+                loginUrl: '/login?auth_required=admin'
+            });
         }
         return res.redirect(buildLoginRedirectUrl(req, 'admin'));
     }

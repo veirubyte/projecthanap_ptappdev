@@ -399,6 +399,81 @@ async function runGoogleOAuthTests() {
         assert(authRequiredHtml.includes('data-mode="warning"'), 'Unauthenticated login modal must use warning mode');
         assert(authRequiredHtml.includes('Sign In Required'), 'Unauthenticated modal badge must say Sign In Required');
         assert(!authRequiredHtml.includes('>Success!<'), 'Unauthenticated login modal must never show Success! title');
+        assert(/class="hanap-message-actions "\s*id="hanapMessageActions"/.test(authRequiredHtml), 'Sign-in warning modal must display clickable action bar');
+        assert(authRequiredHtml.includes('Continue to Sign In'), 'Sign-in warning modal must provide an explicit Continue to Sign In button');
+
+        const messagePartialPath = path.join(__dirname, '..', 'views', 'partials', 'message.ejs');
+        const offLoginSignInHtml = ejs.render(
+            fs.readFileSync(messagePartialPath, 'utf8'),
+            {
+                noticeType: 'warning',
+                noticeBadge: 'Sign In Required',
+                noticeTitle: 'Sign in required',
+                noticeMessage: 'Please sign in to access this feature.',
+                actionUrl: '/login?auth_required=1&next=%2Fitems%2F42',
+                actionText: 'Sign In'
+            },
+            { filename: messagePartialPath }
+        );
+        assert(offLoginSignInHtml.includes('id="hanapMessageActionLink"'), 'Off-login sign-in modal must expose clickable action link button');
+        assert(offLoginSignInHtml.includes('href="/login?auth_required=1&amp;next=%2Fitems%2F42"'), 'Modal Sign In button must point directly to login with next');
+        assert(offLoginSignInHtml.includes('promptSignIn('), 'hanapMessage helper must expose promptSignIn');
+
+        const postDetailViewPath = path.join(__dirname, '..', 'views', 'pages', 'postDetail.ejs');
+        const guestPostDetailHtml = ejs.render(
+            fs.readFileSync(postDetailViewPath, 'utf8'),
+            {
+                user: null,
+                isAdmin: false,
+                csrfToken: 'test-csrf',
+                unreadNotificationCount: 0,
+                timeAgo: () => 'Just now',
+                item: {
+                    id: 42,
+                    user_id: 9,
+                    report_type: 'found',
+                    item_name: 'Student ID',
+                    category: 'IDs & Cards',
+                    location_found_lost: 'Library',
+                    description: 'CSPC ID',
+                    status: 'active',
+                    date_reported: new Date(),
+                    secret_challenge: 'ID number?'
+                },
+                itemImages: [],
+                existingClaim: null,
+                similar: []
+            },
+            { filename: postDetailViewPath }
+        );
+        assert(
+            guestPostDetailHtml.includes('href="/login?next=%2Fitems%2F42"'),
+            'Guest prompt on postDetail must link to /login preserving next=/items/42'
+        );
+
+        const logoutSafeRes = {
+            clearCookie() {},
+            redirect(url) { this.redirectUrl = url; return this; }
+        };
+        await authController.logout({
+            query: { next: '/login?auth_required=admin&next=%2Fadmin%2Fusers' },
+            session: { destroy(cb) { cb(null); } }
+        }, logoutSafeRes, (err) => { if (err) throw err; });
+        assert.strictEqual(
+            logoutSafeRes.redirectUrl,
+            '/login?auth_required=admin&next=%2Fadmin%2Fusers',
+            'Logout must honor safe internal /login next redirect'
+        );
+
+        const logoutUnsafeRes = {
+            clearCookie() {},
+            redirect(url) { this.redirectUrl = url; return this; }
+        };
+        await authController.logout({
+            query: { next: '//evil.example/phish' },
+            session: { destroy(cb) { cb(null); } }
+        }, logoutUnsafeRes, (err) => { if (err) throw err; });
+        assert.strictEqual(logoutUnsafeRes.redirectUrl, '/login', 'Logout must reject unsafe redirect targets');
 
         // Open-redirect rejection + valid next preservation on login
         const openRedirectSession = makeSession();

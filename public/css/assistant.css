@@ -145,6 +145,47 @@
   color: #fecdd3;
 }
 
+.hanap-assistant__message--auth {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.hanap-assistant__auth-text {
+  margin: 0;
+}
+
+.hanap-assistant__signin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1688d8, #135be0);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  box-shadow: 0 6px 16px -4px rgba(20, 126, 208, 0.55);
+  transition: filter 140ms ease, transform 140ms ease;
+}
+
+.hanap-assistant__signin-btn:hover {
+  filter: brightness(1.12);
+  color: #ffffff;
+}
+
+.hanap-assistant__signin-btn:active {
+  transform: scale(0.98);
+}
+
+.hanap-assistant__signin-btn:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 2px;
+}
+
 .hanap-assistant__suggestions {
   display: flex;
   flex-wrap: wrap;

@@ -113,7 +113,7 @@
               </button>
 
               <div class="flex w-full sm:w-auto items-center gap-2 sm:ml-auto">
-                <a href="<%= user ? '/items/new?type=lost' : '/login' %>" class="flex-1 sm:flex-none h-11 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shadow-xs transition inline-flex items-center justify-center gap-1.5">
+                <a href="<%= user ? '/items/new?type=lost' : '/login?auth_required=1&next=' + encodeURIComponent('/items/new?type=lost') %>" class="flex-1 sm:flex-none h-11 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shadow-xs transition inline-flex items-center justify-center gap-1.5">
                   <i data-lucide="plus-circle" class="w-4 h-4"></i>
                   <span>Report Lost</span>
                 </a>
@@ -800,6 +800,15 @@
               },
               signal: controller.signal
             });
+            if (response.status === 401 || (response.redirected && response.url.includes('/login'))) {
+              if (window.hanapMessage && typeof window.hanapMessage.promptSignIn === 'function') {
+                window.hanapMessage.promptSignIn({
+                  message: 'Please sign in to filter dashboard items.',
+                  nextUrl: `${window.location.pathname || '/dashboard'}${window.location.search || ''}`
+                });
+              }
+              return;
+            }
             if (!response.ok) throw new Error(`Dashboard feed request failed (${response.status}).`);
             if (!(response.headers.get('content-type') || '').toLowerCase().includes('text/html')) {
               throw new Error('The server returned an unexpected dashboard feed response.');

@@ -493,11 +493,30 @@
         reportMatchProceedLabel.textContent = `Post this ${reportType} item`;
       }
 
-      function showReportMatchError(message) {
+      function showReportMatchError(message, signInUrl = '') {
         reportMatchCards.replaceChildren();
-        reportMatchTitle.textContent = 'Match check unavailable';
-        reportMatchDescription.textContent = 'HANAP AI could not finish checking active reports.';
-        reportMatchError.textContent = message;
+        reportMatchTitle.textContent = signInUrl ? 'Sign in required' : 'Match check unavailable';
+        reportMatchDescription.textContent = signInUrl
+          ? 'Your session has expired. Sign in again to check active reports or save this report.'
+          : 'HANAP AI could not finish checking active reports.';
+        reportMatchError.replaceChildren();
+        const errorText = document.createElement('p');
+        errorText.className = 'leading-relaxed';
+        errorText.textContent = message;
+        reportMatchError.appendChild(errorText);
+        if (typeof signInUrl === 'string' && signInUrl.startsWith('/') && !signInUrl.startsWith('//')) {
+          const actionRow = document.createElement('div');
+          actionRow.className = 'mt-3';
+          const signInLink = document.createElement('a');
+          signInLink.href = signInUrl;
+          signInLink.className = 'inline-flex items-center gap-1.5 rounded-xl bg-[#09436B] hover:bg-[#154E77] px-4 py-2 text-xs font-bold text-white shadow-xs transition';
+          signInLink.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path><polyline points="10 17 15 12 10 7"></polyline><line x1="15" y1="12" x2="3" y2="12"></line></svg>';
+          const labelSpan = document.createElement('span');
+          labelSpan.textContent = 'Sign In';
+          signInLink.appendChild(labelSpan);
+          actionRow.appendChild(signInLink);
+          reportMatchError.appendChild(actionRow);
+        }
         reportMatchError.classList.remove('hidden');
         reportMatchProceedLabel.textContent = 'Proceed without match check';
         openReportMatchOverlay();
@@ -530,7 +549,21 @@
 
         const contentType = (response.headers.get('content-type') || '').toLowerCase();
         if (response.redirected && response.url.includes('/login')) {
-          throw new Error('Your session expired. Please refresh the page and sign in again, or proceed without match check.');
+          const authError = new Error('Your session expired. Please sign in again to check for matches.');
+          authError.signInUrl = '/login?auth_required=1&next=%2Fitems%2Fnew';
+          throw authError;
+        }
+        if (response.status === 401) {
+          let payload = {};
+          if (contentType.includes('application/json')) {
+            try { payload = await response.json(); } catch (_) {}
+          }
+          const authError = new Error(payload.error || 'Your session expired. Please sign in again to check for matches.');
+          const baseLogin = (typeof payload.loginUrl === 'string' && payload.loginUrl.startsWith('/') && !payload.loginUrl.startsWith('//'))
+            ? payload.loginUrl
+            : '/login?auth_required=1';
+          authError.signInUrl = baseLogin.includes('next=') ? baseLogin : `${baseLogin}${baseLogin.includes('?') ? '&' : '?'}next=${encodeURIComponent('/items/new')}`;
+          throw authError;
         }
         if (!contentType.includes('application/json')) {
           await response.text();
@@ -737,7 +770,7 @@
               openReportMatchOverlay();
             }
           } catch (error) {
-            showReportMatchError(error.message || 'Unable to check for matching reports right now. Please retry or continue without the match check.');
+            showReportMatchError(error.message || 'Unable to check for matching reports right now. Please retry or continue without the match check.', error.signInUrl || '');
           } finally {
             reportMatchPreviewPending = false;
             if (reportMatchOverlay.classList.contains('hidden')) {
