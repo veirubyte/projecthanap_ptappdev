@@ -40,7 +40,7 @@
 
   <%- include('../partials/navbar', { active: 'admin-audit-logs' }) %>
 
-  <main class="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+  <main class="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-24 sm:pb-12 space-y-6">
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
@@ -83,7 +83,7 @@
       </div>
 
       <div class="overflow-x-auto hanap-hide-scrollbar">
-        <table class="w-full text-left text-xs min-w-[640px]">
+        <table class="admin-responsive-table w-full text-left text-xs md:min-w-[640px]">
           <thead class="bg-slate-50/80 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider border-b border-slate-200/70 dark:border-slate-800">
             <tr>
               <th class="py-3.5 px-6">Log ID</th>
@@ -103,14 +103,16 @@
             <% } else { %>
               <% auditLogsList.forEach(log => { %>
                 <tr class="audit-row hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
-                  <td class="py-3.5 px-6 font-mono font-semibold text-slate-500 dark:text-slate-400">#<%= log.id %></td>
-                  <td class="py-3.5 px-6">
-                    <div class="font-semibold text-slate-900 dark:text-slate-100"><%= log.admin_name || 'System Officer' %></div>
-                    <div class="text-[11px] text-slate-400 dark:text-slate-500"><%= log.admin_email || '' %></div>
+                  <td class="py-3.5 px-6 font-mono font-semibold text-slate-500 dark:text-slate-400" data-label="Log ID">#<%= log.id %></td>
+                  <td class="py-3.5 px-6" data-label="Administrator">
+                    <div class="min-w-0 text-right md:text-left">
+                      <div class="font-semibold text-slate-900 dark:text-slate-100 break-words"><%= log.admin_name || 'System Officer' %></div>
+                      <div class="text-[11px] text-slate-400 dark:text-slate-500 break-all"><%= log.admin_email || '' %></div>
+                    </div>
                   </td>
-                  <td class="py-3.5 px-6 font-medium text-slate-800 dark:text-slate-200"><%= log.action_description || log.action %></td>
-                  <td class="py-3.5 px-6 font-mono text-slate-500 dark:text-slate-400"><%= log.ip_address || '127.0.0.1' %></td>
-                  <td class="py-3.5 px-6 text-right text-slate-500 dark:text-slate-400">
+                  <td class="py-3.5 px-6 font-medium text-slate-800 dark:text-slate-200 admin-card-stacked-cell break-words" data-label="Action Description"><%= log.action_description || log.action %></td>
+                  <td class="py-3.5 px-6 font-mono text-slate-500 dark:text-slate-400 break-all" data-label="IP Address"><%= log.ip_address || '127.0.0.1' %></td>
+                  <td class="py-3.5 px-6 text-right text-slate-500 dark:text-slate-400 whitespace-nowrap" data-label="Timestamp">
                     <%= typeof timeAgo === 'function' ? timeAgo(log.timestamp) : new Date(log.timestamp).toLocaleString() %>
                   </td>
                 </tr>

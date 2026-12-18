@@ -49,7 +49,7 @@
   <%- include('partials/navbar', { active: 'admin-users' }) %>
 
   <!-- Main Container -->
-  <main class="relative z-10 w-full pt-2 pb-14">
+  <main class="relative z-10 w-full pt-2 pb-24 sm:pb-14">
     <div class="max-w-[1280px] w-full mx-auto px-4 sm:px-6 xl:px-8 flex flex-col gap-6">
       
       <!-- Main Content Area -->
@@ -59,13 +59,13 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div class="flex items-center gap-3">
           <h1 class="text-2xl font-bold tracking-tight text-on-surface">Users</h1>
-          <span class="text-xs font-semibold text-primary bg-primary/10 border border-primary/15 px-2.5 py-0.5 rounded-full shadow-xs">
+          <span class="text-xs font-semibold text-primary dark:text-sky-300 bg-primary/10 dark:bg-sky-900/50 border border-primary/15 dark:border-sky-700/60 px-2.5 py-0.5 rounded-full shadow-xs">
             <%= users ? users.length : 0 %>
           </span>
         </div>
         <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
           <!-- Add User Button -->
-          <button onclick="openAddUserModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-container shadow-md shadow-primary/20 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer" type="button">
+          <button onclick="openAddUserModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary dark:bg-sky-600 text-white text-xs font-semibold hover:bg-primary-container dark:hover:bg-sky-500 shadow-md shadow-primary/20 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer" type="button">
             <span class="material-symbols-outlined text-[16px]">person_add</span>
             <span>Add User</span>
           </button>
@@ -76,11 +76,11 @@
       <div class="admin-user-filters flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/60 backdrop-blur-xl p-2 rounded-2xl border border-white/80 shadow-[0_4px_24px_rgba(9,67,107,0.04)]">
         <!-- Segmented Role Filter Pills -->
         <div class="flex items-center gap-1 overflow-x-auto p-0.5 hanap-hide-scrollbar" id="role-filter-group">
-          <button data-filter="all" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-primary text-white shadow-xs transition-all cursor-pointer" type="button">All</button>
-          <button data-filter="student" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-white/70 transition-all cursor-pointer" type="button">Students</button>
-          <button data-filter="staff" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-white/70 transition-all cursor-pointer" type="button">Staff</button>
-          <button data-filter="guest" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-white/70 transition-all cursor-pointer" type="button">Guests</button>
-          <button data-filter="admin" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-white/70 transition-all cursor-pointer" type="button">Admins</button>
+          <button data-filter="all" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-primary dark:bg-sky-600 text-white shadow-xs transition-all cursor-pointer" type="button">All</button>
+          <button data-filter="student" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-white/70 dark:hover:text-white dark:hover:bg-slate-800/70 transition-all cursor-pointer" type="button">Students</button>
+          <button data-filter="staff" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-white/70 dark:hover:text-white dark:hover:bg-slate-800/70 transition-all cursor-pointer" type="button">Staff</button>
+          <button data-filter="guest" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-white/70 dark:hover:text-white dark:hover:bg-slate-800/70 transition-all cursor-pointer" type="button">Guests</button>
+          <button data-filter="admin" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-white/70 dark:hover:text-white dark:hover:bg-slate-800/70 transition-all cursor-pointer" type="button">Admins</button>
         </div>
         <!-- Sleek Glass Search Input -->
         <div class="relative w-full sm:w-72">
@@ -92,16 +92,16 @@
       <!-- Translucent Directory Matrix Table Card -->
       <div class="admin-user-directory bg-white/65 backdrop-blur-2xl rounded-2xl border border-white/80 shadow-[0_12px_40px_rgba(9,67,107,0.05)] overflow-hidden">
         <div class="overflow-x-auto hanap-hide-scrollbar">
-          <table class="w-full text-left text-xs min-w-[560px]">
+          <table class="admin-responsive-table w-full text-left text-xs md:min-w-[560px]">
             <thead>
-              <tr class="border-b border-slate-200/60 text-on-surface-variant/90 font-semibold bg-white/40 backdrop-blur-md">
+              <tr class="border-b border-slate-200/60 dark:border-slate-700/70 text-on-surface-variant/90 font-semibold bg-white/40 backdrop-blur-md">
                 <th class="py-3 px-5">User</th>
                 <th class="py-3 px-4">Role</th>
                 <th class="py-3 px-4">Quota</th>
                 <th class="py-3 px-5 text-right">Action</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-white/60" id="user-table-body">
+            <tbody class="divide-y divide-white/60 dark:divide-slate-800" id="user-table-body">
               <% if (!users || users.length === 0) { %>
                 <tr>
                   <td colspan="4" class="py-8 text-center text-slate-400">No users found in directory.</td>
@@ -112,10 +112,10 @@
                   <% const claimsCount = u.claim_count || 0; %>
                   <% const isQuotaLocked = (claimsCount >= 3) && u.role !== 'admin'; %>
                   
-                  <tr class="hover:bg-white/70 transition-colors user-row" data-role="<%= u.role %>">
-                    <td class="py-3.5 px-5">
-                      <div class="flex items-center gap-3">
-                        <div class="w-8 h-8 rounded-xl <%= u.role === 'admin' ? 'bg-indigo-100 text-indigo-800 border border-indigo-200' : (u.role === 'guest' ? 'bg-slate-100 text-slate-800 border border-slate-200' : 'bg-blue-100/80 text-blue-800 border border-blue-200/60') %> font-semibold text-xs flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
+                  <tr class="hover:bg-white/70 dark:hover:bg-slate-800/50 transition-colors user-row" data-role="<%= u.role %>">
+                    <td class="py-3.5 px-5 admin-card-header-cell">
+                      <div class="flex items-center gap-3 min-w-0 flex-1">
+                        <div class="w-8 h-8 rounded-xl <%= u.role === 'admin' ? 'bg-indigo-100 text-indigo-800 border border-indigo-200 dark:bg-indigo-950/70 dark:text-indigo-200 dark:border-indigo-700/60' : (u.role === 'guest' ? 'bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700' : (u.role === 'staff' ? 'bg-teal-100/80 text-teal-800 border border-teal-200/70 dark:bg-teal-950/70 dark:text-teal-200 dark:border-teal-700/60' : 'bg-blue-100/80 text-blue-800 border border-blue-200/60 dark:bg-sky-900/50 dark:text-sky-200 dark:border-sky-700/60')) %> font-semibold text-xs flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
                           <% if (u.avatar_url) { %>
                             <img src="<%= u.avatar_url %>" alt="<%= u.full_name %>" referrerpolicy="no-referrer" class="w-full h-full object-cover" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"/>
                             <span class="hidden"><%= initials %></span>
@@ -129,31 +129,31 @@
                         </div>
                       </div>
                     </td>
-                    <td class="py-3.5 px-4">
-                      <span class="user-role-badge inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium <%= u.role === 'admin' ? 'bg-indigo-100/80 text-indigo-800 border border-indigo-200/60' : (u.role === 'guest' ? 'bg-slate-100/80 text-slate-700 border border-slate-200/60' : 'bg-blue-50/90 text-primary border border-blue-200/50') %> shadow-xs capitalize">
+                    <td class="py-3.5 px-4" data-label="Role">
+                      <span class="user-role-badge inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium <%= u.role === 'admin' ? 'bg-indigo-100/80 text-indigo-800 border border-indigo-200/60 dark:bg-indigo-950/70 dark:text-indigo-200 dark:border-indigo-700/60' : (u.role === 'guest' ? 'bg-slate-100/80 text-slate-700 border border-slate-200/60 dark:bg-slate-800 dark:!text-slate-200 dark:border-slate-700' : (u.role === 'staff' ? 'bg-teal-50/90 text-teal-800 border border-teal-200/60 dark:bg-teal-950/60 dark:text-teal-200 dark:border-teal-700/60' : 'bg-blue-50/90 text-primary border border-blue-200/50 dark:bg-sky-900/50 dark:text-sky-200 dark:border-sky-700/60')) %> shadow-xs capitalize">
                         <%= u.role_label %>
                       </span>
                     </td>
-                    <td class="py-3.5 px-4">
+                    <td class="py-3.5 px-4" data-label="Quota">
                       <% if (u.role === 'admin') { %>
-                        <span class="user-quota text-on-surface-variant font-medium bg-white/60 px-2 py-0.5 rounded-md border border-white/80">Exempt</span>
+                        <span class="user-quota text-on-surface-variant font-medium bg-white/60 px-2 py-0.5 rounded-md border border-white/80 dark:border-slate-700">Exempt</span>
                       <% } else if (isQuotaLocked) { %>
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-300/60 shadow-[0_0_12px_rgba(245,158,11,0.2)]">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-300/60 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700/60 shadow-[0_0_12px_rgba(245,158,11,0.2)]">
                           <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
                           <span>3/3 Locked</span>
                         </span>
                       <% } else { %>
-                        <span class="user-quota font-medium text-on-surface bg-white/60 px-2 py-0.5 rounded-md border border-white/80"><%= claimsCount %>/3</span>
+                        <span class="user-quota font-medium text-on-surface bg-white/60 px-2 py-0.5 rounded-md border border-white/80 dark:border-slate-700"><%= claimsCount %>/3</span>
                       <% } %>
                     </td>
-                    <td class="py-3.5 px-3 sm:px-5 text-right">
+                    <td class="py-3.5 px-3 sm:px-5 text-right" data-label="Action">
                       <div class="flex flex-wrap items-center justify-end gap-1.5">
                         <% if (isQuotaLocked) { %>
                           <form action="/admin/users/<%= u.id %>/quota-reset" method="POST" class="inline">
                             <% if (typeof csrfToken !== 'undefined' && csrfToken) { %>
                               <input type="hidden" name="_csrf" value="<%= csrfToken %>"/>
                             <% } %>
-                            <button type="submit" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-100/90 text-amber-900 border border-amber-200 hover:bg-amber-200/90 shadow-xs transition-all cursor-pointer">
+                            <button type="submit" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-100/90 text-amber-900 border border-amber-200 hover:bg-amber-200/90 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-700/60 dark:hover:bg-amber-900/70 shadow-xs transition-all cursor-pointer">
                               Reset
                             </button>
                           </form>
@@ -162,13 +162,13 @@
                             <% if (typeof csrfToken !== 'undefined' && csrfToken) { %>
                               <input type="hidden" name="_csrf" value="<%= csrfToken %>"/>
                             <% } %>
-                            <select name="new_role" class="user-action-select max-w-28 rounded-lg border border-slate-200/70 bg-white/70 px-2 py-1 text-[10px] text-slate-700">
+                            <select name="new_role" class="user-action-select min-w-[84px] rounded-lg border border-slate-200/70 dark:border-slate-600 bg-white/70 pl-2.5 pr-7 py-1 text-[11px] text-slate-700 dark:!text-slate-100">
                               <option value="student" <%= u.role === 'student' ? 'selected' : '' %>>Student</option>
                               <option value="staff" <%= u.role === 'staff' ? 'selected' : '' %>>Staff</option>
                               <option value="guest" <%= u.role === 'guest' ? 'selected' : '' %>>Guest</option>
                               <option value="admin" <%= u.role === 'admin' ? 'selected' : '' %>>Admin</option>
                             </select>
-                            <button type="submit" class="user-action-button px-2 py-1 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-white text-[11px] font-medium border border-slate-200/60 shadow-2xs transition cursor-pointer">Save</button>
+                            <button type="submit" class="user-action-button px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-white dark:!text-slate-200 dark:hover:bg-slate-800 text-[11px] font-medium border border-slate-200/60 dark:border-slate-600 shadow-2xs transition cursor-pointer">Save</button>
                           </form>
                       </div>
                     </td>
@@ -180,14 +180,14 @@
         </div>
 
         <!-- Pagination Footer -->
-        <div class="user-directory-footer py-3 px-4 sm:px-5 border-t border-white/70 bg-white/35 backdrop-blur-md flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
+        <div class="user-directory-footer py-3 px-4 sm:px-5 border-t border-white/70 dark:border-slate-700/70 bg-white/35 backdrop-blur-md flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
           <span id="userPaginationSummary">Showing <%= users ? users.length : 0 %> registered users</span>
           <div class="flex items-center gap-2">
-            <button id="userPrevBtn" class="w-7 h-7 rounded-lg border border-white/80 bg-white/70 text-on-surface-variant hover:bg-white flex items-center justify-center disabled:opacity-40 shadow-xs cursor-pointer disabled:cursor-not-allowed" disabled type="button">
+            <button id="userPrevBtn" class="w-7 h-7 rounded-lg border border-white/80 dark:border-slate-700 bg-white/70 text-on-surface-variant hover:bg-white dark:hover:bg-slate-800 flex items-center justify-center disabled:opacity-40 shadow-xs cursor-pointer disabled:cursor-not-allowed" disabled type="button">
               <span class="material-symbols-outlined text-[16px]">chevron_left</span>
             </button>
-            <span id="userPageIndicator" class="px-1 text-xs font-semibold text-slate-600">1</span>
-            <button id="userNextBtn" class="w-7 h-7 rounded-lg border border-white/80 bg-white/70 text-on-surface-variant hover:bg-white flex items-center justify-center disabled:opacity-40 shadow-xs transition-colors cursor-pointer disabled:cursor-not-allowed" type="button">
+            <span id="userPageIndicator" class="px-1 text-xs font-semibold text-slate-600 dark:!text-slate-200">1</span>
+            <button id="userNextBtn" class="w-7 h-7 rounded-lg border border-white/80 dark:border-slate-700 bg-white/70 text-on-surface-variant hover:bg-white dark:hover:bg-slate-800 flex items-center justify-center disabled:opacity-40 shadow-xs transition-colors cursor-pointer disabled:cursor-not-allowed" type="button">
               <span class="material-symbols-outlined text-[16px]">chevron_right</span>
             </button>
           </div>
@@ -242,9 +242,9 @@
           </select>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-          <button type="button" onclick="closeAddUserModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-xs hover:bg-primary-container">Create User</button>
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-700">
+          <button type="button" onclick="closeAddUserModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:!text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-primary dark:bg-sky-600 text-white text-xs font-bold shadow-xs hover:bg-primary-container dark:hover:bg-sky-500 cursor-pointer">Create User</button>
         </div>
       </form>
     </div>
@@ -339,9 +339,9 @@
     document.querySelectorAll('.filter-pill').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.filter-pill').forEach(b => {
-          b.className = 'filter-pill shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-white/70 transition-all cursor-pointer';
+          b.className = 'filter-pill shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium text-on-surface-variant hover:text-on-surface hover:bg-white/70 dark:hover:text-white dark:hover:bg-slate-800/70 transition-all cursor-pointer';
         });
-        btn.className = 'filter-pill shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-primary text-white shadow-xs transition-all cursor-pointer';
+        btn.className = 'filter-pill shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-primary dark:bg-sky-600 text-white shadow-xs transition-all cursor-pointer';
 
         currentFilter = btn.getAttribute('data-filter') || 'all';
         currentPage = 1;

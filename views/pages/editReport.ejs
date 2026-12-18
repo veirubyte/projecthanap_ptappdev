@@ -101,9 +101,9 @@
         </div>
 
         <!-- 3. Category & Status -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
           <!-- Category -->
-          <div class="flex flex-col gap-1.5">
+          <div class="flex flex-col gap-1.5 md:col-span-4">
             <label class="text-[13px] font-semibold text-on-surface" for="category-select">Category</label>
             <div class="relative flex items-center">
               <select 
@@ -121,41 +121,41 @@
           </div>
 
           <!-- Status Segmented Pill Selector -->
-          <div class="flex flex-col gap-1.5">
+          <div class="flex flex-col gap-1.5 md:col-span-8">
             <label class="text-[13px] font-semibold text-on-surface">Status</label>
-            <div class="grid grid-cols-2 sm:grid-cols-5 p-1 rounded-xl bg-slate-100/80 border border-slate-200/60 backdrop-blur-md shadow-inner gap-1 min-h-11 items-center" id="statusButtonGroup">
+            <div class="flex flex-wrap items-center p-1 rounded-xl bg-slate-100/80 border border-slate-200/60 backdrop-blur-md shadow-inner gap-1 min-h-11" id="statusButtonGroup">
               <button 
                 type="button" 
                 data-status="active" 
-                class="status-btn h-8 rounded-lg text-[11px] font-semibold flex items-center justify-center transition-all <%= (item.status === 'active' || !item.status) ? 'bg-white text-primary shadow-sm border border-slate-200/60' : 'text-on-surface-variant hover:text-on-surface' %>"
+                class="status-btn flex-1 min-w-fit px-2.5 h-8 rounded-lg text-[11px] font-semibold flex items-center justify-center whitespace-nowrap transition-all <%= (item.status === 'active' || !item.status) ? 'bg-white text-primary dark:text-sky-300 shadow-sm border border-slate-200/60' : 'text-on-surface-variant hover:text-on-surface dark:hover:text-white' %>"
               >
                 Active
               </button>
               <button 
                 type="button" 
                 data-status="pending_review" 
-                class="status-btn h-8 rounded-lg text-[11px] font-semibold flex items-center justify-center transition-all <%= item.status === 'pending_review' ? 'bg-white text-primary shadow-sm border border-slate-200/60' : 'text-on-surface-variant hover:text-on-surface' %>"
+                class="status-btn flex-1 min-w-fit px-2.5 h-8 rounded-lg text-[11px] font-semibold flex items-center justify-center whitespace-nowrap transition-all <%= item.status === 'pending_review' ? 'bg-white text-primary dark:text-sky-300 shadow-sm border border-slate-200/60' : 'text-on-surface-variant hover:text-on-surface dark:hover:text-white' %>"
               >
                 In Verification
               </button>
               <button 
                 type="button" 
                 data-status="claimed" 
-                class="status-btn h-8 rounded-lg text-[11px] font-semibold flex items-center justify-center transition-all <%= item.status === 'claimed' ? 'bg-white text-primary shadow-sm border border-slate-200/60' : 'text-on-surface-variant hover:text-on-surface' %>"
+                class="status-btn flex-1 min-w-fit px-2.5 h-8 rounded-lg text-[11px] font-semibold flex items-center justify-center whitespace-nowrap transition-all <%= item.status === 'claimed' ? 'bg-white text-primary dark:text-sky-300 shadow-sm border border-slate-200/60' : 'text-on-surface-variant hover:text-on-surface dark:hover:text-white' %>"
               >
                 Claimed
               </button>
               <button 
                 type="button" 
                 data-status="returned" 
-                class="status-btn h-8 rounded-lg text-[11px] font-semibold flex items-center justify-center transition-all <%= item.status === 'returned' ? 'bg-white text-primary shadow-sm border border-slate-200/60' : 'text-on-surface-variant hover:text-on-surface' %>"
+                class="status-btn flex-1 min-w-fit px-2.5 h-8 rounded-lg text-[11px] font-semibold flex items-center justify-center whitespace-nowrap transition-all <%= item.status === 'returned' ? 'bg-white text-primary dark:text-sky-300 shadow-sm border border-slate-200/60' : 'text-on-surface-variant hover:text-on-surface dark:hover:text-white' %>"
               >
                 Returned
               </button>
               <button 
                 type="button" 
                 data-status="archived" 
-                class="status-btn h-8 rounded-lg text-[11px] font-semibold flex items-center justify-center transition-all col-span-2 sm:col-span-1 <%= item.status === 'archived' ? 'bg-white text-primary shadow-sm border border-slate-200/60' : 'text-on-surface-variant hover:text-on-surface' %>"
+                class="status-btn flex-1 min-w-fit px-2.5 h-8 rounded-lg text-[11px] font-semibold flex items-center justify-center whitespace-nowrap transition-all <%= item.status === 'archived' ? 'bg-white text-primary dark:text-sky-300 shadow-sm border border-slate-200/60' : 'text-on-surface-variant hover:text-on-surface dark:hover:text-white' %>"
               >
                 Archived
               </button>
@@ -575,11 +575,9 @@
         const selected = btn.getAttribute('data-status');
         statusInput.value = selected;
         statusButtons.forEach(b => {
-          const isArchived = b.getAttribute('data-status') === 'archived';
-          b.className = `status-btn h-8 rounded-lg text-[11px] font-semibold flex items-center justify-center transition-all ${isArchived ? 'col-span-2 sm:col-span-1 ' : ''}text-on-surface-variant hover:text-on-surface`;
+          b.className = 'status-btn flex-1 min-w-fit px-2.5 h-8 rounded-lg text-[11px] font-semibold flex items-center justify-center whitespace-nowrap transition-all text-on-surface-variant hover:text-on-surface dark:hover:text-white';
         });
-        const isBtnArchived = btn.getAttribute('data-status') === 'archived';
-        btn.className = `status-btn h-8 rounded-lg text-[11px] font-semibold flex items-center justify-center transition-all ${isBtnArchived ? 'col-span-2 sm:col-span-1 ' : ''}bg-white text-primary shadow-sm border border-slate-200/60`;
+        btn.className = 'status-btn flex-1 min-w-fit px-2.5 h-8 rounded-lg text-[11px] font-semibold flex items-center justify-center whitespace-nowrap transition-all bg-white text-primary dark:text-sky-300 shadow-sm border border-slate-200/60';
       });
     });
   </script>

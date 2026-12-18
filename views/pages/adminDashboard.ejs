@@ -96,7 +96,7 @@
   <%- include('partials/navbar', { active: 'admin-dashboard' }) %>
 
   <!-- Main Responsive Layout -->
-  <main class="w-full pt-2 sm:pt-4 pb-12 flex flex-col flex-1 relative z-10">
+  <main class="w-full pt-2 sm:pt-4 pb-24 flex flex-col flex-1 relative z-10">
     <div class="max-w-[1280px] w-full mx-auto px-4 sm:px-6 xl:px-8 flex flex-col gap-6">
     
     <!-- Main Dashboard Content Area -->
@@ -112,7 +112,7 @@
             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
             <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-600"></span>
           </span>
-          <span class="material-symbols-outlined text-[17px] sm:text-[19px] text-primary/70 group-hover:text-primary transition-colors">inventory_2</span>
+          <span class="material-symbols-outlined text-[17px] sm:text-[19px] text-primary/70 dark:text-sky-400/80 group-hover:text-primary dark:group-hover:text-sky-300 transition-colors">inventory_2</span>
         </div>
         <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-on-surface"><%= safeVaulted %></div>
         <div class="text-[10px] sm:text-[11px] font-semibold text-on-surface-variant mt-1 uppercase tracking-wider truncate">Physical Custody</div>
@@ -124,7 +124,7 @@
           <span class="w-2 h-2 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.7)]"></span>
           <span class="material-symbols-outlined text-[17px] sm:text-[19px] text-amber-600/70 group-hover:text-amber-600 transition-colors">person_pin</span>
         </div>
-        <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-secondary"><%= safeGuestClaims %></div>
+        <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-secondary dark:text-sky-400"><%= safeGuestClaims %></div>
         <div class="text-[10px] sm:text-[11px] font-semibold text-on-surface-variant mt-1 uppercase tracking-wider truncate">Guest Claims</div>
       </div>
 
@@ -132,9 +132,9 @@
       <div class="relative p-3.5 sm:p-5 rounded-2xl bg-white/70 backdrop-blur-xl border border-white/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgba(186,26,26,0.12)] hover:-translate-y-0.5 transition-all group overflow-hidden">
         <div class="absolute top-3 right-3 sm:top-3.5 sm:right-3.5 flex items-center gap-1.5">
           <span class="w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.7)]"></span>
-          <span class="material-symbols-outlined text-[17px] sm:text-[19px] text-error/70 group-hover:text-error transition-colors">warning</span>
+          <span class="material-symbols-outlined text-[17px] sm:text-[19px] text-error/70 dark:text-rose-400/80 group-hover:text-error dark:group-hover:text-rose-300 transition-colors">warning</span>
         </div>
-        <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-error"><%= safeDisputes %></div>
+        <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-error dark:text-rose-400"><%= safeDisputes %></div>
         <div class="text-[10px] sm:text-[11px] font-semibold text-on-surface-variant mt-1 uppercase tracking-wider truncate">Frozen Dispute</div>
       </div>
 
@@ -152,58 +152,58 @@
     <!-- Tabbed Glass Table Card (from ZIP 1) -->
     <section class="bg-white/70 backdrop-blur-2xl border border-white/80 rounded-2xl overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.02]">
       <!-- Tabs Bar -->
-      <div class="flex items-center border-b border-white/80 px-4 sm:px-6 pt-3.5 gap-6 bg-white/40 overflow-x-auto whitespace-nowrap flex-nowrap hanap-hide-scrollbar" role="tablist" aria-label="Security dashboard tabs">
-        <button id="tab-btn-posted" data-tab="posted" class="pb-3 text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors flex items-center gap-1.5 cursor-pointer shrink-0" type="button" aria-selected="false">
+      <div class="flex flex-wrap sm:flex-nowrap items-center border-b border-white/80 dark:border-slate-700/70 px-3 sm:px-6 pt-3.5 gap-x-3 gap-y-1 sm:gap-6 bg-white/40 overflow-x-auto whitespace-nowrap hanap-hide-scrollbar" role="tablist" aria-label="Security dashboard tabs">
+        <button id="tab-btn-posted" data-tab="posted" class="shrink-0 pb-3 text-xs font-medium text-on-surface-variant hover:text-on-surface dark:!text-slate-300 dark:hover:!text-white transition-colors flex items-center gap-1.5 cursor-pointer" type="button" aria-selected="false">
           <span>Posted Items</span>
-          <span class="px-1.5 py-0.2 bg-slate-200/60 text-on-surface-variant text-[10px] rounded-full font-semibold"><%= safePostedItems.length %></span>
+          <span class="px-1.5 py-0.2 bg-slate-200/60 text-on-surface-variant dark:bg-slate-700/80 dark:!text-slate-200 text-[10px] rounded-full font-semibold"><%= safePostedItems.length %></span>
         </button>
-        <button id="tab-btn-guest" data-tab="guest" class="pb-3 text-xs font-bold text-primary border-b-2 border-primary -mb-px flex items-center gap-1.5 cursor-pointer shrink-0" type="button" aria-selected="true">
+        <button id="tab-btn-guest" data-tab="guest" class="shrink-0 pb-3 text-xs font-bold text-primary dark:text-sky-300 border-b-2 border-primary dark:border-sky-400 -mb-px flex items-center gap-1.5 cursor-pointer" type="button" aria-selected="true">
           <span>Guest Claims</span>
-          <span class="px-1.5 py-0.2 bg-primary/10 text-primary text-[10px] rounded-full font-semibold"><%= safeGuestList.length %></span>
+          <span class="px-1.5 py-0.2 bg-primary/10 text-primary dark:bg-sky-900/60 dark:!text-sky-200 text-[10px] rounded-full font-semibold"><%= safeGuestList.length %></span>
         </button>
-        <button id="tab-btn-disputes" data-tab="disputes" class="pb-3 text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors flex items-center gap-1.5 cursor-pointer shrink-0" type="button" aria-selected="false">
+        <button id="tab-btn-disputes" data-tab="disputes" class="shrink-0 pb-3 text-xs font-medium text-on-surface-variant hover:text-on-surface dark:!text-slate-300 dark:hover:!text-white transition-colors flex items-center gap-1.5 cursor-pointer" type="button" aria-selected="false">
           <span>Disputes</span>
-          <span class="px-1.5 py-0.2 bg-slate-200/60 text-on-surface-variant text-[10px] rounded-full font-semibold"><%= safeDisputeList.length %></span>
+          <span class="px-1.5 py-0.2 bg-slate-200/60 text-on-surface-variant dark:bg-slate-700/80 dark:!text-slate-200 text-[10px] rounded-full font-semibold"><%= safeDisputeList.length %></span>
         </button>
-        <button id="tab-btn-surrendered" data-tab="surrendered" class="pb-3 text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors flex items-center gap-1.5 cursor-pointer shrink-0" type="button" aria-selected="false">
+        <button id="tab-btn-surrendered" data-tab="surrendered" class="shrink-0 pb-3 text-xs font-medium text-on-surface-variant hover:text-on-surface dark:!text-slate-300 dark:hover:!text-white transition-colors flex items-center gap-1.5 cursor-pointer" type="button" aria-selected="false">
           <span>Surrendered</span>
-          <span class="px-1.5 py-0.2 bg-slate-200/60 text-on-surface-variant text-[10px] rounded-full font-semibold"><%= safeVaultedList.length %></span>
+          <span class="px-1.5 py-0.2 bg-slate-200/60 text-on-surface-variant dark:bg-slate-700/80 dark:!text-slate-200 text-[10px] rounded-full font-semibold"><%= safeVaultedList.length %></span>
         </button>
       </div>
 
       <!-- Tab Content 0: Latest Posted Items -->
-      <div id="tab-content-posted" class="hidden divide-y divide-white/60">
-        <div class="px-6 py-4 flex items-center justify-between gap-3">
+      <div id="tab-content-posted" class="hidden divide-y divide-white/60 dark:divide-slate-700/60">
+        <div class="px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
           <p class="text-xs text-on-surface-variant">Latest reports posted by campus users, centralized for Security review.</p>
-          <a href="/admin/reports" class="shrink-0 text-xs font-semibold text-primary hover:underline">View all reports</a>
+          <a href="/admin/reports" class="shrink-0 text-xs font-semibold text-primary dark:text-sky-300 hover:underline">View all reports</a>
         </div>
         <% if (safePostedItems.length === 0) { %>
           <div class="px-6 py-8 text-center text-xs text-on-surface-variant">No reports have been posted yet.</div>
         <% } else { %>
           <% safePostedItems.forEach(item => { %>
-            <div class="px-6 py-3.5 flex items-center justify-between gap-4 hover:bg-white/50 transition-colors">
+            <div class="px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 hover:bg-white/50 dark:hover:bg-slate-800/50 transition-colors">
               <div class="flex items-center gap-3.5 min-w-0">
                 <% if (item.primary_image_path) { %>
-                  <img class="w-11 h-11 rounded-xl object-cover bg-white shrink-0 border border-white/80 shadow-xs" src="<%= item.primary_image_path %>" alt="<%= item.item_name %>"/>
+                  <img class="w-11 h-11 rounded-xl object-cover bg-white shrink-0 border border-white/80 dark:border-slate-700 shadow-xs" src="<%= item.primary_image_path %>" alt="<%= item.item_name %>"/>
                 <% } else { %>
-                  <div class="w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 shrink-0 border border-white/80 shadow-xs">
+                  <div class="w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 shrink-0 border border-white/80 dark:border-slate-700 shadow-xs">
                     <span class="material-symbols-outlined text-xl">category</span>
                   </div>
                 <% } %>
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="font-bold text-sm text-on-surface truncate"><%= item.item_name %></span>
-                    <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full <%= item.report_type === 'found' ? 'bg-teal-100 text-teal-800' : 'bg-rose-100 text-rose-800' %>"><%= item.report_type %></span>
-                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 capitalize"><%= item.status %></span>
+                    <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full <%= item.report_type === 'found' ? 'bg-teal-100 text-teal-800 dark:bg-teal-950/70 dark:text-teal-200 dark:border dark:border-teal-800/60' : 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-200 dark:border dark:border-rose-800/60' %>"><%= item.report_type %></span>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:!text-slate-300 capitalize"><%= item.status %></span>
                   </div>
                   <div class="text-xs text-on-surface-variant mt-1"><%= item.location_found_lost %> · Reported by <%= item.reporter_name %></div>
                 </div>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <a class="inline-flex items-center gap-1 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg border border-slate-200 transition-all" href="/items/<%= item.id %>/edit">
+              <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                <a class="inline-flex items-center gap-1 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 dark:!text-slate-200 dark:hover:bg-slate-800 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 transition-all" href="/items/<%= item.id %>/edit">
                   <span>Edit</span>
                 </a>
-                <a class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-primary hover:bg-primary-container text-white text-xs font-semibold rounded-lg shadow-xs transition-all" href="/items/<%= item.id %>">
+                <a class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-primary hover:bg-primary-container dark:bg-sky-600 dark:hover:bg-sky-500 text-white text-xs font-semibold rounded-lg shadow-xs transition-all" href="/items/<%= item.id %>">
                   <span>View Item</span>
                 </a>
               </div>
@@ -213,31 +213,31 @@
       </div>
 
       <!-- Tab Content 1: Guest Claims -->
-      <div id="tab-content-guest" class="divide-y divide-white/60">
+      <div id="tab-content-guest" class="divide-y divide-white/60 dark:divide-slate-700/60">
         <% if (!safeGuestList || safeGuestList.length === 0) { %>
           <div class="px-6 py-8 text-center text-xs text-on-surface-variant">
             No active guest claims pending at the security desk.
           </div>
         <% } else { %>
           <% safeGuestList.forEach(c => { %>
-            <div class="px-6 py-4 flex items-center justify-between gap-4 hover:bg-white/50 transition-colors">
+            <div class="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 hover:bg-white/50 dark:hover:bg-slate-800/50 transition-colors">
               <div class="flex items-center gap-3.5 min-w-0">
                 <% if (c.primary_image_path) { %>
-                  <img class="w-12 h-12 rounded-xl object-cover bg-white shrink-0 border border-white/80 shadow-xs" src="<%= c.primary_image_path %>" alt="<%= c.item_name %>"/>
+                  <img class="w-12 h-12 rounded-xl object-cover bg-white shrink-0 border border-white/80 dark:border-slate-700 shadow-xs" src="<%= c.primary_image_path %>" alt="<%= c.item_name %>"/>
                 <% } else { %>
-                  <div class="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 shrink-0 border border-white/80 shadow-xs">
+                  <div class="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 shrink-0 border border-white/80 dark:border-slate-700 shadow-xs">
                     <span class="material-symbols-outlined text-2xl">category</span>
                   </div>
                 <% } %>
                 <div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
                   <span class="font-bold text-sm text-on-surface truncate"><%= c.item_name %></span>
-                  <span class="inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50/80 text-secondary border border-blue-200/60 shrink-0 w-fit">
+                  <span class="inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50/80 text-secondary border border-blue-200/60 dark:bg-sky-900/50 dark:text-sky-200 dark:border-sky-700/60 shrink-0 w-fit">
                     <%= c.claimant_name %> (Guest)
                   </span>
                   <span class="text-xs text-on-surface-variant shrink-0 flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-rose-500"></i> <%= c.location_found_lost %></span>
                 </div>
               </div>
-              <a class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-gradient-to-r from-primary to-secondary hover:from-primary-container hover:to-secondary-container text-white text-xs font-semibold rounded-lg shadow-sm shadow-primary/25 hover:shadow transition-all" href="/admin/handover/<%= c.id %>">
+              <a class="shrink-0 self-end sm:self-center inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-gradient-to-r from-primary to-secondary hover:from-primary-container hover:to-secondary-container text-white text-xs font-semibold rounded-lg shadow-sm shadow-primary/25 hover:shadow transition-all" href="/admin/handover/<%= c.id %>">
                 <span>Handover -&gt;</span>
               </a>
             </div>
@@ -246,31 +246,31 @@
       </div>
 
       <!-- Tab Content 2: Disputes -->
-      <div id="tab-content-disputes" class="hidden divide-y divide-white/60">
+      <div id="tab-content-disputes" class="hidden divide-y divide-white/60 dark:divide-slate-700/60">
         <% if (!safeDisputeList || safeDisputeList.length === 0) { %>
           <div class="px-6 py-8 text-center text-xs text-on-surface-variant">
             No disputed ownership claims requiring security intervention.
           </div>
         <% } else { %>
           <% safeDisputeList.forEach(d => { %>
-            <div class="px-6 py-4 flex items-center justify-between gap-4 hover:bg-white/50 transition-colors">
+            <div class="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 hover:bg-white/50 dark:hover:bg-slate-800/50 transition-colors">
               <div class="flex items-center gap-3.5 min-w-0">
                 <% if (d.primary_image_path) { %>
-                  <img class="w-12 h-12 rounded-xl object-cover bg-white shrink-0 border border-white/80 shadow-xs" src="<%= d.primary_image_path %>" alt="<%= d.item_name %>"/>
+                  <img class="w-12 h-12 rounded-xl object-cover bg-white shrink-0 border border-white/80 dark:border-slate-700 shadow-xs" src="<%= d.primary_image_path %>" alt="<%= d.item_name %>"/>
                 <% } else { %>
-                  <div class="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 shrink-0 border border-white/80 shadow-xs">
+                  <div class="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 shrink-0 border border-white/80 dark:border-slate-700 shadow-xs">
                     <span class="material-symbols-outlined text-2xl">category</span>
                   </div>
                 <% } %>
                 <div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
                   <span class="font-bold text-sm text-on-surface truncate"><%= d.item_name %></span>
-                  <span class="inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-50/90 text-error border border-rose-200/70 shrink-0 w-fit">
+                  <span class="inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-50/90 text-error border border-rose-200/70 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800/60 shrink-0 w-fit">
                     Claim Dispute (#<%= d.id %>)
                   </span>
                   <span class="text-xs text-on-surface-variant shrink-0 flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-rose-500"></i> <%= d.location_found_lost %></span>
                 </div>
               </div>
-              <a class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white/90 hover:bg-white text-on-surface text-xs font-semibold rounded-lg border border-white/80 shadow-xs hover:shadow transition-all" href="/claims/<%= d.id %>">
+              <a class="shrink-0 self-end sm:self-center inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white/90 hover:bg-white dark:hover:bg-slate-800 text-on-surface text-xs font-semibold rounded-lg border border-white/80 dark:border-slate-700 shadow-xs hover:shadow transition-all" href="/claims/<%= d.id %>">
                 <span>Review Chat</span>
               </a>
             </div>
@@ -279,37 +279,37 @@
       </div>
 
       <!-- Tab Content 3: Surrendered -->
-      <div id="tab-content-surrendered" class="hidden divide-y divide-white/60">
+      <div id="tab-content-surrendered" class="hidden divide-y divide-white/60 dark:divide-slate-700/60">
         <% if (!safeVaultedList || safeVaultedList.length === 0) { %>
           <div class="px-6 py-8 text-center text-xs text-on-surface-variant">
             No items currently surrendered in the security custody locker.
           </div>
         <% } else { %>
           <% safeVaultedList.forEach(v => { %>
-            <div class="px-6 py-4 flex items-center justify-between gap-4 hover:bg-white/50 transition-colors">
+            <div class="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 hover:bg-white/50 dark:hover:bg-slate-800/50 transition-colors">
               <div class="flex items-center gap-3.5 min-w-0">
                 <% if (v.primary_image_path) { %>
-                  <img class="w-12 h-12 rounded-xl object-cover bg-white shrink-0 border border-white/80 shadow-xs" src="<%= v.primary_image_path %>" alt="<%= v.item_name %>"/>
+                  <img class="w-12 h-12 rounded-xl object-cover bg-white shrink-0 border border-white/80 dark:border-slate-700 shadow-xs" src="<%= v.primary_image_path %>" alt="<%= v.item_name %>"/>
                 <% } else { %>
-                  <div class="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 shrink-0 border border-white/80 shadow-xs">
+                  <div class="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 shrink-0 border border-white/80 dark:border-slate-700 shadow-xs">
                     <span class="material-symbols-outlined text-2xl">inventory_2</span>
                   </div>
                 <% } %>
                 <div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
                   <span class="font-bold text-sm text-on-surface truncate"><%= v.item_name %></span>
-                  <span class="inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-full <%= v.custody_received_at ? 'bg-emerald-50/80 text-emerald-800 border border-emerald-200/60' : 'bg-amber-50 text-amber-800 border border-amber-200' %> shrink-0 w-fit">
+                  <span class="inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-full <%= v.custody_received_at ? 'bg-emerald-50/80 text-emerald-800 border border-emerald-200/60 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800/60' : 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800/60' %> shrink-0 w-fit">
                     <%= v.custody_received_at ? 'In Custody' : 'Awaiting Receipt' %>
                   </span>
                   <span class="text-xs text-on-surface-variant shrink-0 flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-rose-500"></i> <%= v.location_found_lost %></span>
                 </div>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2 self-end sm:self-center">
                 <% if (!v.custody_received_at) { %>
                   <form action="/admin/items/<%= v.id %>/accept-custody" method="POST" class="inline">
                     <% if (typeof csrfToken !== 'undefined' && csrfToken) { %>
                       <input type="hidden" name="_csrf" value="<%= csrfToken %>"/>
                     <% } %>
-                    <button type="submit" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-xs transition-all">
+                    <button type="submit" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-xs transition-all cursor-pointer">
                       <span class="material-symbols-outlined text-[15px]">check</span>
                       <span>Accept Item</span>
                     </button>
@@ -317,10 +317,10 @@
                 <% } else { %>
                   <span class="hidden lg:inline text-[10px] text-on-surface-variant">Received by <%= v.custody_received_by_name || 'Security staff' %></span>
                 <% } %>
-                <a class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg border border-slate-200 transition-all" href="/items/<%= v.id %>/edit">
+                <a class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 dark:!text-slate-200 dark:hover:bg-slate-800 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 transition-all" href="/items/<%= v.id %>/edit">
                   <span>Edit</span>
                 </a>
-                <a class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-primary hover:bg-primary-container text-white text-xs font-semibold rounded-lg shadow-xs transition-all" href="/items/<%= v.id %>">
+                <a class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-primary hover:bg-primary-container dark:bg-sky-600 dark:hover:bg-sky-500 text-white text-xs font-semibold rounded-lg shadow-xs transition-all" href="/items/<%= v.id %>">
                   <span>View Item</span>
                 </a>
               </div>
@@ -342,34 +342,34 @@
           <p class="text-xs text-on-surface-variant mt-1">Add the same details and private ownership check used for campus found-item reports.</p>
           <p class="text-[11px] text-on-surface-variant mt-1">The ownership question and answer are optional, but provide both together. The answer stays private and is used to verify claimant responses.</p>
         </div>
-        <input class="w-full h-10 px-3.5 text-xs bg-white/60 border border-white/80 rounded-xl text-on-surface placeholder:text-on-surface-variant/70 focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all" name="item_name" placeholder="Item name" maxlength="100" required type="text"/>
+        <input class="w-full h-10 px-3.5 text-xs bg-white/60 border border-white/80 rounded-xl text-on-surface placeholder:text-on-surface-variant/70 dark:placeholder:text-slate-400 focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all" name="item_name" placeholder="Item name" maxlength="100" required type="text"/>
         <select class="w-full h-10 px-3.5 text-xs bg-white/60 border border-white/80 rounded-xl text-on-surface focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all" name="category" required>
           <% (typeof categories !== 'undefined' ? categories : ['Electronics', 'Keys & Lanyards', 'IDs & Cards', 'Bags & Wallets', 'Tumblers & Bottles', 'Books & Documents', 'Clothing & Accessories', 'Other']).forEach(category => { %>
             <option value="<%= category %>"><%= category %></option>
           <% }) %>
         </select>
-        <input class="w-full h-10 px-3.5 text-xs bg-white/60 border border-white/80 rounded-xl text-on-surface placeholder:text-on-surface-variant/70 focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all" name="location_found_lost" placeholder="Location found" maxlength="255" required type="text"/>
-        <textarea class="w-full min-h-20 px-3.5 py-2.5 text-xs bg-white/60 border border-white/80 rounded-xl text-on-surface placeholder:text-on-surface-variant/70 focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all sm:col-span-2 lg:col-span-3" name="description" placeholder="Description, distinguishing marks, and other details" required></textarea>
+        <input class="w-full h-10 px-3.5 text-xs bg-white/60 border border-white/80 rounded-xl text-on-surface placeholder:text-on-surface-variant/70 dark:placeholder:text-slate-400 focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all" name="location_found_lost" placeholder="Location found" maxlength="255" required type="text"/>
+        <textarea class="w-full min-h-20 px-3.5 py-2.5 text-xs bg-white/60 border border-white/80 rounded-xl text-on-surface placeholder:text-on-surface-variant/70 dark:placeholder:text-slate-400 focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all sm:col-span-2 lg:col-span-3" name="description" placeholder="Description, distinguishing marks, and other details" required></textarea>
         <label class="flex flex-col gap-1.5 text-xs font-semibold text-on-surface-variant">
           Photos (up to 6, 5 MB max each)
           <input id="adminPhotoInput" class="w-full text-xs font-normal" accept="image/jpeg,image/png,image/webp" name="photos" type="file" multiple/>
-          <span id="adminPhotoUploadError" class="hidden text-[11px] font-semibold text-rose-600" role="alert"></span>
+          <span id="adminPhotoUploadError" class="hidden text-[11px] font-semibold text-rose-600 dark:text-rose-400" role="alert"></span>
         </label>
         <label class="flex flex-col gap-1.5 text-xs font-semibold text-on-surface-variant">
           Ownership question (optional)
-          <input class="h-10 px-3.5 text-xs font-normal bg-white/60 border border-white/80 rounded-xl text-on-surface placeholder:text-on-surface-variant/70 focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all" name="secret_challenge" placeholder="Question only the real owner can answer" maxlength="500" type="text"/>
+          <input class="h-10 px-3.5 text-xs font-normal bg-white/60 border border-white/80 rounded-xl text-on-surface placeholder:text-on-surface-variant/70 dark:placeholder:text-slate-400 focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all" name="secret_challenge" placeholder="Question only the real owner can answer" maxlength="500" type="text"/>
         </label>
         <label class="flex flex-col gap-1.5 text-xs font-semibold text-on-surface-variant">
           Private answer (never shown to claimants)
           <div class="relative flex items-center">
-            <input class="w-full h-10 pl-3.5 pr-10 text-xs font-normal bg-white/60 border border-white/80 rounded-xl text-on-surface placeholder:text-on-surface-variant/70 focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all" id="adminSecretAnswer" name="secret_answer" placeholder="Correct answer" maxlength="500" type="password" autocomplete="new-password"/>
-            <button type="button" onclick="const f = document.getElementById('adminSecretAnswer'); const ic = this.querySelector('span, [data-lucide], svg, i'); const isPw = f.type === 'password'; f.type = isPw ? 'text' : 'password'; if (ic) { if (ic.tagName && ic.tagName.toLowerCase() === 'svg') { const ni = document.createElement('i'); ni.setAttribute('data-lucide', isPw ? 'eye-off' : 'eye'); ni.className = (ic.className.baseVal || ic.className) + ' pointer-events-none'; ic.replaceWith(ni); if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(); } else { ic.setAttribute('data-lucide', isPw ? 'eye-off' : 'eye'); ic.textContent = isPw ? 'visibility_off' : 'visibility'; } }" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 cursor-pointer z-10" aria-label="Toggle answer visibility">
+            <input class="w-full h-10 pl-3.5 pr-10 text-xs font-normal bg-white/60 border border-white/80 rounded-xl text-on-surface placeholder:text-on-surface-variant/70 dark:placeholder:text-slate-400 focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all" id="adminSecretAnswer" name="secret_answer" placeholder="Correct answer" maxlength="500" type="password" autocomplete="new-password"/>
+            <button type="button" onclick="const f = document.getElementById('adminSecretAnswer'); const ic = this.querySelector('span, [data-lucide], svg, i'); const isPw = f.type === 'password'; f.type = isPw ? 'text' : 'password'; if (ic) { if (ic.tagName && ic.tagName.toLowerCase() === 'svg') { const ni = document.createElement('i'); ni.setAttribute('data-lucide', isPw ? 'eye-off' : 'eye'); ni.className = (ic.className.baseVal || ic.className) + ' pointer-events-none'; ic.replaceWith(ni); if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(); } else { ic.setAttribute('data-lucide', isPw ? 'eye-off' : 'eye'); ic.textContent = isPw ? 'visibility_off' : 'visibility'; } }" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 dark:hover:text-slate-200 dark:hover:bg-slate-800 cursor-pointer z-10" aria-label="Toggle answer visibility">
               <span class="material-symbols-outlined text-[18px] leading-none pointer-events-none">visibility</span>
             </button>
           </div>
         </label>
-        <div class="sm:col-span-2 lg:col-span-3 flex justify-end">
-        <button id="adminLogItemBtn" class="w-full sm:w-auto h-10 px-5 bg-gradient-to-r from-primary to-secondary hover:from-primary-container hover:to-secondary-container text-white text-xs font-semibold rounded-xl shrink-0 shadow-sm shadow-primary/30 hover:shadow-md transition-all flex items-center justify-center gap-1 cursor-pointer" type="submit">
+        <div class="sm:col-span-2 lg:col-span-3 flex justify-end sm:pr-20 lg:pr-20">
+        <button id="adminLogItemBtn" class="w-full sm:w-auto h-10 px-5 bg-gradient-to-r from-primary to-secondary hover:from-primary-container hover:to-secondary-container dark:from-sky-600 dark:to-blue-600 dark:hover:from-sky-500 dark:hover:to-blue-500 text-white text-xs font-semibold rounded-xl shrink-0 shadow-sm shadow-primary/30 hover:shadow-md transition-all flex items-center justify-center gap-1 cursor-pointer" type="submit">
           <span>+ Log Item</span>
         </button>
         </div>
@@ -383,8 +383,8 @@
   <footer class="w-full bg-white/60 backdrop-blur-xl border-t border-slate-200/60 py-4 mt-auto">
     <div class="max-w-[1080px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-on-surface-variant">
       <div class="flex items-center gap-2 text-[13px]">
-        <span class="material-symbols-outlined text-[16px] text-primary">shield</span>
-        <span class="font-semibold text-primary">Project HANAP</span>
+        <span class="material-symbols-outlined text-[16px] text-primary dark:text-sky-400">shield</span>
+        <span class="font-semibold text-primary dark:text-sky-300">Project HANAP</span>
         <span>— Camarines Sur Polytechnic Colleges Security Administration</span>
       </div>
       <div class="text-[12px] text-slate-400">© 2026 CSPC Campus Care &amp; Security Network</div>
@@ -402,8 +402,14 @@
 
         const isActive = t === tab;
         btn.className = isActive
-          ? 'shrink-0 pb-3 text-xs font-bold text-primary border-b-2 border-primary -mb-px flex items-center gap-1.5 cursor-pointer'
-          : 'shrink-0 pb-3 text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors flex items-center gap-1.5 cursor-pointer';
+          ? 'shrink-0 pb-3 text-xs font-bold text-primary dark:text-sky-300 border-b-2 border-primary dark:border-sky-400 -mb-px flex items-center gap-1.5 cursor-pointer'
+          : 'shrink-0 pb-3 text-xs font-medium text-on-surface-variant hover:text-on-surface dark:!text-slate-300 dark:hover:!text-white transition-colors flex items-center gap-1.5 cursor-pointer';
+        const countBadge = btn.querySelector('span:last-child');
+        if (countBadge) {
+          countBadge.className = isActive
+            ? 'px-1.5 py-0.2 bg-primary/10 text-primary dark:bg-sky-900/60 dark:!text-sky-200 text-[10px] rounded-full font-semibold'
+            : 'px-1.5 py-0.2 bg-slate-200/60 text-on-surface-variant dark:bg-slate-700/80 dark:!text-slate-200 text-[10px] rounded-full font-semibold';
+        }
         btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
         content.classList.toggle('hidden', !isActive);
       });

@@ -44,7 +44,7 @@
   <%- include('partials/navbar', { active: 'claims' }) %>
 
   <!-- Main Content -->
-  <main class="w-full max-w-[1440px] mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 space-y-6 relative z-10">
+  <main class="w-full max-w-[1440px] mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-24 sm:pb-8 flex-1 space-y-6 relative z-10">
 
     <!-- Header Section -->
     <div class="claims-page-header rounded-2xl p-5 bg-white/75 backdrop-blur-xl border border-white/80 shadow-[0_4px_24px_rgba(15,23,42,0.03)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -205,7 +205,7 @@
                         </button>
                       </form>
                     <% } %>
-                    <a href="/claims/<%= claim.id %>" class="px-3 sm:px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-2xs transition flex items-center gap-1">
+                    <a href="/claims/<%= claim.id %>" class="px-3 sm:px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-sky-600 dark:hover:bg-sky-500 dark:border dark:border-sky-400/30 text-white text-xs font-semibold shadow-2xs transition flex items-center gap-1">
                       <span><span class="hidden xs:inline">Open </span>Conversation</span>
                       <span class="material-symbols-outlined text-sm">forum</span>
                     </a>
