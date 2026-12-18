@@ -123,7 +123,7 @@
       <!-- Quick Theme Toggle Button (1-Click Switch) -->
       <button 
         type="button" 
-        class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-slate-600 hover:text-amber-500 hover:bg-slate-100/80 transition-all cursor-pointer border border-transparent hover:border-slate-200/60 select-none relative z-10 shrink-0"
+        class="w-11 h-11 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-slate-600 hover:text-amber-500 hover:bg-slate-100/80 active:scale-95 active:bg-slate-200/70 transition-all cursor-pointer border border-transparent hover:border-slate-200/60 select-none relative z-10 shrink-0"
         title="Toggle Night / Light Mode"
         aria-label="Toggle light and dark mode"
         aria-pressed="false"
@@ -212,7 +212,7 @@
               class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100/80 text-xs sm:text-sm font-semibold transition-colors cursor-pointer text-left"
             >
               <div class="flex items-center gap-2.5">
-                <span class="material-symbols-outlined text-[19px] text-amber-500" id="dropdownThemeIcon">dark_mode</span>
+                <span class="material-symbols-outlined text-[19px] text-amber-500 pointer-events-none" id="dropdownThemeIcon">dark_mode</span>
                 <span id="dropdownThemeLabel">Night Mode</span>
               </div>
               <!-- Switch Pill -->
@@ -255,6 +255,36 @@
 
 <script>
   // Global Dark Mode Controller
+  function setThemeIcon(iconEl, iconId, lucideName, materialName) {
+    if (!iconEl) return false;
+    const rawClass = (iconEl.className && typeof iconEl.className === 'object' && 'baseVal' in iconEl.className)
+      ? iconEl.className.baseVal
+      : (iconEl.className || '');
+    const classTokens = rawClass.split(/\s+/).filter(Boolean);
+    if (!classTokens.includes('pointer-events-none')) {
+      classTokens.push('pointer-events-none');
+    }
+    const cleanClass = classTokens.join(' ');
+    const tagName = iconEl.tagName ? iconEl.tagName.toLowerCase() : '';
+
+    if (tagName === 'svg') {
+      const newIcon = document.createElement('i');
+      newIcon.id = iconId;
+      newIcon.setAttribute('data-lucide', lucideName);
+      newIcon.className = cleanClass;
+      iconEl.replaceWith(newIcon);
+      return true;
+    }
+
+    iconEl.className = cleanClass;
+    iconEl.setAttribute('data-lucide', lucideName);
+    if (tagName === 'i') {
+      return true;
+    }
+    iconEl.textContent = materialName;
+    return false;
+  }
+
   function updateThemeUI(isDark) {
     const navIcon = document.getElementById('navThemeIcon');
     const dropdownIcon = document.getElementById('dropdownThemeIcon');
@@ -275,23 +305,20 @@
       radio.checked = radio.value === (isDark ? 'dark' : 'light');
     });
 
+    const targetLucide = isDark ? 'sun' : 'moon';
+    const targetMaterial = isDark ? 'light_mode' : 'dark_mode';
+    let needsLucideRender = false;
+    if (setThemeIcon(navIcon, 'navThemeIcon', targetLucide, targetMaterial)) {
+      needsLucideRender = true;
+    }
+    if (setThemeIcon(dropdownIcon, 'dropdownThemeIcon', targetLucide, targetMaterial)) {
+      needsLucideRender = true;
+    }
+    if (needsLucideRender && window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+
     if (isDark) {
-      if (navIcon) {
-        if (navIcon.tagName && navIcon.tagName.toLowerCase() === 'svg') {
-          const newIcon = document.createElement('i');
-          newIcon.setAttribute('data-lucide', 'sun');
-          newIcon.id = 'navThemeIcon';
-          newIcon.className = (navIcon.className.baseVal || navIcon.className) + ' pointer-events-none';
-          navIcon.replaceWith(newIcon);
-          if (window.lucide && typeof window.lucide.createIcons === 'function') {
-            window.lucide.createIcons();
-          }
-        } else {
-          navIcon.textContent = 'light_mode';
-          navIcon.setAttribute('data-lucide', 'sun');
-        }
-      }
-      if (dropdownIcon) dropdownIcon.textContent = 'light_mode';
       if (dropdownLabel) dropdownLabel.textContent = 'Light Mode';
       if (dropdownSwitch) dropdownSwitch.className = 'w-8 h-4.5 rounded-full bg-sky-600 flex items-center p-0.5 transition-colors';
       if (dropdownThumb) dropdownThumb.className = 'w-3.5 h-3.5 rounded-full bg-white shadow-xs transition-transform transform translate-x-3.5';
@@ -299,22 +326,6 @@
       if (themeBtnText) themeBtnText.textContent = 'Switch to Light Mode';
       if (sidebarThemeIndicator) sidebarThemeIndicator.textContent = 'Active: Dark';
     } else {
-      if (navIcon) {
-        if (navIcon.tagName && navIcon.tagName.toLowerCase() === 'svg') {
-          const newIcon = document.createElement('i');
-          newIcon.setAttribute('data-lucide', 'moon');
-          newIcon.id = 'navThemeIcon';
-          newIcon.className = (navIcon.className.baseVal || navIcon.className) + ' pointer-events-none';
-          navIcon.replaceWith(newIcon);
-          if (window.lucide && typeof window.lucide.createIcons === 'function') {
-            window.lucide.createIcons();
-          }
-        } else {
-          navIcon.textContent = 'dark_mode';
-          navIcon.setAttribute('data-lucide', 'moon');
-        }
-      }
-      if (dropdownIcon) dropdownIcon.textContent = 'dark_mode';
       if (dropdownLabel) dropdownLabel.textContent = 'Night Mode';
       if (dropdownSwitch) dropdownSwitch.className = 'w-8 h-4.5 rounded-full bg-slate-300 flex items-center p-0.5 transition-colors';
       if (dropdownThumb) dropdownThumb.className = 'w-3.5 h-3.5 rounded-full bg-white shadow-xs transition-transform transform translate-x-0';
@@ -329,6 +340,9 @@
     document.documentElement.classList.toggle('dark', isDark);
     localStorage.setItem('hanap_theme', isDark ? 'dark' : 'light');
     updateThemeUI(isDark);
+    window.dispatchEvent(new CustomEvent('hanap:themechange', {
+      detail: { isDark, theme: isDark ? 'dark' : 'light' }
+    }));
   }
 
   window.setHanapTheme = setHanapTheme;
@@ -336,6 +350,61 @@
   function toggleDarkMode() {
     setHanapTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
   }
+
+  if (!window.__hanapThemeToggleBound) {
+    window.__hanapThemeToggleBound = true;
+    let activeTouchToggle = null;
+    let lastTouchToggleAt = 0;
+
+    document.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch' || e.isPrimary === false) return;
+      const toggleButton = e.target && e.target.closest ? e.target.closest('[data-theme-toggle]') : null;
+      if (!toggleButton) {
+        activeTouchToggle = null;
+        return;
+      }
+      activeTouchToggle = {
+        id: e.pointerId,
+        button: toggleButton,
+        x: e.clientX,
+        y: e.clientY
+      };
+    }, true);
+
+    document.addEventListener('pointercancel', (e) => {
+      if (activeTouchToggle && e.pointerId === activeTouchToggle.id) {
+        activeTouchToggle = null;
+      }
+    }, true);
+
+    document.addEventListener('pointerup', (e) => {
+      if (e.pointerType !== 'touch' || e.isPrimary === false || !activeTouchToggle) return;
+      if (e.pointerId !== activeTouchToggle.id) return;
+      const start = activeTouchToggle;
+      activeTouchToggle = null;
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) return;
+      const endButton = e.target && e.target.closest ? e.target.closest('[data-theme-toggle]') : null;
+      if (endButton !== start.button) return;
+      lastTouchToggleAt = Date.now();
+      toggleDarkMode();
+    });
+
+    document.addEventListener('click', (e) => {
+      const toggleButton = e.target && e.target.closest ? e.target.closest('[data-theme-toggle]') : null;
+      if (!toggleButton) return;
+      if ((e.detail !== 0 || e.pointerType === 'touch') && (Date.now() - lastTouchToggleAt) < 450) {
+        e.preventDefault();
+        return;
+      }
+      toggleDarkMode();
+    });
+  }
+
+  <% if (typeof user !== 'undefined' && user) { %>
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) window.location.reload();
+  });
+  <% } %>
 
   function syncNotificationBadge() {
     const bell = document.getElementById('notificationBellLink');
@@ -364,7 +433,7 @@
   }
 
   // Initialize UI on load
-  document.addEventListener('DOMContentLoaded', () => {
+  function initNavbarUI() {
   const isDark = document.documentElement.classList.contains('dark');
   updateThemeUI(isDark);
 
@@ -380,10 +449,6 @@
       if (badge) badge.classList.add('hidden');
     });
   }
-
-  document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
-    button.addEventListener('click', toggleDarkMode);
-  });
 
   // Dropdown toggle logic
   const userBtn = document.getElementById('userMenuBtn');
@@ -472,5 +537,11 @@
         if (!event.matches) setMobileNavOpen(false);
       });
     }
-  });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initNavbarUI);
+  } else {
+    initNavbarUI();
+  }
 </script>

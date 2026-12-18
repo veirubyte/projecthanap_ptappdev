@@ -1,10 +1,64 @@
 <!DOCTYPE html>
+<%
+  const effectiveStatus = (typeof httpStatus !== 'undefined' && Number(httpStatus)) ? Number(httpStatus) : 403;
+  const effectiveLabel = (typeof statusLabel !== 'undefined' && statusLabel)
+    ? statusLabel
+    : (effectiveStatus === 404 ? 'Not Found' : (effectiveStatus >= 500 ? 'Error' : 'Forbidden'));
+  const currentUser = (typeof user !== 'undefined') ? user : null;
+  const isNotFoundStatus = effectiveStatus === 404;
+  const isServerErrorStatus = effectiveStatus >= 500;
+
+  const statusBadgeIcon = isNotFoundStatus ? 'search_off' : (isServerErrorStatus ? 'error' : 'lock');
+  const statusHeroIcon = isNotFoundStatus ? 'search_off' : (isServerErrorStatus ? 'error' : 'shield_lock');
+
+  const bodySelectionClass = isNotFoundStatus
+    ? 'selection:bg-sky-100 selection:text-sky-700 dark:selection:bg-sky-900/60 dark:selection:text-sky-200'
+    : (isServerErrorStatus
+      ? 'selection:bg-amber-100 selection:text-amber-700 dark:selection:bg-amber-900/60 dark:selection:text-amber-200'
+      : 'selection:bg-rose-100 selection:text-rose-600 dark:selection:bg-rose-900/60 dark:selection:text-rose-200');
+
+  const primaryBlobClass = isNotFoundStatus
+    ? 'bg-sky-200/40 dark:bg-sky-900/30'
+    : (isServerErrorStatus
+      ? 'bg-amber-200/40 dark:bg-amber-900/30'
+      : 'bg-rose-200/40 dark:bg-rose-900/30');
+  const centerBlobClass = isNotFoundStatus
+    ? 'bg-sky-100/60 dark:bg-sky-950/40'
+    : (isServerErrorStatus
+      ? 'bg-amber-100/55 dark:bg-rose-950/35'
+      : 'bg-rose-100/60 dark:bg-rose-950/40');
+
+  const badgePaletteClass = isNotFoundStatus
+    ? 'bg-sky-50/90 dark:bg-sky-950/60 border-sky-200/80 dark:border-sky-800/70 text-sky-700 dark:text-sky-300 shadow-[0_2px_8px_rgba(14,165,233,0.12)] dark:shadow-[0_2px_10px_rgba(56,189,248,0.18)]'
+    : (isServerErrorStatus
+      ? 'bg-amber-50/90 dark:bg-amber-950/60 border-amber-200/80 dark:border-amber-800/70 text-amber-700 dark:text-amber-300 shadow-[0_2px_8px_rgba(245,158,11,0.12)] dark:shadow-[0_2px_10px_rgba(245,158,11,0.2)]'
+      : 'bg-rose-50/90 dark:bg-rose-950/60 border-rose-200/70 dark:border-rose-800/70 text-rose-600 dark:text-rose-300 shadow-[0_2px_8px_rgba(244,63,94,0.12)] dark:shadow-[0_2px_10px_rgba(244,63,94,0.2)]');
+
+  const heroPaletteClass = isNotFoundStatus
+    ? 'from-sky-50 to-slate-100/80 dark:from-sky-950/80 dark:to-slate-900/70 border-white/80 dark:border-sky-800/60 shadow-[0_12px_24px_-6px_rgba(14,165,233,0.2),inset_0_2px_4px_rgba(255,255,255,0.95)] dark:shadow-[0_12px_24px_-6px_rgba(56,189,248,0.24),inset_0_1px_1px_rgba(255,255,255,0.08)] text-sky-600 dark:text-sky-300'
+    : (isServerErrorStatus
+      ? 'from-amber-50 to-rose-100/70 dark:from-amber-950/75 dark:to-rose-950/55 border-white/80 dark:border-amber-800/60 shadow-[0_12px_24px_-6px_rgba(245,158,11,0.22),inset_0_2px_4px_rgba(255,255,255,0.95)] dark:shadow-[0_12px_24px_-6px_rgba(245,158,11,0.26),inset_0_1px_1px_rgba(255,255,255,0.08)] text-amber-600 dark:text-amber-300'
+      : 'from-rose-50 to-rose-100/70 dark:from-rose-950/80 dark:to-rose-900/50 border-white/80 dark:border-rose-800/60 shadow-[0_12px_24px_-6px_rgba(244,63,94,0.22),inset_0_2px_4px_rgba(255,255,255,0.95)] dark:shadow-[0_12px_24px_-6px_rgba(244,63,94,0.28),inset_0_1px_1px_rgba(255,255,255,0.08)] text-rose-600 dark:text-rose-300');
+
+  const heroGlowClass = isNotFoundStatus
+    ? 'bg-sky-400/10 dark:bg-sky-500/15'
+    : (isServerErrorStatus
+      ? 'bg-amber-400/10 dark:bg-amber-500/15'
+      : 'bg-rose-400/10 dark:bg-rose-500/15');
+
+  const defaultErrorTitle = isNotFoundStatus
+    ? 'Page Not Found'
+    : (isServerErrorStatus ? 'Request Could Not Be Completed' : 'Admin Access Only');
+  const defaultErrorMessage = isNotFoundStatus
+    ? 'The requested campus page or resource could not be found.'
+    : (isServerErrorStatus ? 'An unexpected server error occurred.' : 'Your account cannot access administrative routes.');
+%>
 <html class="hanap-hide-scrollbar hanap-reset-main-gutters" lang="en">
 <head>
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
   <meta content="web_blank" name="shell-type"/>
-  <title>Project HANAP - 403 Forbidden</title>
+  <title>Project HANAP - <%= effectiveStatus %> <%= effectiveLabel %></title>
   <%- include('partials/themeSetup') %>
   <link href="https://fonts.googleapis.com" rel="preconnect"/>
   <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
@@ -80,45 +134,45 @@
     };
   </script>
 </head>
-<body class="bg-[#F4F7FB] font-sans text-on-surface min-h-screen relative overflow-hidden selection:bg-rose-100 selection:text-rose-600">
+<body class="bg-[#F4F7FB] dark:bg-[#0b1120] font-sans text-on-surface dark:text-slate-100 min-h-screen relative overflow-x-clip <%= bodySelectionClass %>">
 
   <main class="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 relative">
     <!-- Ambient Canvas Aurora Blur Blobs -->
     <div aria-hidden="true" class="absolute inset-0 z-0 flex items-center justify-center overflow-hidden pointer-events-none">
-      <div class="absolute -top-24 -left-20 w-[420px] h-[420px] rounded-full bg-rose-200/40 dark:bg-rose-900/30 mix-blend-multiply dark:mix-blend-screen blur-3xl opacity-70 animate-pulse" style="animation-duration: 8s;"></div>
-      <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[460px] rounded-full bg-rose-100/60 dark:bg-rose-950/40 blur-[100px] opacity-80"></div>
+      <div class="absolute -top-24 -left-20 w-[420px] h-[420px] rounded-full <%= primaryBlobClass %> mix-blend-multiply dark:mix-blend-screen blur-3xl opacity-70 animate-pulse" style="animation-duration: 8s;"></div>
+      <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[460px] rounded-full <%= centerBlobClass %> blur-[100px] opacity-80"></div>
       <div class="absolute -bottom-24 -right-16 w-[440px] h-[440px] rounded-full bg-blue-200/35 dark:bg-blue-900/30 mix-blend-multiply dark:mix-blend-screen blur-3xl opacity-75"></div>
       <div class="absolute bottom-10 left-1/4 w-[360px] h-[360px] rounded-full bg-slate-200/45 dark:bg-slate-800/40 blur-2xl opacity-60"></div>
     </div>
 
     <!-- Translucent Frosted Glass Shield Card -->
-    <div class="w-full max-w-[540px] bg-white/85 backdrop-blur-2xl rounded-2xl sm:rounded-3xl border border-white/80 shadow-[0_24px_50px_-12px_rgba(30,58,138,0.12),0_8px_24px_-4px_rgba(225,29,72,0.06),inset_0_1px_1px_rgba(255,255,255,0.9)] p-5 sm:p-11 flex flex-col items-center text-center relative z-10 transition-all">
+    <div class="w-full max-w-[540px] bg-white/85 dark:bg-slate-900/85 backdrop-blur-2xl rounded-2xl sm:rounded-3xl border border-white/80 dark:border-slate-700/70 shadow-[0_24px_50px_-12px_rgba(30,58,138,0.12),0_8px_24px_-4px_rgba(225,29,72,0.06),inset_0_1px_1px_rgba(255,255,255,0.9)] dark:shadow-[0_24px_50px_-12px_rgba(2,6,23,0.65)] p-5 sm:p-11 flex flex-col items-center text-center relative z-10 transition-all">
       
       <!-- Glowing response-status badge -->
-      <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-rose-50/90 border border-rose-200/70 text-rose-600 shadow-[0_2px_8px_rgba(244,63,94,0.12)] text-xs font-semibold tracking-wide mb-6">
-        <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;">lock</span>
-        <span><%= typeof httpStatus !== 'undefined' ? httpStatus : 403 %> <%= typeof statusLabel !== 'undefined' ? statusLabel : 'Forbidden' %></span>
+      <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full border text-xs font-semibold tracking-wide mb-6 <%= badgePaletteClass %>">
+        <span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 1;"><%= statusBadgeIcon %></span>
+        <span><%= effectiveStatus %> <%= effectiveLabel %></span>
       </div>
 
-      <!-- 3D-styled Frosted Lock Shield Icon -->
-      <div class="relative w-20 h-20 rounded-2xl bg-gradient-to-b from-rose-50 to-rose-100/70 border border-white/80 shadow-[0_12px_24px_-6px_rgba(244,63,94,0.22),inset_0_2px_4px_rgba(255,255,255,0.95)] flex items-center justify-center text-rose-600 mb-6 group">
-        <div class="absolute inset-0 rounded-2xl bg-rose-400/10 blur-sm pointer-events-none"></div>
-        <span class="material-symbols-outlined text-4xl relative z-10 drop-shadow-sm transition-transform duration-300 group-hover:scale-105" style="font-variation-settings: 'FILL' 1;">shield_lock</span>
+      <!-- 3D-styled Frosted Status Icon -->
+      <div class="relative w-20 h-20 rounded-2xl bg-gradient-to-b border flex items-center justify-center mb-6 group <%= heroPaletteClass %>">
+        <div class="absolute inset-0 rounded-2xl blur-sm pointer-events-none <%= heroGlowClass %>"></div>
+        <span class="material-symbols-outlined text-4xl relative z-10 drop-shadow-sm transition-transform duration-300 group-hover:scale-105" style="font-variation-settings: 'FILL' 1;"><%= statusHeroIcon %></span>
       </div>
 
       <!-- Typography: Headline & Subtitle -->
-      <h1 class="text-2xl sm:text-[26px] font-bold text-slate-900 tracking-tight mb-2">
-        <%= typeof errorTitle !== 'undefined' ? errorTitle : 'Admin Access Only' %>
+      <h1 class="text-2xl sm:text-[26px] font-bold text-slate-900 dark:text-slate-50 tracking-tight mb-2">
+        <%= typeof errorTitle !== 'undefined' ? errorTitle : defaultErrorTitle %>
       </h1>
-      <p class="text-sm text-slate-500 max-w-sm mb-6 leading-relaxed">
-        <%= typeof errorMessage !== 'undefined' ? errorMessage : 'Your account cannot access administrative routes.' %>
+      <p class="text-sm text-slate-500 dark:text-slate-400 max-w-sm mb-6 leading-relaxed">
+        <%= typeof errorMessage !== 'undefined' ? errorMessage : defaultErrorMessage %>
       </p>
 
       <!-- Diagnostic Tag Pill -->
-      <div class="inline-flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 rounded-2xl sm:rounded-full bg-slate-50/80 border border-slate-200/80 text-[11px] sm:text-xs text-slate-600 mb-8 font-mono shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] backdrop-blur-sm max-w-full">
-        <span>Attempted: <span class="font-semibold text-slate-800 break-all"><%= typeof attemptedPath !== 'undefined' ? attemptedPath : 'Unknown route' %></span></span>
-        <span class="text-slate-300 hidden xs:inline">•</span>
-        <span>Role: <span class="font-semibold text-slate-800"><%= user ? (['admin', 'administrator'].includes(String(user.role || '').toLowerCase()) ? 'Administrator' : (user.role === 'student' ? 'Student' : (user.role === 'staff' ? 'Staff' : 'Guest'))) : 'Guest' %></span></span>
+      <div class="inline-flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 rounded-2xl sm:rounded-full bg-slate-50/80 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 mb-8 font-mono shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] backdrop-blur-sm max-w-full">
+        <span>Attempted: <span class="font-semibold text-slate-800 dark:text-slate-100 break-all"><%= typeof attemptedPath !== 'undefined' ? attemptedPath : 'Unknown route' %></span></span>
+        <span class="text-slate-300 dark:text-slate-600 hidden xs:inline">•</span>
+        <span>Role: <span class="font-semibold text-slate-800 dark:text-slate-100"><%= currentUser ? (['admin', 'administrator'].includes(String(currentUser.role || '').toLowerCase()) ? 'Administrator' : (currentUser.role === 'student' ? 'Student' : (currentUser.role === 'staff' ? 'Staff' : 'Guest'))) : 'Guest' %></span></span>
       </div>
 
       <!-- Tactile Gradient Action Button with Specular Highlight and Glow -->
@@ -127,21 +181,20 @@
         <span><%= typeof returnLabel !== 'undefined' ? returnLabel : 'Back to Dashboard' %></span>
       </a>
 
-      <% const effectiveStatus = typeof httpStatus !== 'undefined' ? httpStatus : 403; %>
       <% const safeAttemptedPath = (typeof attemptedPath === 'string' && attemptedPath.startsWith('/') && !attemptedPath.startsWith('//')) ? attemptedPath : '/dashboard'; %>
       <% const isAdminAttempt = safeAttemptedPath.startsWith('/admin'); %>
-      <% if (effectiveStatus === 403 && !user && isAdminAttempt) { %>
-        <a class="w-full mt-3 inline-flex items-center justify-center gap-2 py-3 px-6 rounded-xl bg-white hover:bg-slate-50 text-[#09436B] dark:text-sky-300 border border-slate-200/90 font-bold text-sm transition-all shadow-xs" href="/login?auth_required=admin&next=<%= encodeURIComponent(safeAttemptedPath) %>">
+      <% if (effectiveStatus === 403 && !currentUser && isAdminAttempt) { %>
+        <a class="w-full mt-3 inline-flex items-center justify-center gap-2 py-3 px-6 rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-800/90 dark:hover:bg-slate-700/90 text-[#09436B] dark:text-sky-300 border border-slate-200/90 dark:border-slate-700 font-bold text-sm transition-all shadow-xs" href="/login?auth_required=admin&next=<%= encodeURIComponent(safeAttemptedPath) %>">
           <i data-lucide="log-in" class="w-4 h-4"></i>
           <span>Sign in with an admin account</span>
         </a>
-      <% } else if (effectiveStatus === 403 && !user) { %>
-        <a class="w-full mt-3 inline-flex items-center justify-center gap-2 py-3 px-6 rounded-xl bg-white hover:bg-slate-50 text-[#09436B] dark:text-sky-300 border border-slate-200/90 font-bold text-sm transition-all shadow-xs" href="/login?auth_required=1&next=<%= encodeURIComponent(safeAttemptedPath) %>">
+      <% } else if (effectiveStatus === 403 && !currentUser) { %>
+        <a class="w-full mt-3 inline-flex items-center justify-center gap-2 py-3 px-6 rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-800/90 dark:hover:bg-slate-700/90 text-[#09436B] dark:text-sky-300 border border-slate-200/90 dark:border-slate-700 font-bold text-sm transition-all shadow-xs" href="/login?auth_required=1&next=<%= encodeURIComponent(safeAttemptedPath) %>">
           <i data-lucide="log-in" class="w-4 h-4"></i>
           <span>Sign In</span>
         </a>
-      <% } else if (effectiveStatus === 403 && user) { %>
-        <a class="w-full mt-3 inline-flex items-center justify-center gap-2 py-3 px-6 rounded-xl bg-white hover:bg-slate-50 text-[#09436B] dark:text-sky-300 border border-slate-200/90 font-bold text-sm transition-all shadow-xs" href="/logout?next=<%= encodeURIComponent('/login?auth_required=' + (isAdminAttempt ? 'admin' : '1') + '&next=' + encodeURIComponent(safeAttemptedPath)) %>">
+      <% } else if (effectiveStatus === 403 && currentUser) { %>
+        <a class="w-full mt-3 inline-flex items-center justify-center gap-2 py-3 px-6 rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-800/90 dark:hover:bg-slate-700/90 text-[#09436B] dark:text-sky-300 border border-slate-200/90 dark:border-slate-700 font-bold text-sm transition-all shadow-xs" href="/logout?next=<%= encodeURIComponent('/login?auth_required=' + (isAdminAttempt ? 'admin' : '1') + '&next=' + encodeURIComponent(safeAttemptedPath)) %>">
           <i data-lucide="log-in" class="w-4 h-4"></i>
           <span>Sign in with another account</span>
         </a>
