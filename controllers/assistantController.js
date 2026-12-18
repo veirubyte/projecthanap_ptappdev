@@ -1,5 +1,5 @@
 const { generateAssistantReply } = require('../services/geminiAssistant');
-const { getHanapFallbackReply } = require('../services/hanapFallback');
+const { getHanapFallbackReply, getShortcutReply } = require('../services/hanapFallback');
 
 const MAX_MESSAGES = 12;
 const MAX_MESSAGE_LENGTH = 1000;
@@ -44,19 +44,20 @@ async function chat(req, res) {
         return res.status(400).json({ error: 'Send a message under 1,000 characters to continue.' });
     }
 
+    const shortcut = getShortcutReply(messages[messages.length - 1].text);
+    if (shortcut) return res.json({ reply: shortcut, source: 'guide' });
+
     try {
         const reply = await generateAssistantReply(messages);
-        return res.json({ reply });
+        return res.json({ reply, source: 'gemini' });
     } catch (error) {
-        const apiKey = process.env.GEMINI_API_KEY || '';
-        const safeMessage = String(error && error.message || error || 'Unknown error');
-        console.error('HANAP assistant request failed:', {
-            code: error && error.code || 'UNKNOWN',
-            status: error && error.status || null,
-            message: apiKey ? safeMessage.split(apiKey).join('[REDACTED]') : safeMessage
-        });
+        if (!error.retryAfter || error.status) {
+            console.warn('HANAP assistant using built-in help:', error.code, error.status);
+        }
         return res.json({
-            reply: getHanapFallbackReply(messages)
+            reply: getHanapFallbackReply(messages),
+            source: 'fallback',
+            retryAfter: error.retryAfter
         });
     }
 }

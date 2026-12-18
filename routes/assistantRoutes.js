@@ -3,7 +3,12 @@ const { rateLimiter } = require('../config/security');
 const assistantController = require('../controllers/assistantController');
 
 const router = express.Router();
-const chatRateLimiter = rateLimiter({ max: 12, windowMs: 5 * 60 * 1000 });
+// Campus Wi-Fi can put many signed-in users behind one IP address.
+const chatRateLimiter = rateLimiter({
+    max: 15,
+    windowMs: 60_000,
+    key: req => req.session.user.id
+});
 
 router.post('/chat', (req, res, next) => {
     if (!req.session?.user) {

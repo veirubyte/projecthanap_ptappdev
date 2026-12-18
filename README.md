@@ -138,7 +138,8 @@ The full System Requirements Specification is maintained in [`docs/REQUIREMENTS.
 ### 5. Embedded HANAP AI Assistant
 - **Contextual Support Widget:** Floating AI assistant launcher (`views/partials/assistantWidget.ejs`) available to authenticated users across the portal.
 - **Google Gemini Integration:** Powered by `@google/genai` (`gemini-3.6-flash`) with strict system instructions (`services/geminiAssistant.js`), rate limiting, and privacy guardrails that prevent disclosure of private database records.
-- **Built-in HANAP Help Fallback:** If Gemini is unconfigured, unreachable, times out, or returns an error, the same HANAP AI responds with a rule-based help guide for common questions about accounts, reports, claims, messages, settings, and Security Desk procedures.
+- The chat accepts up to 15 messages per minute per signed-in account on each server instance. The two suggested questions use the built-in guide without calling Gemini.
+- If the primary model times out or returns a server error, the assistant tries `gemini-3.1-flash-lite` and uses it for the next minute. A Gemini quota error pauses generation on that instance for the suggested retry interval (60 seconds by default). The widget identifies built-in help when generation is unavailable.
 
 ### 6. UI/UX Design System
 - **Aurora Glass Aesthetics:** Built with Tailwind CSS, backdrop blurs, frosted glass panels, and smooth micro-interactions.
