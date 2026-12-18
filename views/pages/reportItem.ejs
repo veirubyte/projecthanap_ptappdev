@@ -105,6 +105,7 @@
             <% } %>
               <input type="hidden" name="report_type" id="reportTypeInput"
                 value="<%= (user && user.role === 'guest') ? 'lost' : ((typeof initialType !== 'undefined' && initialType === 'found') ? 'found' : 'lost') %>" />
+              <input type="hidden" name="submission_token" id="reportSubmissionToken" value="" />
 
               <!-- 2-Column Inputs Grid -->
               <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -321,7 +322,8 @@
               <!-- Footer Actions -->
               <div
                 class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3 pt-4 border-t border-slate-200/80">
-                <a class="px-5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all text-center"
+                <a id="reportCancelLink"
+                  class="px-5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all text-center"
                   href="/dashboard">
                   Cancel
                 </a>
@@ -394,6 +396,7 @@
       </div>
     </footer>
 
+    <script src="/js/photoUploadHelper.js"></script>
     <script>
       const questionsContainer = document.getElementById('questionsContainer');
       const addQuestionBtn = document.getElementById('addQuestionBtn');
@@ -410,14 +413,129 @@
       const reportMatchProceedLabel = document.getElementById('reportMatchProceedLabel');
       const reportMatchTitle = document.getElementById('reportMatchTitle');
       const reportMatchDescription = document.getElementById('reportMatchDescription');
+      const DRAFT_STORAGE_KEY = 'hanap_report_draft_v1';
+      const MATCHES_STORAGE_KEY = 'hanap_report_matches_v1';
+      const submissionTokenInput = document.getElementById('reportSubmissionToken');
       let reportMatchPreviewPassed = false;
       let reportMatchPreviewPending = false;
+      let reportSubmitting = false;
+      let photoProcessing = false;
+      let cachedMatchPayload = null;
+
+      function generateSubmissionToken() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+          return window.crypto.randomUUID();
+        }
+        return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+      }
+      if (submissionTokenInput && !submissionTokenInput.value) {
+        submissionTokenInput.value = generateSubmissionToken();
+      }
+
+      function clearSavedReportDraft() {
+        try {
+          sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+          sessionStorage.removeItem(MATCHES_STORAGE_KEY);
+        } catch (_) {}
+      }
+
+      function fileToDataUrl(file) {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+          reader.onerror = () => resolve('');
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function dataUrlToFile(entry) {
+        try {
+          if (!entry || typeof entry.dataUrl !== 'string' || !entry.dataUrl.includes(',')) return null;
+          const parts = entry.dataUrl.split(',');
+          const header = parts[0] || '';
+          const base64 = parts[1] || '';
+          const mimeMatch = header.match(/data:([^;]+);base64/i);
+          const mime = entry.type || (mimeMatch ? mimeMatch[1] : 'image/jpeg');
+          const binary = atob(base64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i += 1) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          return new File([bytes], entry.name || 'photo.jpg', { type: mime, lastModified: Date.now() });
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function collectFormDraftSync(includePhotos) {
+        const custodyChecked = document.querySelector('input[name="custody_mode"]:checked');
+        const questionRows = questionsContainer ? Array.from(questionsContainer.querySelectorAll('.question-row')) : [];
+        const questions = questionRows.map((row) => ({
+          question: (row.querySelector('.ownership-challenge-input')?.value || ''),
+          answer: (row.querySelector('.ownership-answer-input')?.value || '')
+        }));
+        const draft = {
+          report_type: document.getElementById('reportTypeInput')?.value || 'lost',
+          item_name: document.getElementById('itemName')?.value || '',
+          category: document.getElementById('categorySelect')?.value || '',
+          location_found_lost: document.getElementById('campusLocation')?.value || '',
+          description: document.getElementById('itemDescription')?.value || '',
+          custody_mode: custodyChecked ? custodyChecked.value : 'peer_meetup',
+          questions
+        };
+        if (includePhotos) {
+          draft.photos = includePhotos;
+        } else {
+          try {
+            const existingRaw = sessionStorage.getItem(DRAFT_STORAGE_KEY);
+            if (existingRaw) {
+              const existing = JSON.parse(existingRaw);
+              if (Array.isArray(existing.photos)) draft.photos = existing.photos;
+            }
+          } catch (_) {}
+        }
+        return draft;
+      }
+
+      function saveReportDraftSync(serializedPhotos) {
+        try {
+          const draft = collectFormDraftSync(serializedPhotos);
+          sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+        } catch (_) {
+          try {
+            const textOnly = collectFormDraftSync([]);
+            sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(textOnly));
+          } catch (__) {}
+        }
+      }
+
+      async function saveReportDraftWithPhotos() {
+        const files = Array.from((document.getElementById('photoInput')?.files) || []);
+        let serializedPhotos = [];
+        const totalBytes = files.reduce((sum, f) => sum + (f.size || 0), 0);
+        if (files.length > 0 && totalBytes <= 2.4 * 1024 * 1024) {
+          const urls = await Promise.all(files.map(fileToDataUrl));
+          serializedPhotos = files.map((file, idx) => ({
+            name: file.name,
+            type: file.type,
+            dataUrl: urls[idx]
+          })).filter((entry) => entry.dataUrl);
+        }
+        saveReportDraftSync(serializedPhotos);
+      }
+
+      function saveCachedMatches(matches, reportType) {
+        cachedMatchPayload = { matches: Array.isArray(matches) ? matches : [], reportType };
+        try {
+          sessionStorage.setItem(MATCHES_STORAGE_KEY, JSON.stringify(cachedMatchPayload));
+        } catch (_) {}
+      }
 
       function closeReportMatchOverlay() {
         reportMatchOverlay.classList.add('hidden');
         reportMatchOverlay.classList.remove('flex');
         document.body.classList.remove('overflow-hidden');
-        if (!reportMatchPreviewPending) {
+        if (!reportMatchPreviewPending && !reportSubmitting) {
           reportSubmitButton.disabled = false;
           reportSubmitButton.querySelector('span').textContent = 'Submit & Match';
         }
@@ -441,6 +559,10 @@
         link.className = 'block focus:outline-none focus:ring-4 focus:ring-sky-500/30';
         link.href = `/items/${encodeURIComponent(match.id)}?fromReportMatch=1&reportType=${encodeURIComponent(reportType)}`;
         link.setAttribute('aria-label', `View possible match: ${match.item_name}`);
+        link.addEventListener('click', () => {
+          saveReportDraftSync();
+          if (cachedMatchPayload) saveCachedMatches(cachedMatchPayload.matches, cachedMatchPayload.reportType);
+        });
 
         const imageWrap = document.createElement('div');
         imageWrap.className = 'flex h-36 items-center justify-center overflow-hidden bg-slate-100 dark:bg-slate-700';
@@ -601,7 +723,28 @@
         return payload.matches;
       }
 
+      function renderReportMatchResults(matches, reportType) {
+        saveCachedMatches(matches, reportType);
+        if (Array.isArray(matches) && matches.length > 0) {
+          reportMatchCards.replaceChildren();
+          reportMatchError.classList.add('hidden');
+          reportMatchTitle.textContent = 'Possible matching items';
+          reportMatchDescription.textContent = `${matches.length} active ${reportType === 'lost' ? 'found' : 'lost'} report${matches.length === 1 ? '' : 's'} scored 80% or higher. Review each item before posting.`;
+          matches.forEach((match) => addReportMatchCard(match, reportType));
+          reportMatchProceedLabel.textContent = `None are mine — post this ${reportType} item`;
+          openReportMatchOverlay();
+        } else {
+          showNoReportMatches(reportType);
+          openReportMatchOverlay();
+        }
+      }
+
       reportMatchProceed.addEventListener('click', () => {
+        if (reportSubmitting) return;
+        if (photoProcessing) {
+          showReportMatchError('Please wait while your selected photos finish preparing.');
+          return;
+        }
         closeReportMatchOverlay();
         reportMatchPreviewPassed = true;
         reportForm.requestSubmit();
@@ -750,8 +893,46 @@
       }
 
       if (reportForm && questionsContainer) {
+        reportForm.addEventListener('input', () => saveReportDraftSync());
+        reportForm.addEventListener('change', () => saveReportDraftSync());
+        const cancelLink = document.getElementById('reportCancelLink');
+        if (cancelLink) {
+          cancelLink.addEventListener('click', clearSavedReportDraft);
+        }
+
         reportForm.addEventListener('submit', async (e) => {
-          if (reportMatchPreviewPassed) return;
+          if (reportSubmitting) {
+            e.preventDefault();
+            return;
+          }
+          if (photoProcessing) {
+            e.preventDefault();
+            if (photoUploadError) {
+              photoUploadError.textContent = 'Please wait while your selected photos finish preparing.';
+              photoUploadError.classList.remove('hidden');
+            }
+            return;
+          }
+          if (window.hanapPhotoHelper && window.hanapPhotoHelper.getTotalSize(photoInput) > window.hanapPhotoHelper.MAX_TOTAL_UPLOAD_BYTES) {
+            e.preventDefault();
+            if (photoUploadError) {
+              photoUploadError.textContent = 'Total photo upload size exceeds the 4 MB request limit. Select fewer or smaller photos.';
+              photoUploadError.classList.remove('hidden');
+            }
+            return;
+          }
+
+          if (reportMatchPreviewPassed) {
+            reportSubmitting = true;
+            reportSubmitButton.disabled = true;
+            reportMatchProceed.disabled = true;
+            reportMatchBack.disabled = true;
+            reportMatchClose.disabled = true;
+            reportSubmitButton.querySelector('span').textContent = 'Posting report…';
+            reportMatchProceedLabel.textContent = 'Posting report…';
+            saveReportDraftSync();
+            return;
+          }
           e.preventDefault();
           if (reportMatchPreviewPending) return;
 
@@ -774,6 +955,9 @@
             }
           }
 
+          saveReportDraftSync();
+          await saveReportDraftWithPhotos();
+
           reportMatchPreviewPending = true;
           reportSubmitButton.disabled = true;
           reportSubmitButton.querySelector('span').textContent = 'Checking for high matches…';
@@ -782,22 +966,12 @@
           try {
             const matches = await previewReportMatches();
             const reportType = document.getElementById('reportTypeInput').value;
-            if (matches.length > 0) {
-              reportMatchCards.replaceChildren();
-              reportMatchTitle.textContent = 'Possible matching items';
-              reportMatchDescription.textContent = `${matches.length} active ${reportType === 'lost' ? 'found' : 'lost'} report${matches.length === 1 ? '' : 's'} scored 80% or higher. Review each item before posting.`;
-              matches.forEach((match) => addReportMatchCard(match, reportType));
-              reportMatchProceedLabel.textContent = `None are mine — post this ${reportType} item`;
-              openReportMatchOverlay();
-            } else {
-              showNoReportMatches(reportType);
-              openReportMatchOverlay();
-            }
+            renderReportMatchResults(matches, reportType);
           } catch (error) {
             showReportMatchError(error.message || 'Unable to check for matching reports right now. Please retry or continue without the match check.', error.signInUrl || '');
           } finally {
             reportMatchPreviewPending = false;
-            if (reportMatchOverlay.classList.contains('hidden')) {
+            if (reportMatchOverlay.classList.contains('hidden') && !reportSubmitting) {
               reportSubmitButton.disabled = false;
               reportSubmitButton.querySelector('span').textContent = 'Submit & Match';
             }
@@ -820,17 +994,21 @@
         const subheading = document.getElementById('formSubheading');
 
         input.value = type;
+        if (reportForm) {
+          reportForm.action = `/items/report?type=${type === 'found' ? 'found' : 'lost'}`;
+        }
         if (type === 'lost') {
-          lostBtn.className = "px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 bg-gradient-to-r from-rose-600 to-rose-700 text-white shadow-[0_4px_14px_rgba(225,29,72,0.35)]";
-          foundBtn.className = "px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900 hover:bg-white/50";
+          if (lostBtn) lostBtn.className = "px-3.5 sm:px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap bg-gradient-to-r from-rose-600 to-rose-700 text-white shadow-[0_4px_14px_rgba(225,29,72,0.35)]";
+          if (foundBtn) foundBtn.className = "px-3.5 sm:px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900 hover:bg-white/50";
           heading.textContent = "Report a Lost Item";
           subheading.textContent = "Describe your lost item accurately to allow automated smart matching across campus.";
         } else {
-          foundBtn.className = "px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 bg-gradient-to-r from-[#2B5B84] to-[#1E40AF] text-white shadow-[0_4px_14px_rgba(43,91,132,0.35)]";
-          lostBtn.className = "px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 text-slate-600 hover:text-slate-900 hover:bg-white/50";
+          if (foundBtn) foundBtn.className = "px-3.5 sm:px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap bg-gradient-to-r from-[#2B5B84] to-[#1E40AF] text-white shadow-[0_4px_14px_rgba(43,91,132,0.35)]";
+          if (lostBtn) lostBtn.className = "px-3.5 sm:px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900 hover:bg-white/50";
           heading.textContent = "Report a Found Item";
           subheading.textContent = "Provide clear details and custody preferences so the rightful owner can verify it.";
         }
+        saveReportDraftSync();
       }
 
       function setLocation(loc) {
@@ -884,21 +1062,43 @@
         });
       }
 
-      function handlePhotoSelect(event) {
+      async function handlePhotoSelect(event) {
         const files = Array.from(event.target.files || []);
         photoUploadError.textContent = '';
         photoUploadError.classList.add('hidden');
 
-        if (files.length > MAX_REPORT_PHOTOS) {
+        if (!files.length) {
+          renderPhotoPreviews();
+          await saveReportDraftWithPhotos();
+          return;
+        }
+
+        if (window.hanapPhotoHelper) {
+          photoProcessing = true;
+          photoLabel.textContent = 'Preparing photos…';
+          try {
+            const result = await window.hanapPhotoHelper.processFiles(files, { maxPhotos: MAX_REPORT_PHOTOS });
+            if (!result.ok) {
+              window.hanapPhotoHelper.assignFilesToInput(photoInput, []);
+              photoUploadError.textContent = result.error;
+              photoUploadError.classList.remove('hidden');
+            } else {
+              window.hanapPhotoHelper.assignFilesToInput(photoInput, result.files);
+            }
+          } finally {
+            photoProcessing = false;
+          }
+        } else if (files.length > MAX_REPORT_PHOTOS) {
           photoInput.value = '';
           photoUploadError.textContent = `Choose no more than ${MAX_REPORT_PHOTOS} photos per report.`;
           photoUploadError.classList.remove('hidden');
         }
 
         renderPhotoPreviews();
+        await saveReportDraftWithPhotos();
       }
 
-      function removePhoto(index) {
+      async function removePhoto(index) {
         const files = Array.from(photoInput.files || []);
         files.splice(index, 1);
 
@@ -906,7 +1106,102 @@
         files.forEach((file) => transfer.items.add(file));
         photoInput.files = transfer.files;
         renderPhotoPreviews();
+        await saveReportDraftWithPhotos();
       }
+
+      async function restoreReportDraftAndMatches() {
+        const params = new URLSearchParams(window.location.search);
+        const shouldResumeMatches = params.get('resumeMatches') === '1';
+        const hasError = Boolean(params.get('error'));
+        const navEntries = typeof performance !== 'undefined' && typeof performance.getEntriesByType === 'function'
+          ? performance.getEntriesByType('navigation')
+          : [];
+        const isBackForward = navEntries[0] && navEntries[0].type === 'back_forward';
+
+        if (!shouldResumeMatches && !hasError && !isBackForward) {
+          return;
+        }
+
+        let draft = null;
+        try {
+          const rawDraft = sessionStorage.getItem(DRAFT_STORAGE_KEY);
+          if (rawDraft) draft = JSON.parse(rawDraft);
+        } catch (_) {}
+
+        if (draft && typeof draft === 'object') {
+          const canReportFound = <%= (user && user.role === 'guest') ? 'false' : 'true' %>;
+          const targetType = (draft.report_type === 'found' && canReportFound) ? 'found' : 'lost';
+          switchReportType(targetType);
+
+          const itemNameEl = document.getElementById('itemName');
+          const categoryEl = document.getElementById('categorySelect');
+          const locationEl = document.getElementById('campusLocation');
+          const descEl = document.getElementById('itemDescription');
+          if (itemNameEl && typeof draft.item_name === 'string') itemNameEl.value = draft.item_name;
+          if (categoryEl && typeof draft.category === 'string') categoryEl.value = draft.category;
+          if (locationEl && typeof draft.location_found_lost === 'string') locationEl.value = draft.location_found_lost;
+          if (descEl && typeof draft.description === 'string') descEl.value = draft.description;
+
+          if (draft.custody_mode) {
+            const radio = document.querySelector(`input[name="custody_mode"][value="${draft.custody_mode === 'security_desk' ? 'security_desk' : 'peer_meetup'}"]`);
+            if (radio) radio.checked = true;
+          }
+
+          if (questionsContainer && Array.isArray(draft.questions) && draft.questions.length > 0) {
+            const existingRows = questionsContainer.querySelectorAll('.question-row');
+            existingRows.forEach((row, idx) => {
+              if (idx > 0) row.remove();
+            });
+            const firstRow = questionsContainer.querySelector('.question-row');
+            if (firstRow) {
+              const firstQ = firstRow.querySelector('.ownership-challenge-input');
+              const firstA = firstRow.querySelector('.ownership-answer-input');
+              if (firstQ) firstQ.value = draft.questions[0].question || '';
+              if (firstA) firstA.value = draft.questions[0].answer || '';
+            }
+            for (let i = 1; i < Math.min(draft.questions.length, MAX_QUESTIONS); i += 1) {
+              addQuestionRow(draft.questions[i].question || '', draft.questions[i].answer || '');
+            }
+            updateQuestionsState();
+          }
+
+          if (Array.isArray(draft.photos) && draft.photos.length > 0 && photoInput) {
+            const restoredFiles = draft.photos.map(dataUrlToFile).filter(Boolean);
+            if (restoredFiles.length > 0 && window.hanapPhotoHelper) {
+              window.hanapPhotoHelper.assignFilesToInput(photoInput, restoredFiles);
+              renderPhotoPreviews();
+            }
+          }
+        }
+
+        if (shouldResumeMatches) {
+          let savedMatches = null;
+          try {
+            const rawMatches = sessionStorage.getItem(MATCHES_STORAGE_KEY);
+            if (rawMatches) savedMatches = JSON.parse(rawMatches);
+          } catch (_) {}
+
+          const cleanUrl = new URL(window.location.href);
+          cleanUrl.searchParams.delete('resumeMatches');
+          window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search);
+
+          const activeType = document.getElementById('reportTypeInput')?.value || 'lost';
+          if (savedMatches && Array.isArray(savedMatches.matches)) {
+            renderReportMatchResults(savedMatches.matches, savedMatches.reportType || activeType);
+          } else if (draft && draft.item_name && draft.location_found_lost && draft.description) {
+            try {
+              const matches = await previewReportMatches();
+              renderReportMatchResults(matches, activeType);
+            } catch (err) {
+              showReportMatchError(err.message || 'Unable to load matching reports.', err.signInUrl || '');
+            }
+          }
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        restoreReportDraftAndMatches();
+      });
     </script>
 </body>
 

@@ -332,10 +332,11 @@
 
     <!-- Bottom Quick Custody Intake Strip (from ZIP 1) -->
     <section class="p-4 sm:p-5 bg-white/70 backdrop-blur-2xl border border-white/80 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.03)] ring-1 ring-black/[0.02]">
-      <form class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" action="/admin/items/log" method="POST" enctype="multipart/form-data">
+      <form id="adminLogItemForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" action="/admin/items/log" method="POST" enctype="multipart/form-data">
         <% if (typeof csrfToken !== 'undefined' && csrfToken) { %>
           <input type="hidden" name="_csrf" value="<%= csrfToken %>"/>
         <% } %>
+        <input type="hidden" name="submission_token" id="adminSubmissionToken" value=""/>
         <div class="sm:col-span-2 lg:col-span-3">
           <h2 class="text-sm font-bold text-on-surface">Log Found Item at Security Desk</h2>
           <p class="text-xs text-on-surface-variant mt-1">Add the same details and private ownership check used for campus found-item reports.</p>
@@ -350,8 +351,9 @@
         <input class="w-full h-10 px-3.5 text-xs bg-white/60 border border-white/80 rounded-xl text-on-surface placeholder:text-on-surface-variant/70 focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all" name="location_found_lost" placeholder="Location found" maxlength="255" required type="text"/>
         <textarea class="w-full min-h-20 px-3.5 py-2.5 text-xs bg-white/60 border border-white/80 rounded-xl text-on-surface placeholder:text-on-surface-variant/70 focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all sm:col-span-2 lg:col-span-3" name="description" placeholder="Description, distinguishing marks, and other details" required></textarea>
         <label class="flex flex-col gap-1.5 text-xs font-semibold text-on-surface-variant">
-          Photos (up to 6)
-          <input class="w-full text-xs font-normal" accept="image/jpeg,image/png,image/webp" name="photos" type="file" multiple/>
+          Photos (up to 6, 5 MB max each)
+          <input id="adminPhotoInput" class="w-full text-xs font-normal" accept="image/jpeg,image/png,image/webp" name="photos" type="file" multiple/>
+          <span id="adminPhotoUploadError" class="hidden text-[11px] font-semibold text-rose-600" role="alert"></span>
         </label>
         <label class="flex flex-col gap-1.5 text-xs font-semibold text-on-surface-variant">
           Ownership question (optional)
@@ -367,7 +369,7 @@
           </div>
         </label>
         <div class="sm:col-span-2 lg:col-span-3 flex justify-end">
-        <button class="w-full sm:w-auto h-10 px-5 bg-gradient-to-r from-primary to-secondary hover:from-primary-container hover:to-secondary-container text-white text-xs font-semibold rounded-xl shrink-0 shadow-sm shadow-primary/30 hover:shadow-md transition-all flex items-center justify-center gap-1 cursor-pointer" type="submit">
+        <button id="adminLogItemBtn" class="w-full sm:w-auto h-10 px-5 bg-gradient-to-r from-primary to-secondary hover:from-primary-container hover:to-secondary-container text-white text-xs font-semibold rounded-xl shrink-0 shadow-sm shadow-primary/30 hover:shadow-md transition-all flex items-center justify-center gap-1 cursor-pointer" type="submit">
           <span>+ Log Item</span>
         </button>
         </div>
@@ -389,6 +391,7 @@
     </div>
   </footer>
 
+  <script src="/js/photoUploadHelper.js"></script>
   <script>
     function switchAdminTab(tab) {
       const tabs = ['posted', 'guest', 'disputes', 'surrendered'];
@@ -413,6 +416,57 @@
       const requestedTab = new URLSearchParams(window.location.search).get('tab');
       if (['posted', 'guest', 'disputes', 'surrendered'].includes(requestedTab)) {
         switchAdminTab(requestedTab);
+      }
+
+      const adminLogForm = document.getElementById('adminLogItemForm');
+      const adminPhotoInput = document.getElementById('adminPhotoInput');
+      const adminPhotoError = document.getElementById('adminPhotoUploadError');
+      const adminSubmitToken = document.getElementById('adminSubmissionToken');
+      const adminLogBtn = document.getElementById('adminLogItemBtn');
+      if (adminSubmitToken) {
+        adminSubmitToken.value = (window.crypto && typeof window.crypto.randomUUID === 'function')
+          ? window.crypto.randomUUID()
+          : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      }
+      const adminPhotoBinding = window.hanapPhotoHelper
+        ? window.hanapPhotoHelper.bindPhotoInput({
+            input: adminPhotoInput,
+            errorEl: adminPhotoError,
+            form: adminLogForm,
+            attachSubmitGuard: false
+          })
+        : null;
+      let adminLogSubmitting = false;
+
+      if (adminLogForm) {
+        adminLogForm.addEventListener('submit', (e) => {
+          if (adminLogSubmitting) {
+            e.preventDefault();
+            return;
+          }
+          if (adminPhotoBinding && adminPhotoBinding.isProcessing()) {
+            e.preventDefault();
+            if (adminPhotoError) {
+              adminPhotoError.textContent = 'Please wait while selected photos finish preparing.';
+              adminPhotoError.classList.remove('hidden');
+            }
+            return;
+          }
+          if (adminPhotoBinding && adminPhotoBinding.exceedsBudget()) {
+            e.preventDefault();
+            if (adminPhotoError) {
+              adminPhotoError.textContent = 'Total photo upload size exceeds the 4 MB request limit. Select fewer or smaller photos.';
+              adminPhotoError.classList.remove('hidden');
+            }
+            return;
+          }
+          adminLogSubmitting = true;
+          if (adminLogBtn) {
+            adminLogBtn.disabled = true;
+            const label = adminLogBtn.querySelector('span');
+            if (label) label.textContent = 'Logging Item…';
+          }
+        });
       }
     });
   </script>
