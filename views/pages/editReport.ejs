@@ -198,6 +198,7 @@
             </div>
           <% } %>
           <input class="w-full text-xs text-on-surface-variant" id="report-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple/>
+          <p id="editPhotoUploadError" class="hidden text-xs font-semibold text-rose-600" role="alert"></p>
           <p class="text-[11px] text-on-surface-variant">Keep up to 6 photos total (JPEG, PNG, or WebP; 5 MB max each). Check "Remove" under any photo above to delete it when saving.</p>
         </div>
 
@@ -344,6 +345,7 @@
     </div>
   </footer>
 
+  <script src="/js/photoUploadHelper.js"></script>
   <script>
     // Multi-Question Management in Edit View
     const questionsContainer = document.getElementById('questionsContainer');
@@ -495,8 +497,48 @@
     }
 
     const editForm = document.querySelector('form[action*="/items/"]');
+    const editPhotosInput = document.getElementById('report-photos');
+    const editPhotoError = document.getElementById('editPhotoUploadError');
+
+    function getKeptExistingPhotoCount() {
+      const totalExisting = <%= (typeof itemImages !== 'undefined' && Array.isArray(itemImages)) ? itemImages.length : 0 %>;
+      const checkedRemovals = document.querySelectorAll('input[name="remove_image_ids"]:checked').length;
+      return Math.max(0, totalExisting - checkedRemovals);
+    }
+
+    const editPhotoBinding = window.hanapPhotoHelper
+      ? window.hanapPhotoHelper.bindPhotoInput({
+          input: editPhotosInput,
+          errorEl: editPhotoError,
+          form: editForm,
+          getExistingCount: getKeptExistingPhotoCount,
+          attachSubmitGuard: false
+        })
+      : null;
+
     if (editForm && questionsContainer) {
+      let editSubmitting = false;
       editForm.addEventListener('submit', (e) => {
+        if (editSubmitting) {
+          e.preventDefault();
+          return;
+        }
+        if (editPhotoBinding && editPhotoBinding.isProcessing()) {
+          e.preventDefault();
+          if (editPhotoError) {
+            editPhotoError.textContent = 'Please wait while selected photos finish preparing.';
+            editPhotoError.classList.remove('hidden');
+          }
+          return;
+        }
+        if (editPhotoBinding && editPhotoBinding.exceedsBudget()) {
+          e.preventDefault();
+          if (editPhotoError) {
+            editPhotoError.textContent = 'Total photo upload size exceeds the 4 MB request limit. Select fewer or smaller photos.';
+            editPhotoError.classList.remove('hidden');
+          }
+          return;
+        }
         const rows = questionsContainer.querySelectorAll('.question-row');
         for (const row of rows) {
           const q = row.querySelector('.ownership-challenge-input').value.trim();
@@ -515,6 +557,12 @@
             }
             return;
           }
+        }
+        editSubmitting = true;
+        const saveBtn = document.getElementById('btn-save-report');
+        if (saveBtn) {
+          saveBtn.disabled = true;
+          saveBtn.textContent = 'Saving Changes…';
         }
       });
     }

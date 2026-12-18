@@ -119,6 +119,23 @@ async function showDashboardQuery6(params, values = [], connection = db) {
                          ORDER BY r.date_reported DESC LIMIT 4`, params);
 }
 
+async function findRecentDuplicateReport(params, values = [], connection = db) {
+    return connection.execute(`
+            SELECT r.id
+            FROM item_reports r
+            WHERE r.user_id = ?
+              AND r.report_type = ?
+              AND r.status = 'active'
+              AND LOWER(TRIM(r.item_name)) = LOWER(?)
+              AND r.category = ?
+              AND LOWER(TRIM(r.location_found_lost)) = LOWER(?)
+              AND LOWER(TRIM(r.description)) = LOWER(?)
+              AND TIMESTAMPDIFF(SECOND, r.date_reported, CURRENT_TIMESTAMP) BETWEEN -5 AND 20
+            ORDER BY r.id DESC
+            LIMIT 1
+        `, params);
+}
+
 async function createItemReport(params, imagePaths = []) {
     const connection = await db.getConnection();
     let transactionOpen = false;
@@ -484,5 +501,6 @@ module.exports = {
     showAdminAnalytics,
     description,
     createAdminItemReport: description,
+    findRecentDuplicateReport,
     flagStaleItems
 };

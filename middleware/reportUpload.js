@@ -74,7 +74,8 @@ function uploadReportPhotos(req, res, next) {
         const editMatch = req.path.match(/^\/items\/(\d+)\/edit$/);
         if (editMatch) return res.redirect(`/items/${editMatch[1]}/edit?error=${encodedMessage}`);
         if (req.path === '/admin/items/log') return res.redirect(`/admin/dashboard?tab=posted&error=${encodedMessage}`);
-        const reportType = req.query.type === 'found' ? 'found' : 'lost';
+        const requestedType = (req.body && req.body.report_type) || req.query.type;
+        const reportType = requestedType === 'found' ? 'found' : 'lost';
         return res.redirect(`/items/new?type=${reportType}&error=${encodedMessage}`);
     };
 

@@ -22,6 +22,87 @@ async function saveSession(req) {
     });
 }
 
+const inFlightReportSubmissions = new Map();
+
+function normalizeSubmissionToken(rawToken) {
+    if (typeof rawToken !== 'string') return '';
+    const trimmed = rawToken.trim();
+    return /^[a-zA-Z0-9_-]{8,128}$/.test(trimmed) ? trimmed : '';
+}
+
+function buildReportContentKey(userId, reportType, itemName, category, location, description) {
+    return [
+        String(userId || ''),
+        String(reportType || '').toLowerCase(),
+        String(itemName || '').trim().toLowerCase(),
+        String(category || '').trim().toLowerCase(),
+        String(location || '').trim().toLowerCase(),
+        String(description || '').trim().toLowerCase()
+    ].join('|');
+}
+
+async function runDeduplicatedReportInsert({ req, userId, submissionToken, reportType, itemName, category, location, description, executeInsert }) {
+    const token = normalizeSubmissionToken(submissionToken);
+    const sessionTokens = Array.isArray(req.session?.recentReportTokens) ? req.session.recentReportTokens : [];
+    if (token && sessionTokens.includes(token)) {
+        return { duplicate: true, result: null };
+    }
+
+    const tokenKey = token ? `token:${userId}:${token}` : '';
+    const contentKey = `content:${buildReportContentKey(userId, reportType, itemName, category, location, description)}`;
+
+    // Synchronous check BEFORE any await prevents TOCTOU race across concurrent requests
+    const pendingPromise = (tokenKey && inFlightReportSubmissions.get(tokenKey)) || inFlightReportSubmissions.get(contentKey);
+    if (pendingPromise) {
+        try {
+            const primaryOutcome = await pendingPromise;
+            if (primaryOutcome && !primaryOutcome.error) {
+                return { duplicate: true, result: primaryOutcome.result || null };
+            }
+        } catch (_) {
+            // If primary failed, let this caller check DB cleanly below
+        }
+        if (typeof itemReportModel.findRecentDuplicateReport === 'function') {
+            const [recentRows] = await itemReportModel.findRecentDuplicateReport([userId, reportType, itemName, category, location, description], []);
+            if (recentRows && recentRows.length > 0) {
+                return { duplicate: true, result: { insertId: recentRows[0].id } };
+            }
+        }
+    }
+
+    const workPromise = (async () => {
+        if (typeof itemReportModel.findRecentDuplicateReport === 'function') {
+            const [recentRows] = await itemReportModel.findRecentDuplicateReport([userId, reportType, itemName, category, location, description], []);
+            if (recentRows && recentRows.length > 0) {
+                return { duplicate: true, result: { insertId: recentRows[0].id } };
+            }
+        }
+
+        const [result] = await executeInsert();
+        if (token && req.session) {
+            const nextTokens = (Array.isArray(req.session.recentReportTokens) ? req.session.recentReportTokens : []).filter((t) => t !== token);
+            nextTokens.push(token);
+            req.session.recentReportTokens = nextTokens.slice(-15);
+            await saveSession(req);
+        }
+        return { duplicate: false, result };
+    })();
+
+    if (tokenKey) inFlightReportSubmissions.set(tokenKey, workPromise);
+    inFlightReportSubmissions.set(contentKey, workPromise);
+
+    try {
+        return await workPromise;
+    } finally {
+        if (tokenKey && inFlightReportSubmissions.get(tokenKey) === workPromise) {
+            inFlightReportSubmissions.delete(tokenKey);
+        }
+        if (inFlightReportSubmissions.get(contentKey) === workPromise) {
+            inFlightReportSubmissions.delete(contentKey);
+        }
+    }
+}
+
 const STALE_SWEEP_INTERVAL_MS = 15 * 60 * 1000;
 let lastStaleSweepAt = 0;
 let staleSweepInFlight = null;
@@ -448,7 +529,23 @@ const createItemReport = async (req, res) => {
     }));
 
     try {
-        await itemReportModel.createItemReport([req.session.user.id, reportType, itemName, category, description, location, secretChallenge, secretAnswer, custodyMode], imagePaths);
+        const outcome = await runDeduplicatedReportInsert({
+            req,
+            userId: req.session.user.id,
+            submissionToken: req.body?.submission_token,
+            reportType,
+            itemName,
+            category,
+            location,
+            description,
+            executeInsert: () => itemReportModel.createItemReport(
+                [req.session.user.id, reportType, itemName, category, description, location, secretChallenge, secretAnswer, custodyMode],
+                imagePaths
+            )
+        });
+        if (outcome.duplicate) {
+            await removeUploadedFiles(uploadedFiles);
+        }
 
         return res.redirect(`/dashboard?msg=${encodeURIComponent(`Successfully reported ${reportType} item: "${itemName}"`)}`);
     } catch (err) {
@@ -615,6 +712,11 @@ const createClaim = async (req, res) => {
     if (!Number.isSafeInteger(itemId) || itemId < 1) {
         return res.redirect('/dashboard?error=Invalid item ID.');
     }
+    const fromReportMatch = req.body && req.body.from_report_match === '1';
+    const reportReturnType = (req.body && ['lost', 'found'].includes(req.body.report_return_type)) ? req.body.report_return_type : '';
+    const matchReturnQuery = (fromReportMatch && reportReturnType)
+        ? `&fromReportMatch=1&reportType=${encodeURIComponent(reportReturnType)}`
+        : '';
     const rawProofAnswers = req.body.proof_answers;
     const rawProofDetails = req.body.proof_details;
     let claimantAnswers = [];
@@ -635,12 +737,12 @@ const createClaim = async (req, res) => {
         const item = itemRows[0];
 
         if (item.status !== 'active') {
-            return res.redirect(`/items/${itemId}?error=${encodeURIComponent('Claims can only be submitted for active item reports.')}`);
+            return res.redirect(`/items/${itemId}?error=${encodeURIComponent('Claims can only be submitted for active item reports.')}${matchReturnQuery}`);
         }
         const isLostReport = item.report_type === 'lost';
 
         if (item.user_id === req.session.user.id) {
-            return res.redirect(`/items/${itemId}?error=${encodeURIComponent('You cannot submit a claim on your own report.')}`);
+            return res.redirect(`/items/${itemId}?error=${encodeURIComponent('You cannot submit a claim on your own report.')}${matchReturnQuery}`);
         }
 
         // Check if claim already exists
@@ -655,7 +757,7 @@ const createClaim = async (req, res) => {
             const activePendingCount = Number(pendingCountRows[0]?.count || 0);
             if (activePendingCount >= 3) {
                 return res.redirect(
-                    `/items/${itemId}?error=${encodeURIComponent('You have reached the limit of 3 active pending claims. Please withdraw an existing claim in My Claims before submitting another.')}`
+                    `/items/${itemId}?error=${encodeURIComponent('You have reached the limit of 3 active pending claims. Please withdraw an existing claim in My Claims before submitting another.')}${matchReturnQuery}`
                 );
             }
         }
@@ -666,17 +768,17 @@ const createClaim = async (req, res) => {
         if (questions.length > 0) {
             const hasEmptyAnswer = questions.some((_, idx) => !claimantAnswers[idx] || claimantAnswers[idx].trim().length === 0);
             if (hasEmptyAnswer) {
-                return res.redirect(`/items/${itemId}?error=${encodeURIComponent('Please answer all verification challenge questions.')}`);
+                return res.redirect(`/items/${itemId}?error=${encodeURIComponent('Please answer all verification challenge questions.')}${matchReturnQuery}`);
             }
         } else {
             if (!claimantAnswers[0] || claimantAnswers[0].trim().length === 0) {
-                return res.redirect(`/items/${itemId}?error=${encodeURIComponent(isLostReport ? 'Please provide details about where and how you found the item.' : 'Proof of ownership details are required.')}`);
+                return res.redirect(`/items/${itemId}?error=${encodeURIComponent(isLostReport ? 'Please provide details about where and how you found the item.' : 'Proof of ownership details are required.')}${matchReturnQuery}`);
             }
         }
 
         const exceedsLength = claimantAnswers.some((a) => a.length > 500);
         if (exceedsLength) {
-            return res.redirect(`/items/${itemId}?error=${encodeURIComponent('Your answer must be 500 characters or fewer.')}`);
+            return res.redirect(`/items/${itemId}?error=${encodeURIComponent('Your answer must be 500 characters or fewer.')}${matchReturnQuery}`);
         }
 
         const matchResult = calculateMultiAnswerMatch(claimantAnswers, expectedAnswers);
@@ -684,7 +786,7 @@ const createClaim = async (req, res) => {
         if (!isLostReport && matchResult.hasChallenge && !matchResult.meetsThreshold) {
             req.session.answerMatchResult = { itemId, score: matchResult.score };
             await saveSession(req);
-            return res.redirect(`/items/${itemId}?error=${encodeURIComponent(`Your answer scored ${matchResult.score}%. A match of at least ${ANSWER_MATCH_THRESHOLD}% is required to file this claim.`)}`);
+            return res.redirect(`/items/${itemId}?error=${encodeURIComponent(`Your answer scored ${matchResult.score}%. A match of at least ${ANSWER_MATCH_THRESHOLD}% is required to file this claim.`)}${matchReturnQuery}`);
         }
 
         // Format proof details for storage
@@ -715,10 +817,10 @@ const createClaim = async (req, res) => {
         const successMsg = isLostReport
             ? 'Found claim submitted. You can now chat with the owner to coordinate handover.'
             : 'Claim submitted. You can now communicate with the finder.';
-        return res.redirect(`/items/${itemId}?msg=${encodeURIComponent(successMsg)}`);
+        return res.redirect(`/items/${itemId}?msg=${encodeURIComponent(successMsg)}${matchReturnQuery}`);
     } catch (err) {
         console.error('Claim submission error:', err);
-        return res.redirect(`/items/${itemId}?error=Failed to submit claim.`);
+        return res.redirect(`/items/${itemId}?error=Failed to submit claim.${matchReturnQuery}`);
     }
 };
 
@@ -1986,16 +2088,30 @@ const createAdminItemReport = async (req, res) => {
     }));
 
     try {
-        const [result] = await itemReportModel.description(
-            [user.id, itemName, category, description, location, secretChallenge, secretAnswer, user.id],
-            imagePaths
-        );
+        const outcome = await runDeduplicatedReportInsert({
+            req,
+            userId: user.id,
+            submissionToken: req.body?.submission_token,
+            reportType: 'found',
+            itemName,
+            category,
+            location,
+            description,
+            executeInsert: () => itemReportModel.description(
+                [user.id, itemName, category, description, location, secretChallenge, secretAnswer, user.id],
+                imagePaths
+            )
+        });
 
-        await logAudit(
-            user.id,
-            `Admin logged office turned-in item #${result.insertId} ("${itemName}")`,
-            req.ip
-        );
+        if (outcome.duplicate) {
+            await removeUploadedFiles(uploadedFiles);
+        } else {
+            await logAudit(
+                user.id,
+                `Admin logged office turned-in item #${outcome.result.insertId} ("${itemName}")`,
+                req.ip
+            );
+        }
 
         return res.redirect('/admin/dashboard?tab=posted&msg=Office item logged and broadcasted to campus.');
     } catch (err) {

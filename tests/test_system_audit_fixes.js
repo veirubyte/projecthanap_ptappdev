@@ -573,6 +573,125 @@ async function runTests() {
         }
         console.log('✅ PASS: Express HTTP integration checks verified.');
 
+        // 7. QA Bug Fixes: Duplicate Submission Guard, Match Return Flow, Photo Validation & Navbar Layout
+        console.log('\n--- Test 7: QA Regression Checks (Deduplication, Draft/Match Return, Photo Limits, Navbar) ---');
+        {
+            const originalCreateReport = itemReportModel.createItemReport;
+            const originalFindDuplicate = itemReportModel.findRecentDuplicateReport;
+            const originalCreateClaimLookup = itemReportModel.createClaim;
+            const originalClaimExists = claimModel.createClaim;
+            let insertCalls = 0;
+
+            try {
+                itemReportModel.createItemReport = async () => {
+                    insertCalls += 1;
+                    await new Promise((r) => setTimeout(r, 25));
+                    return [{ insertId: 900 + insertCalls }, []];
+                };
+                itemReportModel.findRecentDuplicateReport = async () => [insertCalls > 0 ? [{ id: 901 }] : [], []];
+
+                const sharedSession = {
+                    user: { id: 44, role: 'student' },
+                    save(cb) { if (typeof cb === 'function') cb(null); }
+                };
+                const makeReportReq = (token) => ({
+                    method: 'POST',
+                    ip: '127.0.0.1',
+                    query: { type: 'lost' },
+                    files: [],
+                    session: sharedSession,
+                    body: {
+                        report_type: 'lost',
+                        item_name: 'School ID',
+                        category: 'IDs & Cards',
+                        location_found_lost: 'Auditorium',
+                        description: 'Elara Easton ID card',
+                        custody_mode: 'peer_meetup',
+                        submission_token: token
+                    }
+                });
+
+                const resA = createMockRes();
+                const resB = createMockRes();
+                await Promise.all([
+                    itemController.createItemReport(makeReportReq('dup-token-123456'), resA),
+                    itemController.createItemReport(makeReportReq('dup-token-123456'), resB)
+                ]);
+                assert.strictEqual(insertCalls, 1, 'Concurrent duplicate submission must insert only 1 report');
+                assert(resA.redirectUrl.startsWith('/dashboard?msg='), 'Primary report must redirect cleanly');
+                assert(resB.redirectUrl.startsWith('/dashboard?msg='), 'Duplicate concurrent request must redirect cleanly without creating a 2nd post');
+
+                const resC = createMockRes();
+                await itemController.createItemReport(makeReportReq('different-token-999'), resC);
+                assert.strictEqual(insertCalls, 1, 'Recent identical submission within 20s must not insert a duplicate row');
+
+                // Verify createClaim preserves fromReportMatch query context on redirect
+                itemReportModel.createClaim = async () => [[{ id: 40, status: 'found' === 'active' ? 'active' : 'active', report_type: 'found', user_id: 99, secret_challenge: 'Color?', secret_answer: 'Blue' }], []];
+                claimModel.createClaim = async () => [[], []];
+                const claimReq = createMockReq({
+                    params: { id: '40' },
+                    session: { user: { id: 44, role: 'student' } },
+                    body: { from_report_match: '1', report_return_type: 'lost', proof_details: 'Wrong answer' }
+                });
+                const claimRes = createMockRes();
+                claimRes._req = claimReq;
+                await itemController.createClaim(claimReq, claimRes);
+                assert(claimRes.redirectUrl.includes('fromReportMatch=1&reportType=lost'), 'createClaim redirect must preserve Back to High Match Items context');
+            } finally {
+                itemReportModel.createItemReport = originalCreateReport;
+                itemReportModel.findRecentDuplicateReport = originalFindDuplicate;
+                itemReportModel.createClaim = originalCreateClaimLookup;
+                claimModel.createClaim = originalClaimExists;
+            }
+
+            // View & client helper checks
+            const photoHelperJs = fs.readFileSync(path.join(ROOT_DIR, 'public', 'js', 'photoUploadHelper.js'), 'utf8');
+            assert(photoHelperJs.includes('MAX_TOTAL_UPLOAD_BYTES = 3.8 * 1024 * 1024'), 'Photo helper must cap total payload below Vercel 4.5 MB limit');
+            assert(photoHelperJs.includes('Each photo must be 5 MB or smaller.'), 'Photo helper must preserve exact 5 MB warning message');
+
+            const reportItemSource = fs.readFileSync(path.join(PAGES_DIR, 'reportItem.ejs'), 'utf8');
+            assert(reportItemSource.includes('id="reportSubmissionToken"'), 'reportItem.ejs must include submission_token input');
+            assert(reportItemSource.includes('/js/photoUploadHelper.js'), 'reportItem.ejs must load shared photoUploadHelper');
+            assert(reportItemSource.includes('restoreReportDraftAndMatches'), 'reportItem.ejs must restore saved draft and match modal on resumeMatches=1');
+
+            const editReportSource = fs.readFileSync(path.join(PAGES_DIR, 'editReport.ejs'), 'utf8');
+            assert(editReportSource.indexOf('/js/photoUploadHelper.js') < editReportSource.indexOf('hanapPhotoHelper.bindPhotoInput'), 'editReport.ejs must load photoUploadHelper before inline script');
+
+            const postDetailHtml = ejs.render(
+                fs.readFileSync(path.join(PAGES_DIR, 'postDetail.ejs'), 'utf8'),
+                {
+                    ...sharedViewLocals,
+                    user: { id: 44, full_name: 'Tester One', email: 't@my.cspc.edu.ph', role: 'student' },
+                    item: { id: 40, user_id: 99, report_type: 'found', item_name: 'Keys', category: 'Keys & Lanyards', location_found_lost: 'Library', description: 'Blue lanyard', status: 'active', date_reported: new Date() },
+                    itemImages: [],
+                    existingClaim: null,
+                    challenges: ['Color?'],
+                    hasConfiguredChallenge: true,
+                    answerMatchScore: null,
+                    answerMatchThreshold: 75,
+                    similar: [],
+                    fromReportMatches: true,
+                    reportReturnType: 'lost'
+                },
+                { filename: path.join(PAGES_DIR, 'postDetail.ejs') }
+            );
+            assert(postDetailHtml.includes('href="/items/new?type=lost&amp;resumeMatches=1"'), 'Back to High Match Items must link to /items/new?type=...&resumeMatches=1');
+            assert(postDetailHtml.includes('name="from_report_match" value="1"'), 'Claim form must preserve from_report_match state');
+
+            const adminNavHtml = ejs.render(
+                fs.readFileSync(path.join(ROOT_DIR, 'views', 'partials', 'navbar.ejs'), 'utf8'),
+                {
+                    ...sharedViewLocals,
+                    user: { id: 1, full_name: 'John Paul Rendon', email: 'admin@cspc.edu.ph', role: 'admin' },
+                    isAdmin: true,
+                    active: 'admin-audit-logs'
+                },
+                { filename: path.join(ROOT_DIR, 'views', 'partials', 'navbar.ejs') }
+            );
+            assert(adminNavHtml.includes('lg:hidden 2xl:inline'), 'Desktop admin navbar must keep subtitle compact below 2xl so Audit Logs never clips at 1280px');
+        }
+        console.log('✅ PASS: All QA regression checks passed.');
+
         console.log('\n================================================================');
         console.log('🏆 ALL SYSTEM AUDIT REGRESSION & INTEGRATION TESTS PASSED');
         console.log('================================================================');

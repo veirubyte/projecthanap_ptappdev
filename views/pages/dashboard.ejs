@@ -850,7 +850,20 @@
           updateResults(url, false);
         });
       })();
+
     </script>
   <% } %>
+  <script>
+    (function clearCompletedReportDraft() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const msg = String(params.get('msg') || '');
+        if (msg.startsWith('Successfully reported ')) {
+          sessionStorage.removeItem('hanap_report_draft_v1');
+          sessionStorage.removeItem('hanap_report_matches_v1');
+        }
+      } catch (_) {}
+    })();
+  </script>
 </body>
 </html>
