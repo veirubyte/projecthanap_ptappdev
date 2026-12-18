@@ -1,9 +1,13 @@
 const { generateAssistantReply } = require('../services/geminiAssistant');
+const { generateGroqReply } = require('../services/groqAssistant');
 const { getHanapFallbackReply, getShortcutReply } = require('../services/hanapFallback');
 
 const MAX_MESSAGES = 12;
 const MAX_MESSAGE_LENGTH = 1000;
 const MAX_HISTORY_LENGTH = 6000;
+const FAILOVER_CODES = new Set([
+    'GEMINI_QUOTA_ERROR', 'GEMINI_TIMEOUT', 'GEMINI_PROVIDER_ERROR', 'GEMINI_NETWORK_ERROR'
+]);
 
 function validateMessages(messages) {
     if (!Array.isArray(messages) || messages.length === 0 || messages.length > MAX_MESSAGES) {
@@ -47,10 +51,21 @@ async function chat(req, res) {
     const shortcut = getShortcutReply(messages[messages.length - 1].text);
     if (shortcut) return res.json({ reply: shortcut, source: 'guide' });
 
+    // Leave time for the browser to receive an answer before its 20s timeout.
+    const deadline = Date.now() + 17500;
     try {
         const reply = await generateAssistantReply(messages);
         return res.json({ reply, source: 'gemini' });
     } catch (error) {
+        if (FAILOVER_CODES.has(error.code)) {
+            try {
+                const reply = await generateGroqReply(messages, deadline);
+                if (reply) return res.json({ reply, source: 'groq' });
+            } catch (groqError) {
+                // Provider errors may contain credentials or chat content.
+                console.warn('HANAP Groq request failed', groqError.name);
+            }
+        }
         if (!error.retryAfter || error.status) {
             console.warn('HANAP assistant using built-in help:', error.code, error.status);
         }

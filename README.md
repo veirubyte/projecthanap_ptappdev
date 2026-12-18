@@ -139,7 +139,8 @@ The full System Requirements Specification is maintained in [`docs/REQUIREMENTS.
 - **Contextual Support Widget:** Floating AI assistant launcher (`views/partials/assistantWidget.ejs`) available to authenticated users across the portal.
 - **Google Gemini Integration:** Powered by `@google/genai` (`gemini-3.6-flash`) with strict system instructions (`services/geminiAssistant.js`), rate limiting, and privacy guardrails that prevent disclosure of private database records.
 - The chat accepts up to 15 messages per minute per signed-in account on each server instance. The two suggested questions use the built-in guide without calling Gemini.
-- If the primary model times out or returns a server error, the assistant tries `gemini-3.1-flash-lite` and uses it for the next minute. A Gemini quota error pauses generation on that instance for the suggested retry interval (60 seconds by default). The widget identifies built-in help when generation is unavailable.
+- When the primary model times out or returns a server error, the assistant tries `gemini-3.1-flash-lite` and uses it for the next minute. A Gemini quota error skips directly to the other provider and pauses Gemini on that instance for the suggested retry interval (60 seconds by default).
+- When Gemini reaches its quota or stays unavailable after a network failure, timeout or server error, HANAP can send recent chat context to [Groq](https://console.groq.com/docs/models) using `openai/gpt-oss-20b`. To enable it, add a [Groq API key](https://console.groq.com/keys) as `GROQ_API_KEY` in Vercel's server environment and redeploy. If the key is absent or both providers are unavailable, the widget identifies built-in help.
 
 ### 6. UI/UX Design System
 - **Aurora Glass Aesthetics:** Built with Tailwind CSS, backdrop blurs, frosted glass panels, and smooth micro-interactions.
@@ -383,6 +384,7 @@ Project HANAP is architected for zero-downtime serverless deployment:
 | `NODE_ENV` | `production` |
 | `GEMINI_API_KEY` | Google Gemini API Key |
 | `GEMINI_MODEL` | `gemini-3.6-flash` |
+| `GROQ_API_KEY` | Optional server-side key for the backup AI provider |
 
 ---
 
