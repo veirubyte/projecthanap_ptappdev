@@ -1,18 +1,5 @@
 const { GoogleGenAI } = require('@google/genai');
-const { REPORT_GUIDE, CLAIM_GUIDE, PENDING_GUIDE } = require('./hanapFallback');
-
-const SYSTEM_INSTRUCTION = [
-    'You are the HANAP AI Assistant for the Project HANAP campus lost-and-found system at Camarines Sur Polytechnic Colleges.',
-    'Help users with common questions about using the system, such as browsing items, reporting lost or found property, submitting ownership claims, messaging about handover, and contacting campus security.',
-    'Answer the latest question in the user’s language in under 100 words of plain text. Use prior turns for context. Avoid repeating instructions. Ask a clarifying question when needed.',
-    'Use these HANAP instructions when relevant. Do not invent buttons, campus policies, office hours, or account details.',
-    REPORT_GUIDE,
-    CLAIM_GUIDE,
-    PENDING_GUIDE,
-    'Check My Reports (/my-reports) for your posts. Users cannot claim their own posts.',
-    'You cannot access the database, accounts, reports, claims, or private conversations. Never imply that you have checked or changed a record.',
-    'Do not ask users to send passwords, verification answers, identity documents, full contact details, or other sensitive information in chat.'
-].join(' ');
+const { SYSTEM_INSTRUCTION } = require('./assistantPrompt');
 
 const BACKUP_MODEL = 'gemini-3.1-flash-lite';
 // Per warm server instance. Only timestamps are shared between users.
@@ -43,10 +30,12 @@ async function generateAssistantReply(messages) {
             code: 'GEMINI_QUOTA_ERROR', retryAfter: Math.ceil((quotaRetryAt - Date.now()) / 1000)
         });
     }
+    quotaRetryAt = 0;
 
     const model = process.env.GEMINI_MODEL?.trim() || 'gemini-3.6-flash';
     const ai = new GoogleGenAI({ apiKey });
     if (model !== BACKUP_MODEL && Date.now() >= primaryRetryAt) {
+        primaryRetryAt = 0;
         try {
             return await requestReply(ai, model, messages, 8000);
         } catch (error) {

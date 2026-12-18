@@ -10,6 +10,7 @@ const route = require('../routes/assistantRoutes').stack.find(layer => layer.rou
 const limiter = route.route.stack[1].handle;
 process.env.GEMINI_API_KEY = 'test-only';
 process.env.GEMINI_MODEL = 'gemini-3.6-flash';
+delete process.env.GROQ_API_KEY;
 
 function ask(text) {
     return chat({ body: { messages: [{ role: 'user', text }] } }, {
@@ -90,6 +91,64 @@ test('a provider timeout switches models and quota backoff avoids repeated reque
     now += 40000;
     await ask('Where is Settings?');
     assert.match(calls[4], /gemini-3.6-flash/);
+});
+
+test('Gemini quota switches to Groq, handles both limits, then returns to Gemini', async t => {
+    process.env.GROQ_API_KEY = 'test-groq';
+    t.after(() => { delete process.env.GROQ_API_KEY; });
+    let now = Date.now();
+    t.mock.method(Date, 'now', () => now);
+    const calls = [];
+    const history = [
+        { role: 'user', text: 'Can I report a wallet?' },
+        { role: 'model', text: 'Yes, use Report an Item.' },
+        { role: 'user', text: 'Can I attach photos?' }
+    ];
+    t.mock.method(global, 'fetch', async (url, init) => {
+        calls.push({ url: String(url), init });
+        if (calls.length === 1) return Response.json({ error: { code: 429 } }, { status: 429 });
+        if (calls.length === 2) return Response.json({ choices: [{ message: { content: 'Yes.' } }] });
+        if (calls.length === 3) return new Response('', { status: 429, headers: { 'Retry-After': '10' } });
+        if (calls.length === 4) return Response.json({ choices: [] });
+        return Response.json({ candidates: [{ content: { parts: [{ text: 'Back online' }] } }] });
+    });
+    const result = await chat({ body: { messages: history } }, { json: payload => payload });
+    assert.deepEqual(result, { reply: 'Yes.', source: 'groq' });
+    const backup = calls[1];
+    assert.equal(backup.url, 'https://api.groq.com/openai/v1/chat/completions');
+    assert.equal(backup.init.headers.Authorization, 'Bearer test-groq');
+    const body = JSON.parse(backup.init.body);
+    assert.equal(body.model, 'openai/gpt-oss-20b');
+    assert.deepEqual(body.messages.map(m => m.role), ['system', 'user', 'assistant', 'user']);
+    assert.equal(body.messages[3].content, history[2].text);
+    assert.equal((await ask('Where is the catalog?')).source, 'fallback');
+    assert.equal(calls[2].url, backup.url);
+    assert.equal((await ask('Where is my profile?')).source, 'fallback');
+    assert.equal(calls.length, 3);
+    now += 11000;
+    assert.equal((await ask('Can I search?')).source, 'fallback');
+    assert.equal(calls[3].url, backup.url);
+    now += 50000;
+    assert.equal((await ask('What is HANAP?')).source, 'gemini');
+    assert.match(calls[4].url, /gemini-3.6-flash/);
+});
+
+test('Groq is used after both Gemini models time out, never for a blocked reply', async t => {
+    process.env.GROQ_API_KEY = 'test-groq';
+    t.after(() => { delete process.env.GROQ_API_KEY; });
+    const calls = [];
+    t.mock.method(global, 'fetch', async url => {
+        calls.push(String(url));
+        if (calls.length === 1) return Response.json({ promptFeedback: { blockReason: 'SAFETY' } });
+        if (calls.length <= 3) throw new DOMException('timeout', 'AbortError');
+        throw new Error('simulated Groq outage');
+    });
+    assert.equal((await ask('Question one')).source, 'fallback');
+    assert.equal(calls.length, 1);
+    assert.equal((await ask('Question two')).source, 'fallback');
+    assert.match(calls[1], /gemini-3.6-flash/);
+    assert.match(calls[2], /gemini-3.1-flash-lite/);
+    assert.match(calls[3], /api\.groq\.com/);
 });
 
 test('long conversations stay valid and malformed responses do not poison follow-ups', async () => {
