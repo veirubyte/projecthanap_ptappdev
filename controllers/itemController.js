@@ -556,7 +556,10 @@ const createItemReport = async (req, res) => {
 };
 
 const showGuestClaimGuide = async (req, res) => {
-    const rawCase = typeof req.query.case === 'string' ? req.query.case.trim() : '';
+    const rawCaseCandidate = (typeof req.query.case === 'string' && req.query.case.trim())
+        ? req.query.case
+        : (typeof req.query.case_id === 'string' ? req.query.case_id : '');
+    const rawCase = typeof rawCaseCandidate === 'string' ? rawCaseCandidate.trim() : '';
     const caseIdInt = parseInt(rawCase, 10);
     let caseItem = null;
 
@@ -686,6 +689,13 @@ const previewOwnershipMatch = async (req, res) => {
             return res.status(404).json({ error: 'Item not found' });
         }
         const item = rows[0];
+        if (isGuest(req.session?.user) && item.report_type !== 'lost') {
+            return res.status(403).json({
+                error: 'Guest accounts must verify found-item claims through the Campus Security Desk.',
+                code: 'GUEST_SECURITY_DESK_ONLY',
+                redirectUrl: `/claims/guest-claim?case=${itemId}`
+            });
+        }
         const expectedAnswers = parseChallenges(item.secret_answer);
         // If the item has no secret challenge, verification is bypassed (100% confidence)
         if (expectedAnswers.length === 0 || !item.secret_challenge) {
@@ -743,6 +753,10 @@ const createClaim = async (req, res) => {
 
         if (item.user_id === req.session.user.id) {
             return res.redirect(`/items/${itemId}?error=${encodeURIComponent('You cannot submit a claim on your own report.')}${matchReturnQuery}`);
+        }
+
+        if (isGuest(req.session.user) && !isLostReport) {
+            return res.redirect(`/claims/guest-claim?case=${itemId}`);
         }
 
         // Check if claim already exists

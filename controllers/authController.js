@@ -173,7 +173,7 @@ async function saveSession(req) {
 }
 
 async function establishAuthenticatedSession(req, res, sessionUser, explicitNextUrl = null) {
-    const candidateNext = explicitNextUrl || req.session?.returnTo || '';
+    const candidateNext = typeof explicitNextUrl === 'string' ? explicitNextUrl : (req.session?.returnTo || '');
     const destination = resolvePostLoginRedirect(candidateNext, isAdmin(sessionUser));
 
     if (req.session && typeof req.session.regenerate === 'function') {
@@ -222,6 +222,7 @@ const showLogin = (req, res) => {
         delete req.session.mfaCooldownUntil;
         delete req.session.mfaAttemptsRemaining;
         delete req.session.validMfaCodeHashes;
+        delete req.session.returnTo;
     }
 
     // If already authenticated, redirect immediately based on authoritative database role
@@ -233,11 +234,16 @@ const showLogin = (req, res) => {
         return res.redirect('/dashboard');
     }
 
+    const isMfaPending = Boolean(req.session?.pendingMfaUser);
+    if (req.session && !isMfaPending) {
+        delete req.session.returnTo;
+    }
+
     const category = req.session?.pendingMfaCategory ||
         (req.query.category === 'guest' ? 'guest' : 'institution');
     const email = typeof req.query.registered_email === 'string' ? req.query.registered_email : (req.query.email || '');
     const nextUrl = getSafeInternalPath(
-        typeof req.query.next === 'string' ? req.query.next : (req.session?.returnTo || ''),
+        typeof req.query.next === 'string' ? req.query.next : (isMfaPending ? (req.session?.returnTo || '') : ''),
         ''
     );
     const authRequired = typeof req.query.auth_required === 'string' ? req.query.auth_required : '';
@@ -287,8 +293,11 @@ const startGoogleLogin = async (req, res) => {
         const client = createGoogleOAuthClient(config);
         const { codeVerifier, codeChallenge } = await client.generateCodeVerifierAsync();
         const category = req.query.category === 'guest' ? 'guest' : 'institution';
+        if (req.session && !req.session.pendingMfaUser) {
+            delete req.session.returnTo;
+        }
         const returnTo = getSafeInternalPath(
-            typeof req.query.next === 'string' ? req.query.next : (req.session?.returnTo || ''),
+            typeof req.query.next === 'string' ? req.query.next : '',
             ''
         );
         const oauthState = {
@@ -454,7 +463,13 @@ const googleLoginCallback = async (req, res) => {
         };
         const [mfaRows] = await userModel.loginQuery2([sessionUser.id], []);
         const mfaEnabled = mfaRows.length > 0 && Boolean(mfaRows[0].mfa_enabled);
-        const returnTo = oauthState.returnTo || req.session?.returnTo || '';
+        const returnTo = getSafeInternalPath(
+            typeof oauthState.returnTo === 'string' ? oauthState.returnTo : '',
+            ''
+        );
+        if (req.session) {
+            delete req.session.returnTo;
+        }
 
         if (mfaEnabled && !isDeviceTrustedForUser(req, sessionUser.id)) {
             const result = await issueCode(sessionUser.id, sessionUser.email);
@@ -487,6 +502,7 @@ const login = async (req, res) => {
             delete req.session.mfaCooldownUntil;
             delete req.session.mfaAttemptsRemaining;
             delete req.session.validMfaCodeHashes;
+            delete req.session.returnTo;
             await saveSession(req);
         }
         return res.redirect('/login');
@@ -500,6 +516,12 @@ const login = async (req, res) => {
     if (req.session?.pendingMfaUser) {
         const pendingUser = req.session.pendingMfaUser;
         const category = req.session.pendingMfaCategory || 'institution';
+        const rawMfaNext = (typeof req.body.next === 'string' && req.body.next.trim())
+            ? req.body.next
+            : ((typeof req.query.next === 'string' && req.query.next.trim())
+                ? req.query.next
+                : (req.session?.returnTo || ''));
+        const mfaNextUrl = getSafeInternalPath(rawMfaNext, '');
 
         try {
             if (req.body.resend_code === '1') {
@@ -510,6 +532,7 @@ const login = async (req, res) => {
                 await saveSession(req);
                 return renderLogin(res, {
                     category,
+                    nextUrl: mfaNextUrl,
                     mfaPending: true,
                     mfaEmail: maskEmail(pendingUser.email),
                     mfaCooldownSeconds: result.retryAfterSeconds,
@@ -527,7 +550,7 @@ const login = async (req, res) => {
             req.session.mfaAttemptsRemaining = verification.attemptsRemaining;
             if (verification.status === 'verified') {
                 recordDevice2FaVerification(req, res, pendingUser.id);
-                return await establishAuthenticatedSession(req, res, pendingUser);
+                return await establishAuthenticatedSession(req, res, pendingUser, mfaNextUrl);
             }
 
             if (verification.status === 'not_pending') {
@@ -538,6 +561,7 @@ const login = async (req, res) => {
                 await saveSession(req);
                 return renderLogin(res, {
                     category,
+                    nextUrl: mfaNextUrl,
                     mfaPending: true,
                     mfaEmail: maskEmail(pendingUser.email),
                     mfaCooldownSeconds: reissue.retryAfterSeconds || 30,
@@ -562,6 +586,7 @@ const login = async (req, res) => {
 
             return renderLogin(res, {
                 category,
+                nextUrl: mfaNextUrl,
                 mfaPending: true,
                 mfaEmail: maskEmail(pendingUser.email),
                 mfaCooldownSeconds: req.session.mfaCooldownUntil
@@ -576,6 +601,7 @@ const login = async (req, res) => {
             if (error.code === 'SMTP_CONFIGURATION_MISSING') {
                 return renderLogin(res, {
                     category,
+                    nextUrl: mfaNextUrl,
                     mfaPending: true,
                     mfaEmail: maskEmail(pendingUser.email),
                     mfaCooldownSeconds: req.session.mfaCooldownUntil
@@ -588,6 +614,7 @@ const login = async (req, res) => {
             }
             return renderLogin(res, {
                 category,
+                nextUrl: mfaNextUrl,
                 mfaPending: true,
                 mfaEmail: maskEmail(pendingUser.email),
                 mfaCooldownSeconds: req.session.mfaCooldownUntil
@@ -600,10 +627,15 @@ const login = async (req, res) => {
         }
     }
 
+    if (req.session) {
+        delete req.session.returnTo;
+    }
     const rawCategory = typeof req.body.category === 'string' ? req.body.category.trim().toLowerCase() : 'institution';
     const category = rawCategory === 'guest' ? 'guest' : 'institution';
     const nextUrl = getSafeInternalPath(
-        typeof req.body.next === 'string' ? req.body.next : (typeof req.query.next === 'string' ? req.query.next : (req.session?.returnTo || '')),
+        (typeof req.body.next === 'string' && req.body.next.trim())
+            ? req.body.next
+            : (typeof req.query.next === 'string' ? req.query.next : ''),
         ''
     );
     const email = typeof req.body.email === 'string' ? req.body.email.trim() : '';

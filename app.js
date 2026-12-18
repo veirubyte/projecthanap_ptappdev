@@ -38,6 +38,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 
 const fs = require('fs');
 const { rateLimiter, csrfTokenInjector, csrfProtection } = require('./config/security');
+const { applyNoStoreHeaders } = require('./middleware/auth');
 const viewLocals = require('./middleware/viewLocals');
 const { reportUploadBeforeCsrf } = require('./middleware/reportUpload');
 const DatabaseSessionStore = require('./config/sessionStore');
@@ -147,6 +148,20 @@ app.use(session({
     }
 }));
 
+// Prevent browser/proxy caching and BFCache retention of authenticated views
+app.use((req, res, next) => {
+    const reqPath = req.path || '';
+    const isStaticOrUpload = reqPath.startsWith('/uploads')
+        || reqPath.startsWith('/css/')
+        || reqPath.startsWith('/js/')
+        || reqPath.startsWith('/images/')
+        || /\.(?:css|js|png|jpg|jpeg|gif|svg|ico|webp|woff2?|ttf|map)$/i.test(reqPath);
+    if (req.session?.user && !isStaticOrUpload) {
+        applyNoStoreHeaders(res);
+    }
+    next();
+});
+
 // Attach view locals (user, isAdmin, unreadNotificationCount)
 app.use(viewLocals);
 
@@ -169,6 +184,17 @@ const CSRF_EXEMPT = new Set([
 ]);
 app.use((req, res, next) => {
     if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+    if (req.method === 'POST' && req.path === '/api/assistant/chat') {
+        const suppliedCsrf = req.headers['x-csrf-token'] || req.headers['csrf-token'] || req.body?._csrf;
+        const hasSuppliedCsrf = typeof suppliedCsrf === 'string' && suppliedCsrf.trim().length > 0;
+        if (hasSuppliedCsrf && !req.session?.user) {
+            return res.status(401).json({
+                error: 'Your session has expired. Please sign in to use the HANAP assistant.',
+                code: 'AUTH_REQUIRED',
+                loginUrl: '/login?auth_required=1'
+            });
+        }
+    }
     if (CSRF_EXEMPT.has(req.path)) return next();
     return csrfProtection(req, res, next);
 });

@@ -186,7 +186,7 @@ async function showItemDetailsQuery2(params, values = [], connection = db) {
 }
 
 async function previewOwnershipMatch(params, values = [], connection = db) {
-    return connection.execute('SELECT secret_answer, secret_challenge FROM item_reports WHERE id = ?', params);
+    return connection.execute('SELECT r.report_type, r.secret_answer, r.secret_challenge FROM item_reports r WHERE r.id = ?', params);
 }
 
 async function createClaim(params, values = [], connection = db) {
