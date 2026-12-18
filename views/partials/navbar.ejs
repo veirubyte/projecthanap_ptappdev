@@ -3,25 +3,25 @@
   const isAdminUser = (typeof isAdmin !== 'undefined') ? Boolean(isAdmin) : (typeof user !== 'undefined' && user && user.role === 'admin');
 %>
 <!-- Floating Glass Navbar Dock -->
-<header class="app-navbar sticky top-2 sm:top-4 z-50 px-2 sm:px-6 xl:px-8 mb-4 sm:mb-6 w-full">
-  <div class="max-w-[1440px] mx-auto rounded-2xl sm:rounded-full bg-white/85 backdrop-blur-xl border border-white/80 shadow-[0_6px_28px_rgba(15,23,42,0.06)] px-2.5 sm:px-6 py-2 sm:py-2.5 min-h-[58px] sm:min-h-[68px] flex items-center justify-between gap-1.5 sm:gap-4 transition-all">
+<header class="app-navbar sticky top-2 sm:top-4 z-50 px-2 sm:px-4 xl:px-8 mb-4 sm:mb-6 w-full">
+  <div class="max-w-[1440px] w-full min-w-0 mx-auto rounded-2xl sm:rounded-full bg-white/90 backdrop-blur-xl border border-white/80 shadow-[0_6px_28px_rgba(15,23,42,0.06)] px-2.5 sm:px-4 xl:px-6 py-2 sm:py-2.5 min-h-[58px] sm:min-h-[68px] flex items-center justify-between gap-1.5 sm:gap-2.5 xl:gap-4 transition-all">
     
     <!-- Left: Brand and responsive navigation menu -->
-    <div id="mobileNavContainer" class="relative shrink-0">
-    <a id="mobileNavToggle" aria-controls="mobileNavDropdown" aria-expanded="false" class="flex items-center gap-2 sm:gap-3.5 group shrink-0" href="<%= isAdminUser ? '/admin/dashboard' : '/dashboard' %>">
-      <div class="navbar-brand-icon w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-[#E5F0FD] dark:bg-white/95 flex items-center justify-center p-1 sm:p-1.5 shadow-xs group-hover:scale-105 transition-transform">
-        <img src="/images/logo-icon.png" alt="Project HANAP Logo" class="w-6 h-6 sm:w-8 sm:h-8 object-contain" />
+    <div id="mobileNavContainer" class="relative min-w-0 shrink-0">
+    <a id="mobileNavToggle" aria-controls="mobileNavDropdown" aria-expanded="false" class="flex items-center gap-2 sm:gap-2.5 xl:gap-3.5 group min-w-0" href="<%= isAdminUser ? '/admin/dashboard' : '/dashboard' %>">
+      <div class="navbar-brand-icon w-9 h-9 sm:w-10 sm:h-10 xl:w-11 xl:h-11 rounded-xl sm:rounded-2xl bg-[#E5F0FD] dark:bg-white/95 flex items-center justify-center p-1 sm:p-1.5 shadow-xs group-hover:scale-105 transition-transform shrink-0">
+        <img src="/images/logo-icon.png" alt="Project HANAP Logo" class="w-6 h-6 sm:w-7 sm:h-7 xl:w-8 xl:h-8 object-contain" />
       </div>
-      <div class="flex flex-col">
-        <div class="flex items-center gap-1.5 sm:gap-2 leading-none">
-          <span class="navbar-brand-title font-bold tracking-tight text-[#1E3A5F] text-sm sm:text-lg">Project HANAP</span>
-          <span class="navbar-brand-badge px-1.5 sm:px-2 py-0.5 rounded-md bg-[#EEF2F6] text-[#64748B] text-[9px] sm:text-[11px] font-bold uppercase tracking-wider hidden xs:inline-block">CSPC</span>
+      <div class="flex flex-col min-w-0">
+        <div class="flex items-center gap-1.5 xl:gap-2 leading-none">
+          <span class="navbar-brand-title font-bold tracking-tight text-[#1E3A5F] text-sm sm:text-base xl:text-lg whitespace-nowrap">Project HANAP</span>
+          <span class="navbar-brand-badge px-1.5 xl:px-2 py-0.5 rounded-md bg-[#EEF2F6] text-[#64748B] text-[9px] xl:text-[11px] font-bold uppercase tracking-wider hidden sm:inline-block lg:hidden xl:inline-block">CSPC</span>
         </div>
-        <span class="navbar-brand-subtitle text-xs text-[#64748B] font-medium leading-none mt-1 hidden sm:inline">Campus Lost &amp; Found Portal</span>
+        <span class="navbar-brand-subtitle text-xs text-[#64748B] font-medium leading-none mt-1 hidden sm:inline lg:hidden xl:inline whitespace-nowrap">Campus Lost &amp; Found Portal</span>
       </div>
-      <span class="material-symbols-outlined text-[17px] text-slate-400 transition-transform lg:hidden" aria-hidden="true">expand_more</span>
+      <span class="material-symbols-outlined text-[17px] text-slate-400 transition-transform lg:hidden shrink-0" aria-hidden="true">expand_more</span>
     </a>
-    <nav id="mobileNavDropdown" aria-label="Mobile primary navigation" aria-hidden="true" class="hidden lg:hidden absolute left-0 top-full mt-2 w-64 max-w-[calc(100vw-1rem)] rounded-2xl bg-white/95 dark:bg-[#111C2E] backdrop-blur-2xl border border-slate-200/80 dark:border-[#2C3B50] shadow-xl p-2 z-[60]">
+    <nav id="mobileNavDropdown" aria-label="Mobile primary navigation" aria-hidden="true" class="hidden lg:hidden absolute left-0 top-full mt-2 w-64 max-w-[calc(100vw-1rem)] rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-[#2C3B50] shadow-2xl ring-1 ring-slate-900/5 p-2 z-[60]">
       <% if (isAdminUser) { %>
         <a href="/admin/dashboard" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors <%= (typeof active !== 'undefined' && active === 'admin-dashboard') ? 'bg-sky-50 dark:bg-slate-800 text-[#09436B] dark:text-sky-300' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#172438]' %>">
           <span class="material-symbols-outlined text-[18px]">dashboard</span><span>Dashboard</span>
@@ -75,50 +75,50 @@
     </div>
 
     <!-- Center: Primary Navigation Links (Inline, single-line capsule track) -->
-    <nav class="hidden lg:flex items-center flex-nowrap shrink-0 gap-1 p-1 bg-[#F4F7FB] rounded-full border border-slate-100/90 shadow-2xs whitespace-nowrap">
+    <nav class="hidden lg:flex items-center flex-nowrap min-w-0 max-w-full overflow-x-auto hanap-hide-scrollbar gap-0.5 xl:gap-1 p-1 bg-[#F4F7FB] rounded-full border border-slate-100/90 shadow-2xs whitespace-nowrap">
       <% if (isAdminUser) { %>
         <!-- Admin Dedicated Direct Links (Guest, student, and staff links hidden) -->
-        <a href="/admin/dashboard" class="whitespace-nowrap inline-flex items-center gap-1.5 shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'admin-dashboard') ? 'bg-white text-[#09436B] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">
-          <span class="material-symbols-outlined text-[17px]">dashboard</span>
+        <a href="/admin/dashboard" class="whitespace-nowrap inline-flex items-center gap-1 xl:gap-1.5 shrink-0 px-2.5 xl:px-3.5 2xl:px-4 py-1.5 xl:py-2 rounded-full text-xs xl:text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'admin-dashboard') ? 'bg-white text-[#09436B] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">
+          <span class="material-symbols-outlined text-[15px] xl:text-[17px]">dashboard</span>
           <span>Dashboard</span>
         </a>
-        <a href="/admin/handover" class="whitespace-nowrap inline-flex items-center gap-1.5 shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'admin-handover') ? 'bg-white text-[#09436B] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">
-          <span class="material-symbols-outlined text-[17px]">inventory_2</span>
+        <a href="/admin/handover" class="whitespace-nowrap inline-flex items-center gap-1 xl:gap-1.5 shrink-0 px-2.5 xl:px-3.5 2xl:px-4 py-1.5 xl:py-2 rounded-full text-xs xl:text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'admin-handover') ? 'bg-white text-[#09436B] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">
+          <span class="material-symbols-outlined text-[15px] xl:text-[17px]">inventory_2</span>
           <span>Handover</span>
         </a>
-        <a href="/admin/users" class="whitespace-nowrap inline-flex items-center gap-1.5 shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'admin-users') ? 'bg-white text-[#09436B] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">
-          <span class="material-symbols-outlined text-[17px]">group</span>
+        <a href="/admin/users" class="whitespace-nowrap inline-flex items-center gap-1 xl:gap-1.5 shrink-0 px-2.5 xl:px-3.5 2xl:px-4 py-1.5 xl:py-2 rounded-full text-xs xl:text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'admin-users') ? 'bg-white text-[#09436B] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">
+          <span class="material-symbols-outlined text-[15px] xl:text-[17px]">group</span>
           <span>Users</span>
         </a>
-        <a href="/admin/reports" class="whitespace-nowrap inline-flex items-center gap-1.5 shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'admin-reports') ? 'bg-white text-[#09436B] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">
-          <span class="material-symbols-outlined text-[17px]">archive</span>
+        <a href="/admin/reports" class="whitespace-nowrap inline-flex items-center gap-1 xl:gap-1.5 shrink-0 px-2.5 xl:px-3.5 2xl:px-4 py-1.5 xl:py-2 rounded-full text-xs xl:text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'admin-reports') ? 'bg-white text-[#09436B] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">
+          <span class="material-symbols-outlined text-[15px] xl:text-[17px]">archive</span>
           <span>Archive</span>
         </a>
-        <a href="/admin/analytics" class="whitespace-nowrap inline-flex items-center gap-1.5 shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'admin-analytics') ? 'bg-white text-[#09436B] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">
-          <span class="material-symbols-outlined text-[17px]">monitoring</span>
+        <a href="/admin/analytics" class="whitespace-nowrap inline-flex items-center gap-1 xl:gap-1.5 shrink-0 px-2.5 xl:px-3.5 2xl:px-4 py-1.5 xl:py-2 rounded-full text-xs xl:text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'admin-analytics') ? 'bg-white text-[#09436B] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">
+          <span class="material-symbols-outlined text-[15px] xl:text-[17px]">monitoring</span>
           <span>Analytics &amp; P2P</span>
         </a>
-        <a href="/admin/audit-logs" class="whitespace-nowrap inline-flex items-center gap-1.5 shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'admin-audit-logs') ? 'bg-white text-[#09436B] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">
-          <span class="material-symbols-outlined text-[17px]">policy</span>
+        <a href="/admin/audit-logs" class="whitespace-nowrap inline-flex items-center gap-1 xl:gap-1.5 shrink-0 px-2.5 xl:px-3.5 2xl:px-4 py-1.5 xl:py-2 rounded-full text-xs xl:text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'admin-audit-logs') ? 'bg-white text-[#09436B] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">
+          <span class="material-symbols-outlined text-[15px] xl:text-[17px]">policy</span>
           <span>Audit Logs</span>
         </a>
       <% } else { %>
         <!-- Guest, Student, and Staff Navigation Links -->
-        <a href="/dashboard" class="whitespace-nowrap inline-flex items-center shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'dashboard') ? 'bg-white text-[#1E3A5F] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">Dashboard</a>
-        <a href="/catalog" class="whitespace-nowrap inline-flex items-center shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'catalog') ? 'bg-white text-[#1E3A5F] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">Browse Catalog</a>
-        <a href="/items/new" class="whitespace-nowrap inline-flex items-center gap-1.5 shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && (active === 'report-lost' || active === 'report-found' || active === 'report-item')) ? 'bg-white text-[#1E3A5F] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">
-          <span class="material-symbols-outlined text-[17px]">add_circle</span>
+        <a href="/dashboard" class="whitespace-nowrap inline-flex items-center shrink-0 px-2.5 xl:px-3.5 2xl:px-4 py-1.5 xl:py-2 rounded-full text-xs xl:text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'dashboard') ? 'bg-white text-[#1E3A5F] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">Dashboard</a>
+        <a href="/catalog" class="whitespace-nowrap inline-flex items-center shrink-0 px-2.5 xl:px-3.5 2xl:px-4 py-1.5 xl:py-2 rounded-full text-xs xl:text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'catalog') ? 'bg-white text-[#1E3A5F] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">Browse Catalog</a>
+        <a href="/items/new" class="whitespace-nowrap inline-flex items-center gap-1 xl:gap-1.5 shrink-0 px-2.5 xl:px-3.5 2xl:px-4 py-1.5 xl:py-2 rounded-full text-xs xl:text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && (active === 'report-lost' || active === 'report-found' || active === 'report-item')) ? 'bg-white text-[#1E3A5F] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">
+          <span class="material-symbols-outlined text-[15px] xl:text-[17px]">add_circle</span>
           <span>Report Item</span>
         </a>
         <% if (typeof user !== 'undefined' && user) { %>
-          <a href="/claims" class="whitespace-nowrap inline-flex items-center shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'claims') ? 'bg-white text-[#1E3A5F] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">Claims</a>
-          <a href="/my-reports" class="whitespace-nowrap inline-flex items-center shrink-0 px-4 py-2 rounded-full text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'my-reports') ? 'bg-white text-[#1E3A5F] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">My Reports</a>
+          <a href="/claims" class="whitespace-nowrap inline-flex items-center shrink-0 px-2.5 xl:px-3.5 2xl:px-4 py-1.5 xl:py-2 rounded-full text-xs xl:text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'claims') ? 'bg-white text-[#1E3A5F] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">Claims</a>
+          <a href="/my-reports" class="whitespace-nowrap inline-flex items-center shrink-0 px-2.5 xl:px-3.5 2xl:px-4 py-1.5 xl:py-2 rounded-full text-xs xl:text-sm font-semibold transition-all <%= (typeof active !== 'undefined' && active === 'my-reports') ? 'bg-white text-[#1E3A5F] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.06)] border border-slate-100' : 'text-slate-600 hover:text-slate-900' %>">My Reports</a>
         <% } %>
       <% } %>
     </nav>
 
     <!-- Right Controls: Theme Toggle, Notifications, Account Dropdown & Authentication -->
-    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+    <div class="flex items-center gap-1 sm:gap-2 xl:gap-3 shrink-0 min-w-0">
       
       <!-- Quick Theme Toggle Button (1-Click Switch) -->
       <button 
@@ -162,22 +162,22 @@
                 <span><%= (user.full_name || 'U').substring(0, 2).toUpperCase() %></span>
               <% } %>
             </div>
-            <div class="hidden md:flex flex-col text-left leading-tight whitespace-nowrap">
+            <div class="hidden md:flex flex-col text-left leading-tight whitespace-nowrap min-w-0">
               <div class="flex items-center gap-1.5 whitespace-nowrap">
-                <span class="font-bold text-slate-800 text-xs sm:text-sm max-w-[120px] truncate whitespace-nowrap"><%= user.full_name %></span>
+                <span class="font-bold text-slate-800 text-xs xl:text-sm max-w-[82px] xl:max-w-[120px] truncate whitespace-nowrap"><%= user.full_name %></span>
                 <span class="px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold capitalize whitespace-nowrap shrink-0">
                   <%= isAdminUser ? 'Admin' : (user.role === 'student' ? 'Student' : (user.role === 'staff' ? 'Staff' : 'Guest')) %>
                 </span>
               </div>
-              <span class="text-[10px] text-slate-400 font-medium whitespace-nowrap">CSPC Account</span>
+              <span class="text-[10px] text-slate-400 font-medium whitespace-nowrap md:hidden xl:inline">CSPC Account</span>
             </div>
-            <span class="material-symbols-outlined text-[16px] sm:text-[18px] text-slate-400 group-hover:text-slate-700 transition-transform duration-200" id="userMenuChevron">expand_more</span>
+            <span class="material-symbols-outlined text-[16px] sm:text-[18px] text-slate-400 group-hover:text-slate-700 transition-transform duration-200 shrink-0" id="userMenuChevron">expand_more</span>
           </button>
 
           <!-- User Account Dropdown Menu -->
           <div 
             id="userMenuDropdown" 
-            class="hidden absolute right-0 top-12 sm:top-14 w-64 rounded-2xl bg-white/95 backdrop-blur-2xl border border-slate-200/80 shadow-[0_16px_40px_rgba(15,23,42,0.12)] p-2 z-50 flex flex-col gap-1 transition-all"
+            class="hidden absolute right-0 top-12 sm:top-14 w-64 max-w-[calc(100vw-1rem)] rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 shadow-2xl p-2 z-50 flex flex-col gap-1 transition-all"
           >
             <!-- User Header Card inside Dropdown -->
             <div class="p-3 rounded-xl bg-slate-50/80 border border-slate-100 flex items-center gap-3">

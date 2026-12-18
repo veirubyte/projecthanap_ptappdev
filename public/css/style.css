@@ -455,6 +455,10 @@ svg.lucide:not([class*="w-"]):not([class*="h-"]),
   height: 0 !important;
 }
 
+select.appearance-none {
+  background-image: none !important;
+}
+
 /* ==============================================================================
  * NIGHT MODE (html.dark) GLOBAL THEME OVERRIDES
  * Enables the Night Mode toggle in navbar & settings to work across all pages
@@ -522,6 +526,11 @@ html.dark body:not(.landing-page):not(.login-page):not(.register-page) .app-navb
 html.dark body:not(.landing-page):not(.login-page):not(.register-page) .app-navbar nav {
   background-color: #1e293b !important;
   border-color: #334155 !important;
+}
+
+html.dark body:not(.landing-page):not(.login-page):not(.register-page) .app-navbar #mobileNavDropdown {
+  background-color: #0f172a !important;
+  border-color: #2c3b50 !important;
 }
 
 html.dark body:not(.landing-page):not(.login-page):not(.register-page) .app-navbar nav a {

@@ -105,24 +105,24 @@
         </div>
       </div>
 
-      <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <a href="/catalog" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 self-start sm:self-auto">
           <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
           <span>Back to Catalog</span>
         </a>
-        <div class="flex flex-wrap items-center justify-end gap-2 w-full sm:w-auto">
+        <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2 w-full sm:w-auto">
           <% if (user) { %>
-            <a href="/items/new?type=lost" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition">
+            <a href="/items/new?type=lost" class="w-full sm:w-auto text-center px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition">
               Report Lost Item
             </a>
-            <a href="/dashboard" class="px-5 py-2.5 rounded-xl bg-[#09436B] text-white text-xs font-bold shadow-xs hover:bg-[#204667] transition">
+            <a href="/dashboard" class="w-full sm:w-auto text-center px-5 py-2.5 rounded-xl bg-[#09436B] text-white text-xs font-bold shadow-xs hover:bg-[#204667] transition">
               Return to Dashboard
             </a>
           <% } else { %>
-            <a href="/login?next=%2Fclaims%2Fguest-claim" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition">
+            <a href="/login?next=%2Fclaims%2Fguest-claim" class="w-full sm:w-auto text-center px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50 transition">
               Sign In (Student / Staff)
             </a>
-            <a href="/login?category=guest&next=%2Fclaims%2Fguest-claim" class="px-5 py-2.5 rounded-xl bg-[#09436B] text-white text-xs font-bold shadow-xs hover:bg-[#204667] transition">
+            <a href="/login?category=guest&next=%2Fclaims%2Fguest-claim" class="w-full sm:w-auto text-center px-5 py-2.5 rounded-xl bg-[#09436B] text-white text-xs font-bold shadow-xs hover:bg-[#204667] transition">
               Sign In as Guest
             </a>
           <% } %>
