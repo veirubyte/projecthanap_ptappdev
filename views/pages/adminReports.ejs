@@ -411,6 +411,7 @@
 
     document.querySelectorAll('.row-approve-btn').forEach(btn => {
       btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
         const itemId = btn.getAttribute('data-id');
         try {
           if (itemId) {
@@ -427,6 +428,8 @@
             }
             if (!res.ok) throw new Error('Request failed');
           }
+          btn.disabled = true;
+          btn.setAttribute('aria-disabled', 'true');
           btn.textContent = 'Approved';
           btn.className = 'px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold transition-all shadow-sm';
           if (batchApproveBtn && document.querySelectorAll('.row-approve-btn').length === 0) {

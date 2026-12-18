@@ -843,6 +843,7 @@ const login = async (req, res) => {
             return renderLogin(res, {
                 category,
                 email,
+                nextUrl,
                 errorTitle: 'Email service not configured',
                 errorMessage: 'The sign-in code cannot be sent yet. Configure SMTP_HOST, SMTP_PORT, SMTP_USER, and SMTP_PASSWORD in .env, then restart HANAP.'
             });
@@ -850,6 +851,7 @@ const login = async (req, res) => {
         return renderLogin(res, {
             category,
             email,
+            nextUrl,
             errorTitle: 'System error',
             errorMessage: 'Unable to process your sign in at this time. Please try again later.',
             status: 500
