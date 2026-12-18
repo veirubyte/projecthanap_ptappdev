@@ -66,14 +66,14 @@
           <section class="rounded-2xl p-3 sm:p-4 bg-white/85 backdrop-blur-xl border border-white/90 shadow-[0_4px_24px_rgba(15,23,42,0.04)]" aria-label="Catalog search and filters">
             <form id="catalogFilterForm" method="GET" action="/catalog" class="flex flex-wrap items-center gap-2.5">
               <input id="catalogTypeFilter" type="hidden" name="type" value="<%= activeFilters.type %>"/>
-              <label class="relative flex-1 basis-[240px]">
+              <label class="relative w-full sm:w-auto sm:flex-1 sm:basis-[240px]">
                 <span class="sr-only">Search campus items and locations</span>
                 <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[18px] pointer-events-none">search</span>
                 <input id="catalogSearch" type="search" name="q" value="<%= activeFilters.q %>" placeholder="Search campus items, locations..."
                        class="w-full h-11 pl-11 pr-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/15"/>
               </label>
 
-              <div class="flex items-center rounded-xl border border-slate-200 bg-slate-50/80 p-1" role="group" aria-label="Filter by item type">
+              <div class="grid grid-cols-3 sm:flex items-center w-full sm:w-auto text-center rounded-xl border border-slate-200 bg-slate-50/80 p-1" role="group" aria-label="Filter by item type">
                 <a data-catalog-type="" href="/catalog?type=&category=<%= encodeURIComponent(activeFilters.category) %>&period=<%= encodeURIComponent(activeFilters.period) %>&q=<%= encodeURIComponent(activeFilters.q) %>"
                    aria-current="<%= activeFilters.type ? 'false' : 'page' %>"
                    class="rounded-lg px-3.5 py-2 text-[11px] font-bold transition <%= activeFilters.type ? 'text-slate-600 hover:bg-white' : 'bg-[#09436B] text-white shadow-sm' %>">All</a>
@@ -107,7 +107,7 @@
                 <span class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[17px] pointer-events-none">expand_more</span>
               </label>
 
-              <button type="submit" class="h-11 px-4 rounded-xl bg-[#09436B] hover:bg-[#154E77] text-white text-[11px] font-bold shadow-sm transition inline-flex items-center justify-center gap-1.5">
+              <button type="submit" class="w-full sm:w-auto h-11 px-4 rounded-xl bg-[#09436B] hover:bg-[#154E77] text-white text-[11px] font-bold shadow-sm transition inline-flex items-center justify-center gap-1.5 cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">filter_list</span>
                 <span>Filter</span>
               </button>
@@ -575,13 +575,13 @@
         <div class="w-full min-w-0 md:flex-1">
         <form id="dashboardFeedFilterForm" method="GET" action="/dashboard" class="flex flex-wrap items-center gap-2.5 md:justify-end">
           <input type="hidden" name="period" value="week"/>
-          <div class="relative">
-            <input id="dashboardFeedSearch" type="text" name="q" value="<%= activeFilters.q %>" placeholder="Search item, location..." class="w-48 sm:w-64 h-10 pl-9 pr-4 rounded-full bg-slate-50/80 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3B82F6] focus:bg-white shadow-2xs transition"/>
+          <div class="relative w-full sm:w-auto">
+            <input id="dashboardFeedSearch" type="text" name="q" value="<%= activeFilters.q %>" placeholder="Search item, location..." class="w-full sm:w-64 h-10 pl-9 pr-4 rounded-full bg-slate-50/80 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#3B82F6] focus:bg-white shadow-2xs transition"/>
             <span class="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-base">search</span>
           </div>
 
-          <div class="relative">
-            <select id="dashboardFeedTypeFilter" name="type" class="h-10 pl-3.5 pr-8 rounded-full bg-slate-50/80 border border-slate-200 text-xs text-slate-700 font-bold focus:outline-none shadow-2xs appearance-none cursor-pointer">
+          <div class="relative flex-1 sm:flex-none min-w-[130px]">
+            <select id="dashboardFeedTypeFilter" name="type" class="w-full sm:w-auto h-10 pl-3.5 pr-8 rounded-full bg-slate-50/80 border border-slate-200 text-xs text-slate-700 font-bold focus:outline-none shadow-2xs appearance-none cursor-pointer">
               <option value="">All Types</option>
               <option value="lost" <%= activeFilters.type === 'lost' ? 'selected' : '' %>>Lost Only</option>
               <option value="found" <%= activeFilters.type === 'found' ? 'selected' : '' %>>Found Only</option>
@@ -589,8 +589,8 @@
             <span class="material-symbols-outlined absolute right-2.5 top-2.5 text-slate-400 text-sm pointer-events-none">expand_more</span>
           </div>
 
-          <div class="relative">
-            <select id="dashboardFeedCategoryFilter" name="category" class="h-10 pl-3.5 pr-8 rounded-full bg-slate-50/80 border border-slate-200 text-xs text-slate-700 font-bold focus:outline-none shadow-2xs appearance-none cursor-pointer">
+          <div class="relative flex-1 sm:flex-none min-w-[140px]">
+            <select id="dashboardFeedCategoryFilter" name="category" class="w-full sm:w-auto h-10 pl-3.5 pr-8 rounded-full bg-slate-50/80 border border-slate-200 text-xs text-slate-700 font-bold focus:outline-none shadow-2xs appearance-none cursor-pointer">
               <option value="">All Categories</option>
               <% categories.forEach(cat => { %>
                 <option value="<%= cat %>" <%= activeFilters.category === cat ? 'selected' : '' %>><%= cat %></option>
@@ -599,7 +599,7 @@
             <span class="material-symbols-outlined absolute right-2.5 top-2.5 text-slate-400 text-sm pointer-events-none">expand_more</span>
           </div>
 
-          <button type="submit" class="h-10 px-5 rounded-full bg-[#09436B] hover:bg-[#154E77] text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+          <button type="submit" class="w-full sm:w-auto h-10 px-5 rounded-full bg-[#09436B] hover:bg-[#154E77] text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
             <span class="material-symbols-outlined text-sm">filter_list</span>
             <span>Filter</span>
           </button>

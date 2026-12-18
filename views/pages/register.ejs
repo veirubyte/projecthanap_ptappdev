@@ -52,11 +52,11 @@
 
   <!-- Floating Frosted Glass Registration Portal -->
   <main
-    class="w-full max-w-[1020px] bg-white/80 backdrop-blur-xl rounded-[28px] shadow-[0_24px_50px_-12px_rgba(15,23,42,0.08),0_10px_20px_-8px_rgba(43,91,132,0.05),0_0_0_1px_rgba(226,232,240,0.8)] border border-white/90 overflow-hidden flex flex-col md:flex-row relative z-10">
+    class="w-full max-w-2xl lg:max-w-[1040px] bg-white/80 backdrop-blur-xl rounded-[28px] shadow-[0_24px_50px_-12px_rgba(15,23,42,0.08),0_10px_20px_-8px_rgba(43,91,132,0.05),0_0_0_1px_rgba(226,232,240,0.8)] border border-white/90 overflow-hidden flex flex-col lg:flex-row relative z-10">
 
     <!-- LEFT SHOWCASE: Frosted glass panel with floating feature pills -->
     <aside
-      class="hidden md:flex md:w-[38%] bg-gradient-to-br from-[#EBF3FB]/90 via-[#E4EFF9]/80 to-[#D8E8F8]/70 backdrop-blur-xl border-b md:border-b-0 md:border-r border-white/70 p-8 md:p-10 flex-col justify-between relative overflow-hidden select-none">
+      class="hidden lg:flex lg:w-[38%] bg-gradient-to-br from-[#EBF3FB]/90 via-[#E4EFF9]/80 to-[#D8E8F8]/70 backdrop-blur-xl border-b lg:border-b-0 lg:border-r border-white/70 p-8 lg:p-10 flex-col justify-between relative overflow-hidden select-none">
       <div class="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-white to-transparent"></div>
       <div>
         <!-- Logo & Brand Header -->
@@ -109,11 +109,11 @@
     </aside>
 
     <!-- RIGHT PANEL: Registration Form -->
-    <section class="w-full md:w-[62%] p-4 sm:p-8 md:p-10 flex flex-col justify-center">
+    <section class="w-full lg:w-[62%] p-4 sm:p-8 lg:p-10 flex flex-col justify-center">
       <div class="max-w-[540px] w-full mx-auto space-y-5">
 
-        <!-- Compact Mobile Brand Header (< md only) -->
-        <div class="md:hidden flex items-center justify-between pb-3.5 mb-2 border-b border-slate-200/60">
+        <!-- Compact Mobile Brand Header (< lg only) -->
+        <div class="lg:hidden flex items-center justify-between pb-3.5 mb-2 border-b border-slate-200/60">
           <a href="/" class="flex items-center gap-2.5">
             <div
               class="w-9 h-9 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-center p-1">
@@ -151,13 +151,13 @@
           <div class="w-full bg-[#F1F5F9] p-1.5 rounded-2xl flex items-center border border-slate-200/80 shadow-inner"
             role="tablist" aria-label="Account Role Selection">
             <button
-              class="flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-center transition-all cursor-pointer <%= (typeof category !== 'undefined' && category === 'guest') ? 'text-slate-500 hover:text-slate-800' : 'text-[#2B5B84] bg-white shadow-xs' %>"
+              class="flex-1 py-2.5 px-2.5 sm:px-4 rounded-xl text-xs sm:text-sm font-bold text-center whitespace-nowrap transition-all cursor-pointer <%= (typeof category !== 'undefined' && category === 'guest') ? 'text-slate-500 hover:text-slate-800' : 'text-[#2B5B84] bg-white shadow-xs' %>"
               id="tab-institution" data-reg-category="institution" type="button" role="tab"
               aria-selected="<%= (typeof category === 'undefined' || category !== 'guest') %>">
               CSPC Student / Staff
             </button>
             <button
-              class="flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold text-center transition-all cursor-pointer <%= (typeof category !== 'undefined' && category === 'guest') ? 'text-[#2B5B84] bg-white shadow-xs' : 'text-slate-500 hover:text-slate-800' %>"
+              class="flex-1 py-2.5 px-2.5 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold text-center whitespace-nowrap transition-all cursor-pointer <%= (typeof category !== 'undefined' && category === 'guest') ? 'text-[#2B5B84] bg-white shadow-xs' : 'text-slate-500 hover:text-slate-800' %>"
               id="tab-guest" data-reg-category="guest" type="button" role="tab"
               aria-selected="<%= (typeof category !== 'undefined' && category === 'guest') %>">
               Guest
@@ -263,7 +263,7 @@
                   <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider"
                     for="institutionalRole">Account Type *</label>
                   <select id="institutionalRole" name="institutional_role"
-                    class="w-full h-10 px-3.5 rounded-xl bg-white/90 border border-slate-200/90 text-slate-900 text-sm focus:outline-none focus:border-[#3B82F6] focus:ring-4 focus:ring-[#3B82F6]/15"
+                    class="w-full h-10 px-3.5 rounded-xl bg-white/90 border border-slate-200/90 text-slate-900 text-sm focus:outline-none focus:border-[#3B82F6] focus:ring-4 focus:ring-[#3B82F6]/15 truncate"
                     <%=(typeof category==='undefined' || category !=='guest' ) ? 'required' : '' %>>
                     <option value="">Choose Student or Staff</option>
                     <option value="student" <%=typeof values !=='undefined' && values.institutional_role==='student'
@@ -312,7 +312,7 @@
 
               <!-- 3-Segment Visual Password Strength Indicator -->
               <div class="pt-1 space-y-1.5">
-                <div class="flex items-center justify-between text-[11px] text-slate-500">
+                <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-slate-500">
                   <span class="font-semibold" id="strengthText">Password Strength: Empty</span>
                   <span class="text-[10px] text-slate-400">8+ chars, upper, lower, number &amp; symbol</span>
                 </div>

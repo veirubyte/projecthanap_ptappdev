@@ -112,14 +112,14 @@
       <!-- Glass Tabbed Matrix Table -->
       <div class="bg-white/70 backdrop-blur-xl rounded-2xl border border-white/80 shadow-[0_12px_36px_rgba(9,67,107,0.07)] overflow-hidden">
         <!-- Tab Navigation -->
-        <div class="flex items-center border-b border-slate-200/60 px-4 sm:px-6 pt-3 bg-white/40 overflow-x-auto whitespace-nowrap flex-nowrap hanap-hide-scrollbar">
-          <button class="tab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-[#2B5B84] text-[#09436b] transition-colors cursor-pointer" id="tabQueueBtn" data-tab="queue" aria-selected="true">
+        <div class="flex flex-wrap sm:flex-nowrap items-center border-b border-slate-200/60 px-3 sm:px-6 pt-3 bg-white/40 gap-x-1">
+          <button class="tab-btn px-2.5 sm:px-4 py-2.5 text-xs font-semibold border-b-2 border-[#2B5B84] text-[#09436b] transition-colors cursor-pointer whitespace-nowrap" id="tabQueueBtn" data-tab="queue" aria-selected="true">
             60-Day Archive Queue (<%= queueList.length %>)
           </button>
-          <button class="tab-btn px-4 py-2.5 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors cursor-pointer" id="tabAuditBtn" data-tab="audit" aria-selected="false">
+          <button class="tab-btn px-2.5 sm:px-4 py-2.5 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors cursor-pointer whitespace-nowrap" id="tabAuditBtn" data-tab="audit" aria-selected="false">
             System Audit Trail
           </button>
-          <button class="tab-btn px-4 py-2.5 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors cursor-pointer" id="tabAllBtn" data-tab="all" aria-selected="false">
+          <button class="tab-btn px-2.5 sm:px-4 py-2.5 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors cursor-pointer whitespace-nowrap" id="tabAllBtn" data-tab="all" aria-selected="false">
             All Campus Reports (<%= reportsList ? reportsList.length : 0 %>)
           </button>
         </div>
