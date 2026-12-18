@@ -47,7 +47,7 @@
   <%- include('partials/navbar', { active: 'admin-handover' }) %>
 
   <!-- Main Container -->
-  <main class="w-full pt-2 pb-16 flex-1 relative z-10">
+  <main class="w-full pt-2 pb-24 sm:pb-16 flex-1 relative z-10">
     <div class="max-w-[1280px] w-full mx-auto px-3 sm:px-6 xl:px-8 flex flex-col gap-6">
       
       <!-- Handover Terminal Content -->
@@ -58,11 +58,11 @@
       <div class="w-full bg-white/85 backdrop-blur-2xl rounded-2xl sm:rounded-3xl shadow-[0_20px_60px_-15px_rgba(15,23,42,0.12)] border border-white/90 p-4 sm:p-7 lg:p-9 flex flex-col gap-6 transition-all">
 
         <!-- Terminal Header -->
-        <div class="flex flex-col border-b border-slate-200/80 pb-5">
+        <div class="flex flex-col border-b border-slate-200/80 dark:border-slate-700/70 pb-5">
           <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
             <h1 class="text-xl sm:text-2xl font-bold text-on-surface tracking-tight">Custody Handover</h1>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100/80 backdrop-blur-md border border-slate-200/80 text-xs font-semibold text-primary shadow-xs">
-              <span class="material-symbols-outlined text-[16px] text-secondary">inventory_2</span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100/80 dark:!bg-sky-900/60 backdrop-blur-md border border-slate-200/80 dark:!border-sky-700/60 text-xs font-semibold text-primary dark:text-sky-200 shadow-xs">
+              <span class="material-symbols-outlined text-[16px] text-secondary dark:text-sky-300">inventory_2</span>
               <span>Vault #B-<%= claim.item_id %></span>
             </span>
           </div>
@@ -76,46 +76,44 @@
           <span class="text-xs uppercase tracking-wider text-on-surface-variant font-bold">Verification Protocol</span>
           <div class="space-y-2.5">
             <!-- Tap-to-verify Pod 1 -->
-            <label class="group flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-50/70 hover:bg-white border border-slate-200/70 hover:border-secondary/40 shadow-xs cursor-pointer transition-all duration-200">
+            <label class="group flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-50/70 hover:bg-white dark:hover:!bg-slate-800/90 border border-slate-200/70 dark:border-slate-700/70 hover:border-secondary/40 shadow-xs cursor-pointer transition-all duration-200">
               <input checked class="w-5 h-5 rounded-lg text-secondary focus:ring-secondary/30 accent-secondary cursor-pointer transition-transform group-hover:scale-105" type="checkbox"/>
               <span class="text-xs sm:text-sm text-on-surface font-medium select-none flex-1">Physical item matches report description &amp; identifiers</span>
-              <span class="material-symbols-outlined text-secondary text-[18px]">verified</span>
+              <span class="material-symbols-outlined text-secondary dark:text-sky-400 text-[18px]">verified</span>
             </label>
             <!-- Tap-to-verify Pod 2 -->
-            <label class="group flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-50/70 hover:bg-white border border-slate-200/70 hover:border-secondary/40 shadow-xs cursor-pointer transition-all duration-200">
+            <label class="group flex items-center gap-3.5 p-3.5 rounded-2xl bg-slate-50/70 hover:bg-white dark:hover:!bg-slate-800/90 border border-slate-200/70 dark:border-slate-700/70 hover:border-secondary/40 shadow-xs cursor-pointer transition-all duration-200">
               <input checked class="w-5 h-5 rounded-lg text-secondary focus:ring-secondary/30 accent-secondary cursor-pointer transition-transform group-hover:scale-105" type="checkbox"/>
               <span class="text-xs sm:text-sm text-on-surface font-medium select-none flex-1">Claimant ownership statement confirmed in custody desk log</span>
-              <span class="material-symbols-outlined text-secondary text-[18px]">verified</span>
+              <span class="material-symbols-outlined text-secondary dark:text-sky-400 text-[18px]">verified</span>
             </label>
           </div>
         </div>
 
         <!-- Claimant Proof Details -->
-        <div class="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200/70 text-xs">
-          <span class="font-bold text-amber-900 block mb-0.5">Claimant Proof of Ownership:</span>
-          <p class="text-slate-800 leading-relaxed font-medium">"<%= claim.proof_details %>"</p>
+        <div class="p-3.5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/45 border border-amber-200/70 dark:border-amber-700/60 text-xs">
+          <span class="font-bold text-amber-900 dark:text-amber-300 block mb-0.5">Claimant Proof of Ownership:</span>
+          <p class="text-slate-800 dark:!text-amber-100 leading-relaxed font-medium break-words">"<%= claim.proof_details %>"</p>
         </div>
 
         <!-- Claimant Identity Row -->
         <div class="flex flex-col gap-1.5">
-          <label class="text-xs font-semibold text-on-surface" for="claimant-id">Claimant Identity &amp; Credentials</label>
-          <div class="relative">
-            <input 
-              class="w-full h-12 px-4 rounded-2xl bg-slate-50/90 text-xs sm:text-sm text-on-surface font-mono border border-slate-200/80 focus:bg-white focus:outline-none transition-all pr-12 shadow-inner" 
-              id="claimant-id" 
-              readonly 
-              type="text" 
-              value="<%= claim.claimant_name %> (<%= claim.claimant_role %>) • Email: <%= claim.claimant_email %>"
-            />
-            <div class="absolute right-3.5 top-3 w-6 h-6 rounded-lg bg-secondary/10 flex items-center justify-center text-secondary">
+          <span class="text-xs font-semibold text-on-surface" id="claimant-id-label">Claimant Identity &amp; Credentials</span>
+          <div id="claimant-id" aria-labelledby="claimant-id-label" class="w-full min-h-12 px-4 py-3 rounded-2xl bg-slate-50/90 dark:bg-slate-900/80 text-xs sm:text-sm text-on-surface font-mono border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between gap-3 shadow-inner">
+            <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0 flex-1">
+              <span class="font-semibold"><%= claim.claimant_name %> (<%= claim.claimant_role %>)</span>
+              <span aria-hidden="true">•</span>
+              <span class="break-all">Email: <%= claim.claimant_email %></span>
+            </div>
+            <div class="w-6 h-6 rounded-lg bg-secondary/10 dark:bg-sky-900/50 flex items-center justify-center text-secondary dark:text-sky-300 shrink-0">
               <span class="material-symbols-outlined text-[18px]">badge</span>
             </div>
           </div>
         </div>
 
         <!-- Officer Verification Pill -->
-        <div class="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-slate-50/80 border border-slate-200/70 backdrop-blur-md">
-          <div class="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+        <div class="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-slate-50/80 border border-slate-200/70 dark:border-slate-700/70 backdrop-blur-md">
+          <div class="w-6 h-6 rounded-full bg-primary/10 dark:bg-sky-900/60 flex items-center justify-center text-primary dark:text-sky-300 shrink-0">
             <span class="material-symbols-outlined text-[16px]">verified</span>
           </div>
           <span class="text-xs text-on-surface-variant">
@@ -143,7 +141,7 @@
           <button 
             type="button" 
             onclick="triggerRejectModal()" 
-            class="w-full h-12 rounded-2xl bg-[#fee2e2]/75 hover:bg-[#fecaca] text-[#b91c1c] border border-rose-200/60 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.99] shadow-xs cursor-pointer"
+            class="w-full h-12 rounded-2xl bg-[#fee2e2]/75 hover:bg-[#fecaca] dark:bg-rose-950/60 dark:hover:bg-rose-900/70 text-[#b91c1c] dark:text-rose-200 border border-rose-200/60 dark:border-rose-700/70 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.99] shadow-xs cursor-pointer"
           >
             <span class="material-symbols-outlined text-[20px]">gpp_bad</span>
             <span>Reject Claim</span>
@@ -151,7 +149,7 @@
 
           <!-- Back Link -->
           <div class="text-center pt-1">
-            <a class="inline-flex items-center gap-1.5 text-xs text-on-surface-variant hover:text-primary transition-colors py-1 font-medium" href="/admin/dashboard">
+            <a class="inline-flex items-center gap-1.5 text-xs text-on-surface-variant hover:text-primary dark:hover:text-sky-300 transition-colors py-1 font-medium" href="/admin/dashboard">
               <span class="material-symbols-outlined text-[16px]">arrow_back</span>
               <span>Back to Dashboard</span>
             </a>
@@ -161,7 +159,7 @@
         <!-- Rejection Modal -->
         <div class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-md hidden items-center justify-center p-4 transition-all" id="rejectModal">
           <div class="bg-white/95 backdrop-blur-2xl max-w-sm w-full rounded-3xl p-6 shadow-2xl border border-white/80 flex flex-col gap-4">
-            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-800 flex items-center justify-center shadow-xs">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 flex items-center justify-center shadow-xs">
               <span class="material-symbols-outlined text-[24px]">warning</span>
             </div>
             <div>
@@ -187,12 +185,12 @@
     <% } else { %>
       <!-- Pending Handover Queue Selection Card -->
       <div class="w-full bg-white/85 backdrop-blur-2xl rounded-2xl sm:rounded-3xl shadow-[0_20px_60px_-15px_rgba(15,23,42,0.08)] border border-white/90 p-4 sm:p-7 lg:p-9 flex flex-col gap-6">
-        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-700/70 pb-4">
           <div>
             <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Physical Handover Terminal</h1>
             <p class="text-xs text-slate-500">Select a pending guest claim or disputed item to execute custody release.</p>
           </div>
-          <span class="px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold shrink-0">
+          <span class="px-3 py-1 rounded-full bg-primary/10 text-primary dark:bg-sky-900/60 dark:text-sky-200 dark:border dark:border-sky-700/60 text-xs font-bold shrink-0">
             <%= pendingHandovers ? pendingHandovers.length : 0 %> Pending
           </span>
         </div>
@@ -202,27 +200,29 @@
             <span class="material-symbols-outlined text-4xl mb-2 text-slate-300">task_alt</span>
             <p class="font-semibold text-slate-700">All custody handovers completed!</p>
             <p class="text-slate-400 mt-1">No items currently waiting for security release.</p>
-            <a href="/admin/dashboard" class="inline-flex items-center gap-1.5 px-4 py-2 mt-4 rounded-xl bg-primary text-white font-semibold transition">
+            <a href="/admin/dashboard" class="inline-flex items-center gap-1.5 px-4 py-2 mt-4 rounded-xl bg-primary dark:bg-sky-600 dark:hover:bg-sky-500 text-white font-semibold transition">
               <span>Return to Dashboard</span>
             </a>
           </div>
         <% } else { %>
           <div class="space-y-3">
             <% pendingHandovers.forEach(h => { %>
-              <div class="p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 hover:bg-slate-50/50 rounded-2xl transition border border-slate-100 sm:border-transparent">
+              <div class="p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 hover:bg-slate-50/50 dark:hover:bg-slate-800/50 rounded-2xl transition border border-slate-100 sm:border-transparent dark:border-slate-700/60">
                 <div class="flex items-center gap-3.5 min-w-0">
-                  <div class="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-[#2B5B84] shrink-0 overflow-hidden">
+                  <div class="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[#2B5B84] dark:text-sky-300 shrink-0 overflow-hidden">
                     <% if (h.primary_image_path) { %>
                       <img src="<%= h.primary_image_path %>" alt="" class="w-full h-full object-cover"/>
                     <% } else { %>
                       <span class="material-symbols-outlined text-2xl">category</span>
                     <% } %>
                   </div>
-                  <div class="flex flex-col min-w-0">
-                    <span class="font-bold text-sm text-slate-900 truncate"><%= h.item_name %></span>
-                    <span class="text-xs text-slate-500 truncate">
-                      Claimant: <strong><%= h.claimant_name %></strong> (<%= h.claimant_role %>) • Ticket #G-<%= h.id %>
-                    </span>
+                  <div class="flex flex-col min-w-0 gap-0.5">
+                    <span class="font-bold text-sm text-slate-900 break-words"><%= h.item_name %></span>
+                    <div class="text-xs text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                      <span>Claimant: <strong class="text-slate-700 dark:text-slate-200"><%= h.claimant_name %></strong> (<%= h.claimant_role %>)</span>
+                      <span aria-hidden="true">•</span>
+                      <span class="whitespace-nowrap font-semibold text-primary dark:text-sky-300">Ticket #G-<%= h.id %></span>
+                    </div>
                   </div>
                 </div>
                 <a href="/admin/handover/<%= h.id %>" class="px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-secondary text-white text-xs font-semibold shadow-xs hover:brightness-110 transition flex items-center justify-center gap-1 shrink-0">
@@ -243,7 +243,7 @@
   <footer class="w-full bg-white/70 backdrop-blur-xl border-t border-white/80 relative z-10">
     <div class="max-w-[1240px] mx-auto px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-on-surface-variant">
       <div class="flex items-center gap-2">
-        <span class="material-symbols-outlined text-primary text-[18px]">verified_user</span>
+        <span class="material-symbols-outlined text-primary dark:text-sky-400 text-[18px]">verified_user</span>
         <span>CSPC Campus Security System — Custody Terminal</span>
       </div>
       <div>© Project HANAP.</div>

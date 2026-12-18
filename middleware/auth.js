@@ -33,12 +33,16 @@ function getSafeInternalPath(rawPath, fallback = '/dashboard') {
     return trimmed;
 }
 
+function applyNoStoreHeaders(res) {
+    if (!res || typeof res.setHeader !== 'function') return;
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+}
+
 function buildLoginRedirectUrl(req, authMode = '1') {
     const candidatePath = req.method === 'GET' ? req.originalUrl : '/items/new';
     const safeNext = getSafeInternalPath(candidatePath, '/dashboard');
-    if (req.session) {
-        req.session.returnTo = safeNext;
-    }
     const params = new URLSearchParams();
     params.set('auth_required', authMode);
     if (safeNext) {
@@ -48,6 +52,9 @@ function buildLoginRedirectUrl(req, authMode = '1') {
 }
 
 function requireAuth(req, res, next) {
+    if (!wantsJson(req)) {
+        applyNoStoreHeaders(res);
+    }
     if (!req.session?.user) {
         if (wantsJson(req)) {
             return res.status(401).json({
@@ -74,6 +81,9 @@ function denyAdmin(req, res, next) {
 }
 
 function requireNonAdminAuth(req, res, next) {
+    if (!wantsJson(req)) {
+        applyNoStoreHeaders(res);
+    }
     if (!req.session?.user) {
         if (wantsJson(req)) {
             return res.status(401).json({
@@ -89,6 +99,9 @@ function requireNonAdminAuth(req, res, next) {
 }
 
 function requireAdmin(req, res, next) {
+    if (!wantsJson(req)) {
+        applyNoStoreHeaders(res);
+    }
     if (!req.session?.user) {
         if (wantsJson(req)) {
             return res.status(401).json({
@@ -116,5 +129,6 @@ module.exports = {
     requireNonAdminAuth,
     requireAdmin,
     buildLoginRedirectUrl,
-    getSafeInternalPath
+    getSafeInternalPath,
+    applyNoStoreHeaders
 };

@@ -9,9 +9,11 @@
   const meetsMatchThresholdForView = matchScoreForView !== null &&
     (isLostReportForView || Math.max(Number(matchScoreForView), Number(matchThresholdForView)) === Number(matchScoreForView));
   const isAdminViewer = Boolean(user && (user.role === 'admin' || user.role === 'administrator' || (typeof isAdmin !== 'undefined' && isAdmin)));
+  const isGuestViewer = Boolean(user && ['guest', 'parent', 'guardian', 'parent/guest'].includes(String(user.role || '').trim().toLowerCase()));
   const isOwnerOrAdminForView = Boolean(user && user.id === item.user_id && !isAdminViewer);
   const canEditReportForView = isOwnerOrAdminForView;
   const isResolvedForView = item.status === 'claimed' || item.status === 'returned';
+  const showGuestSecurityGuide = Boolean(isGuestViewer && !isLostReportForView && user.id !== item.user_id && (!existingClaim || existingClaim.status === 'rejected'));
   let parsedChallengeList = [];
   if (typeof challenges !== 'undefined' && Array.isArray(challenges) && challenges.length) {
     parsedChallengeList = challenges;
@@ -240,7 +242,7 @@
             </div>
 
             <!-- Additional Details Box -->
-            <div class="mt-2 pt-3 border-t border-slate-100 flex flex-col gap-2">
+            <div class="mt-2 pt-3 border-t border-slate-100 dark:border-slate-700/70 flex flex-col gap-2">
               <div class="flex items-center gap-1.5 text-xs font-bold text-slate-700">
                 <span class="material-symbols-outlined text-[18px] text-[#2B5B84]">description</span>
                 <span>Additional Details</span>
@@ -275,6 +277,7 @@
           data-initial-score="<%= matchScoreForView !== null ? matchScoreForView : 0 %>"
         >
           
+          <% if (!showGuestSecurityGuide) { %>
           <!-- POD 1: CAMPUS MATCH ENGINE with Dynamic Progression Circle -->
           <div class="match-engine-card rounded-3xl p-5 bg-gradient-to-br from-teal-500/15 via-emerald-500/10 to-cyan-500/15 backdrop-blur-xl border border-teal-300/60 shadow-[0_12px_32px_rgba(13,148,136,0.10)] relative overflow-hidden flex flex-col gap-3.5">
             <div class="absolute -top-10 -right-10 w-32 h-32 bg-[#0D9488]/20 rounded-full blur-2xl pointer-events-none"></div>
@@ -358,8 +361,38 @@
               </div>
             </div>
           </div>
+          <% } %>
 
           <% if (!isAdminViewer) { %>
+          <% if (showGuestSecurityGuide && !isResolvedForView && item.status === 'active') { %>
+            <div id="guestSecurityGuidanceCard" class="rounded-3xl p-5 sm:p-6 bg-white/90 dark:bg-slate-900/85 backdrop-blur-xl border border-white/90 dark:border-slate-700/70 shadow-[0_16px_40px_rgba(15,23,42,0.06),0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-4">
+              <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700/70 pb-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-[#09436B] text-white flex items-center justify-center shadow-xs shrink-0">
+                    <span class="material-symbols-outlined text-[18px]">shield_lock</span>
+                  </div>
+                  <span class="text-sm font-bold text-slate-800 dark:text-slate-100">Security Desk Guidance</span>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/60 text-[#09436B] dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60 text-[11px] font-bold">
+                  Guest Protocol
+                </span>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-sky-50/80 dark:bg-sky-950/40 border border-sky-200/80 dark:border-sky-800/60 text-xs text-slate-700 dark:text-slate-200 space-y-2 leading-relaxed">
+                <p class="font-bold text-[#09436B] dark:text-sky-200">
+                  In-person verification required for Campus Guest accounts
+                </p>
+                <p class="text-slate-600 dark:text-slate-300">
+                  For campus safety, external guests and visitors verify found-item claims directly with the CSPC Main Gate Security Office instead of peer-to-peer online challenges. Bring Case <strong>#<%= item.report_type === 'found' ? 'F' : 'L' %>-<%= item.id %></strong> and a valid government ID.
+                </p>
+              </div>
+
+              <a href="/claims/guest-claim?case=<%= item.id %>" class="w-full h-11 sm:h-12 rounded-xl bg-gradient-to-r from-[#09436B] to-[#2B5B84] hover:brightness-110 active:scale-[0.99] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-[0_8px_20px_rgba(9,67,107,0.25)] transition-all">
+                <span>Continue to Security Desk Guide</span>
+                <span class="material-symbols-outlined text-base">arrow_forward</span>
+              </a>
+            </div>
+          <% } else { %>
           <!-- POD 2: Verify Ownership Card (Step 1 of 2 Stepper + Input + Submit) -->
           <div class="rounded-3xl p-5 sm:p-6 bg-white/90 backdrop-blur-xl border border-white/90 shadow-[0_16px_40px_rgba(15,23,42,0.06),0_1px_2px_rgba(0,0,0,0.02)] flex flex-col gap-4">
             
@@ -573,6 +606,7 @@
             <% } %>
 
           </div>
+          <% } %>
           <% } %>
 
           <!-- Similar Items Carousel / Suggestions -->

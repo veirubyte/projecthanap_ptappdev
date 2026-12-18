@@ -34,6 +34,7 @@
   const reportsList = (typeof reports !== 'undefined' && Array.isArray(reports)) ? reports : [];
   const statsData = (typeof stats !== 'undefined' && stats) ? stats : { totalReports: reportsList.length, recoveryRate: 0, peerReturns: 0, deskHandovers: 0 };
   const queueList = (typeof archiveQueue !== 'undefined' && Array.isArray(archiveQueue)) ? archiveQueue : [];
+  const hasPendingArchiveItems = queueList.some(item => item && item.status !== 'archived');
   const logsList = (typeof auditLogs !== 'undefined' && Array.isArray(auditLogs)) ? auditLogs : [];
 %>
 
@@ -47,7 +48,7 @@
   <%- include('partials/navbar', { active: 'admin-reports' }) %>
 
   <!-- Main Layout -->
-  <main class="w-full flex-grow py-3 relative z-10">
+  <main class="w-full flex-grow pt-3 pb-24 sm:pb-8 relative z-10">
     <div class="max-w-[1280px] w-full mx-auto px-4 sm:px-6 xl:px-8 flex flex-col gap-6">
       
       <!-- Main Content Area -->
@@ -63,13 +64,13 @@
           <a
             href="/admin/reports/export-csv"
             download="hanap_reports_ledger.csv"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/80 bg-white/70 backdrop-blur-md text-xs font-semibold text-slate-700 hover:bg-white shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-all cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/80 dark:border-slate-700 bg-white/70 backdrop-blur-md text-xs font-semibold text-slate-700 dark:!text-slate-200 hover:bg-white dark:hover:bg-slate-800 shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-all cursor-pointer"
             id="exportModalBtn"
           >
             <span class="material-symbols-outlined text-[16px]">download</span>
             <span>Export CSV</span>
           </a>
-          <button class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-[#09436b] to-[#2B5B84] hover:from-[#073656] hover:to-[#224869] text-white text-xs font-semibold shadow-[0_4px_16px_rgba(9,67,107,0.25)] border border-sky-300/30 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer" id="batchApproveBtn">
+          <button type="button" <%= hasPendingArchiveItems ? '' : 'disabled aria-disabled="true"' %> class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-[#09436b] to-[#2B5B84] dark:from-sky-600 dark:to-blue-600 text-white text-xs font-semibold shadow-[0_4px_16px_rgba(9,67,107,0.25)] border border-sky-300/30 transition-all <%= hasPendingArchiveItems ? 'hover:from-[#073656] hover:to-[#224869] dark:hover:from-sky-500 dark:hover:to-blue-500 hover:scale-[1.01] active:scale-[0.99] cursor-pointer' : 'opacity-50 cursor-not-allowed' %>" id="batchApproveBtn">
             <span class="material-symbols-outlined text-[16px]">done_all</span>
             <span>Approve Batch</span>
           </button>
@@ -89,7 +90,7 @@
             <span class="text-[11px] sm:text-xs font-medium text-slate-500 truncate">Recovery Rate</span>
             <% const recoveryRateVal = Number(statsData.recoveryRate || 0); %>
             <% if (recoveryRateVal >= 70) { %>
-              <span class="hidden xs:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold bg-emerald-50 text-emerald-600 border border-emerald-200/60 shadow-[0_0_8px_rgba(16,185,129,0.3)]">
+              <span class="hidden xs:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold bg-emerald-50 text-emerald-600 border border-emerald-200/60 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60 shadow-[0_0_8px_rgba(16,185,129,0.3)]">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                 Optimal
               </span>
@@ -112,54 +113,54 @@
       <!-- Glass Tabbed Matrix Table -->
       <div class="bg-white/70 backdrop-blur-xl rounded-2xl border border-white/80 shadow-[0_12px_36px_rgba(9,67,107,0.07)] overflow-hidden">
         <!-- Tab Navigation -->
-        <div class="flex flex-wrap sm:flex-nowrap items-center border-b border-slate-200/60 px-3 sm:px-6 pt-3 bg-white/40 gap-x-1">
-          <button class="tab-btn px-2.5 sm:px-4 py-2.5 text-xs font-semibold border-b-2 border-[#2B5B84] text-[#09436b] transition-colors cursor-pointer whitespace-nowrap" id="tabQueueBtn" data-tab="queue" aria-selected="true">
+        <div class="flex flex-wrap sm:flex-nowrap items-center border-b border-slate-200/60 dark:border-slate-700/70 px-3 sm:px-6 pt-3 bg-white/40 gap-x-1">
+          <button class="tab-btn px-2.5 sm:px-4 py-2.5 text-xs font-semibold border-b-2 border-[#2B5B84] dark:border-sky-400 text-[#09436b] dark:text-sky-300 transition-colors cursor-pointer whitespace-nowrap" id="tabQueueBtn" data-tab="queue" aria-selected="true">
             60-Day Archive Queue (<%= queueList.length %>)
           </button>
-          <button class="tab-btn px-2.5 sm:px-4 py-2.5 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors cursor-pointer whitespace-nowrap" id="tabAuditBtn" data-tab="audit" aria-selected="false">
+          <button class="tab-btn px-2.5 sm:px-4 py-2.5 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-100 transition-colors cursor-pointer whitespace-nowrap" id="tabAuditBtn" data-tab="audit" aria-selected="false">
             System Audit Trail
           </button>
-          <button class="tab-btn px-2.5 sm:px-4 py-2.5 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors cursor-pointer whitespace-nowrap" id="tabAllBtn" data-tab="all" aria-selected="false">
+          <button class="tab-btn px-2.5 sm:px-4 py-2.5 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-100 transition-colors cursor-pointer whitespace-nowrap" id="tabAllBtn" data-tab="all" aria-selected="false">
             All Campus Reports (<%= reportsList ? reportsList.length : 0 %>)
           </button>
         </div>
 
         <!-- Tab 1: 60-Day Archive Queue -->
-        <div class="divide-y divide-slate-100/80" id="queueTabContent">
+        <div class="divide-y divide-slate-100/80 dark:divide-slate-800" id="queueTabContent">
           <% if (!queueList || queueList.length === 0) { %>
             <div class="p-8 text-center text-xs text-slate-400">
               No items currently pending 60-day disposition.
             </div>
           <% } else { %>
             <% queueList.forEach(item => { %>
-              <div class="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-white/60 transition-colors">
-                <div class="flex items-center gap-3.5">
+              <div class="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-white/60 dark:hover:bg-slate-800/50 transition-colors">
+                <div class="flex items-center gap-3.5 min-w-0">
                   <% if (item.primary_image_path) { %>
-                    <img class="w-11 h-11 rounded-xl object-cover border border-white shadow-sm shrink-0" src="<%= item.primary_image_path %>" alt="<%= item.item_name %>"/>
+                    <img class="w-11 h-11 rounded-xl object-cover border border-white dark:border-slate-700 shadow-sm shrink-0" src="<%= item.primary_image_path %>" alt="<%= item.item_name %>"/>
                   <% } else { %>
-                    <div class="w-11 h-11 rounded-xl bg-slate-100 border border-slate-200/80 shadow-sm shrink-0 flex items-center justify-center text-slate-400">
+                    <div class="w-11 h-11 rounded-xl bg-slate-100 border border-slate-200/80 dark:border-slate-700 shadow-sm shrink-0 flex items-center justify-center text-slate-400">
                       <span class="material-symbols-outlined text-[20px]">inventory_2</span>
                     </div>
                   <% } %>
-                  <div>
-                    <h4 class="text-xs font-semibold text-slate-900"><%= item.item_name %></h4>
-                    <div class="flex items-center gap-2 mt-0.5 text-[11px] text-slate-500">
-                      <span class="text-rose-600 font-medium"><%= Number(item.daysActive || 0) %> days active</span>
+                  <div class="min-w-0">
+                    <h4 class="text-xs font-semibold text-slate-900 break-words"><%= item.item_name %></h4>
+                    <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[11px] text-slate-500">
+                      <span class="text-rose-600 dark:text-rose-400 font-medium"><%= Number(item.daysActive || 0) %> days active</span>
                       <span>•</span>
                       <span><%= item.location_found_lost %></span>
                     </div>
                   </div>
                 </div>
                 <div class="flex items-center gap-3 self-end sm:self-center">
-                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-50/90 text-[#09436b] border border-sky-200/60 shadow-[0_0_10px_rgba(56,189,248,0.2)]">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-50/90 text-[#09436b] border border-sky-200/60 dark:bg-sky-900/50 dark:text-sky-200 dark:border-sky-700/60 shadow-[0_0_10px_rgba(56,189,248,0.2)]">
                     <%= item.status === 'archived' ? 'Archived' : (item.category === 'Electronics' ? 'Eligible for Archive' : 'Pending Disposition') %>
                   </span>
                   <% if (item.status === 'archived') { %>
-                    <span class="px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold shadow-sm">
+                    <span class="px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold shadow-sm">
                       Approved
                     </span>
                   <% } else { %>
-                    <button class="px-3.5 py-1.5 rounded-xl bg-white/80 hover:bg-[#2B5B84] hover:text-white border border-slate-200/80 text-slate-700 text-xs font-semibold transition-all shadow-sm row-approve-btn cursor-pointer" data-id="<%= item.id %>">
+                    <button class="px-3.5 py-1.5 rounded-xl bg-white/80 hover:bg-[#2B5B84] hover:text-white dark:hover:!bg-sky-600 dark:hover:!text-white border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:!text-slate-200 text-xs font-semibold transition-all shadow-sm row-approve-btn cursor-pointer" data-id="<%= item.id %>">
                       Approve
                     </button>
                   <% } %>
@@ -170,10 +171,10 @@
         </div>
 
         <!-- Tab 2: System Audit Trail -->
-        <div class="hidden divide-y divide-slate-100/80" id="auditTabContent">
-          <div class="p-3 sm:px-6 bg-slate-50/70 border-b border-slate-100 flex items-center justify-between">
+        <div class="hidden divide-y divide-slate-100/80 dark:divide-slate-800" id="auditTabContent">
+          <div class="p-3 sm:px-6 bg-slate-50/70 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
             <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Recent System Audit Events</span>
-            <a href="/admin/audit-logs" class="inline-flex items-center gap-1 text-xs font-bold text-[#09436b] hover:text-[#2B5B84] transition">
+            <a href="/admin/audit-logs" class="inline-flex items-center gap-1 text-xs font-bold text-[#09436b] hover:text-[#2B5B84] dark:text-sky-300 dark:hover:text-sky-200 transition">
               <span>Open Dedicated Audit Log Viewer</span>
               <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
             </a>
@@ -184,12 +185,12 @@
             </div>
           <% } else { %>
             <% auditLogs.forEach(log => { %>
-              <div class="p-4 sm:px-6 flex items-center justify-between gap-4 hover:bg-white/60 transition-colors">
-                <div>
-                  <div class="text-xs font-semibold text-slate-900"><%= log.action_description || log.action %></div>
-                  <div class="text-[11px] text-slate-500">Admin: <%= log.admin_name || 'System Officer' %> • IP: <%= log.ip_address || '127.0.0.1' %></div>
+              <div class="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 hover:bg-white/60 dark:hover:bg-slate-800/50 transition-colors">
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold text-slate-900 break-words"><%= log.action_description || log.action %></div>
+                  <div class="text-[11px] text-slate-500 break-words">Admin: <%= log.admin_name || 'System Officer' %> • IP: <%= log.ip_address || '127.0.0.1' %></div>
                 </div>
-                <span class="text-[11px] text-slate-400"><%= typeof timeAgo === 'function' ? timeAgo(log.timestamp) : new Date(log.timestamp).toLocaleTimeString() %></span>
+                <span class="text-[11px] text-slate-400 shrink-0"><%= typeof timeAgo === 'function' ? timeAgo(log.timestamp) : new Date(log.timestamp).toLocaleTimeString() %></span>
               </div>
             <% }) %>
           <% } %>
@@ -197,9 +198,9 @@
 
         <!-- Tab 3: All Campus Reports Matrix -->
         <div class="hidden overflow-x-auto" id="allTabContent">
-          <table class="w-full text-left text-xs">
+          <table class="admin-responsive-table w-full text-left text-xs">
             <thead>
-              <tr class="border-b border-slate-200/60 text-slate-500 font-semibold bg-white/40">
+              <tr class="border-b border-slate-200/60 dark:border-slate-700/70 text-slate-500 font-semibold bg-white/40">
                 <th class="py-3 px-5">Case / Item</th>
                 <th class="py-3 px-4">Type</th>
                 <th class="py-3 px-4">Location</th>
@@ -208,17 +209,17 @@
                 <th class="py-3 px-5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100/80">
+            <tbody class="divide-y divide-slate-100/80 dark:divide-slate-800">
               <% if (!reportsList || reportsList.length === 0) { %>
                 <tr>
                   <td colspan="6" class="py-8 text-center text-slate-400">No reports recorded.</td>
                 </tr>
               <% } else { %>
                 <% reportsList.forEach(r => { %>
-                  <tr class="hover:bg-white/70 transition-colors">
-                    <td class="py-3.5 px-5">
-                      <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200/70 flex items-center justify-center text-[#2B5B84] shrink-0 overflow-hidden">
+                  <tr class="report-row hover:bg-white/70 dark:hover:bg-slate-800/50 transition-colors">
+                    <td class="py-3.5 px-5 admin-card-header-cell">
+                      <div class="flex items-center gap-3 min-w-0 flex-1">
+                        <div class="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200/70 dark:border-slate-700 flex items-center justify-center text-[#2B5B84] dark:text-sky-300 shrink-0 overflow-hidden">
                           <% if (r.primary_image_path) { %>
                             <img src="<%= r.primary_image_path %>" alt="" class="w-full h-full object-cover"/>
                           <% } else { %>
@@ -231,28 +232,28 @@
                         </div>
                       </div>
                     </td>
-                    <td class="py-3.5 px-4">
-                      <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase <%= r.report_type === 'found' ? 'bg-teal-100 text-teal-800' : 'bg-rose-100 text-rose-800' %>">
+                    <td class="py-3.5 px-4" data-label="Type">
+                      <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase <%= r.report_type === 'found' ? 'bg-teal-100 text-teal-800 dark:bg-teal-950/70 dark:text-teal-200 dark:border dark:border-teal-800/60' : 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-200 dark:border dark:border-rose-800/60' %>">
                         <%= r.report_type %>
                       </span>
                     </td>
-                    <td class="py-3.5 px-4 text-slate-600">
-                      <span class="inline-flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-rose-500"></i> <%= r.location_found_lost %></span>
+                    <td class="py-3.5 px-4 text-slate-600" data-label="Location">
+                      <span class="inline-flex items-center gap-1.5 text-right md:text-left break-words min-w-0"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-rose-500 shrink-0"></i> <span><%= r.location_found_lost %></span></span>
                     </td>
-                    <td class="py-3.5 px-4">
-                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold <%= r.status === 'claimed' ? 'bg-emerald-100 text-emerald-800' : (r.status === 'archived' ? 'bg-slate-200 text-slate-700' : 'bg-blue-50 text-blue-800 border border-blue-200/50') %> capitalize">
+                    <td class="py-3.5 px-4" data-label="Status">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold <%= r.status === 'claimed' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-200 dark:border dark:border-emerald-800/60' : (r.status === 'archived' ? 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:!text-slate-200 dark:border dark:border-slate-700' : 'bg-blue-50 text-blue-800 border border-blue-200/50 dark:bg-sky-900/50 dark:text-sky-200 dark:border-sky-700/60') %> capitalize">
                         <%= r.status %>
                       </span>
                     </td>
-                    <td class="py-3.5 px-4 text-slate-600">
+                    <td class="py-3.5 px-4 text-slate-600 text-right md:text-left break-words" data-label="Reporter">
                       <%= r.reporter_name %>
                     </td>
-                    <td class="py-3.5 px-5 text-right">
+                    <td class="py-3.5 px-5 text-right" data-label="Actions">
                       <div class="flex items-center justify-end gap-1.5">
-                        <a href="/items/<%= r.id %>" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 shadow-2xs transition">
+                        <a href="/items/<%= r.id %>" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 border border-slate-200 dark:border-slate-700 text-slate-700 dark:!text-slate-200 dark:hover:bg-slate-800 shadow-2xs transition">
                           View
                         </a>
-                        <a href="/items/<%= r.id %>/edit" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 shadow-2xs transition">
+                        <a href="/items/<%= r.id %>/edit" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 dark:bg-sky-900/60 dark:hover:bg-sky-800/70 dark:text-sky-200 dark:border-sky-700/60 shadow-2xs transition">
                           Edit
                         </a>
                       </div>
@@ -304,7 +305,7 @@
       Object.values(tabs).forEach(({ panel, button }) => {
         if (panel) panel.classList.add('hidden');
         if (button) {
-          button.className = 'tab-btn px-4 py-2.5 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition-colors cursor-pointer';
+          button.className = 'tab-btn px-2.5 sm:px-4 py-2.5 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-100 transition-colors cursor-pointer whitespace-nowrap';
           button.setAttribute('aria-selected', 'false');
         }
       });
@@ -314,7 +315,7 @@
         selected.panel.classList.remove('hidden');
       }
       if (selected && selected.button) {
-        selected.button.className = 'tab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-[#2B5B84] text-[#09436b] transition-colors cursor-pointer';
+        selected.button.className = 'tab-btn px-2.5 sm:px-4 py-2.5 text-xs font-semibold border-b-2 border-[#2B5B84] dark:border-sky-400 text-[#09436b] dark:text-sky-300 transition-colors cursor-pointer whitespace-nowrap';
         selected.button.setAttribute('aria-selected', 'true');
       }
     }
@@ -370,6 +371,7 @@
     const batchApproveBtn = document.getElementById('batchApproveBtn');
     if (batchApproveBtn) {
       batchApproveBtn.addEventListener('click', async () => {
+        if (batchApproveBtn.disabled) return;
         if (window.hanapMessage) {
           const ok = await window.hanapMessage.confirm({
             title: 'Approve Archive Batch',
@@ -409,6 +411,7 @@
 
     document.querySelectorAll('.row-approve-btn').forEach(btn => {
       btn.addEventListener('click', async () => {
+        if (btn.disabled) return;
         const itemId = btn.getAttribute('data-id');
         try {
           if (itemId) {
@@ -425,8 +428,16 @@
             }
             if (!res.ok) throw new Error('Request failed');
           }
+          btn.disabled = true;
+          btn.setAttribute('aria-disabled', 'true');
           btn.textContent = 'Approved';
-          btn.className = 'px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold transition-all shadow-sm';
+          btn.className = 'px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-semibold transition-all shadow-sm';
+          if (batchApproveBtn && document.querySelectorAll('.row-approve-btn').length === 0) {
+            batchApproveBtn.disabled = true;
+            batchApproveBtn.setAttribute('aria-disabled', 'true');
+            batchApproveBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            batchApproveBtn.classList.remove('cursor-pointer', 'hover:scale-[1.01]');
+          }
           if (window.hanapMessage) {
             window.hanapMessage.show({ type: 'success', title: 'Disposition Approved', message: 'Item approved for disposition.' });
           } else {

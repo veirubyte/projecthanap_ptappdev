@@ -131,7 +131,7 @@ document.addEventListener('DOMContentLoaded', () => {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          'X-CSRF-Token': assistant.dataset.csrfToken
+          'X-CSRF-Token': assistant.dataset.csrfToken || ''
         },
         body: JSON.stringify({ messages: requestMessages })
       });
@@ -156,7 +156,10 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
       if (response.status === 403) {
-        showError('Your session may have expired. Refresh this page and try again.');
+        addAuthPromptMessage(
+          'Your session may have expired. Please sign in again to continue.',
+          result.loginUrl || '/login?auth_required=1'
+        );
         return;
       }
       if (!response.ok || typeof result.reply !== 'string' || !result.reply.trim()) {

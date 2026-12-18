@@ -327,7 +327,7 @@
               <!-- Terms Checkbox -->
               <div class="pt-2">
                 <label class="flex items-center gap-2 cursor-pointer select-none">
-                  <input checked
+                  <input
                     class="w-4 h-4 rounded text-[#2B5B84] focus:ring-[#3B82F6]/30 accent-[#2B5B84] border-slate-300 cursor-pointer"
                     id="termsCheck" type="checkbox" />
                   <span class="text-xs text-slate-600 font-medium">
@@ -467,6 +467,7 @@
      * Segment 3 = Special character -> [BLUE] [BLUE] [BLUE]
      */
     function calculateStrength(pw) {
+      pw = String(pw || '');
       let segments = 0;
       const hasLength = pw.length >= 8;
       const hasUpper = /[A-Z]/.test(pw);
@@ -482,11 +483,13 @@
     }
 
     function updateStrengthMeter(pw) {
+      pw = String(pw || '');
       const b1 = document.getElementById('bar1');
       const b2 = document.getElementById('bar2');
       const b3 = document.getElementById('bar3');
       const strengthText = document.getElementById('strengthText');
       const meter = document.getElementById('strengthMeter');
+      if (!b1 || !b2 || !b3 || !strengthText || !meter) return;
       const segments = calculateStrength(pw);
 
       meter.setAttribute('aria-valuenow', segments);
@@ -729,10 +732,28 @@
       }
     });
 
-    document.getElementById('regForm').addEventListener('submit', handleRegisterSubmit);
-    document.getElementById('password').addEventListener('input', (event) => {
-      updateStrengthMeter(event.currentTarget.value);
-    });
+    const regForm = document.getElementById('regForm');
+    const regPasswordInput = document.getElementById('password');
+    const syncRegStrengthMeter = () => {
+      updateStrengthMeter(regPasswordInput ? regPasswordInput.value : '');
+    };
+
+    if (regForm) {
+      regForm.addEventListener('submit', handleRegisterSubmit);
+      regForm.addEventListener('reset', () => {
+        setTimeout(syncRegStrengthMeter, 0);
+      });
+    }
+    if (regPasswordInput) {
+      regPasswordInput.addEventListener('input', syncRegStrengthMeter);
+      regPasswordInput.addEventListener('change', syncRegStrengthMeter);
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', syncRegStrengthMeter);
+    } else {
+      syncRegStrengthMeter();
+    }
+    window.addEventListener('pageshow', syncRegStrengthMeter);
   </script>
   <%- include('partials/message') %>
 </body>
