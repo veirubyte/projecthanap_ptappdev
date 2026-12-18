@@ -429,15 +429,15 @@ a .lucide,
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Lucide Icons Global Standard */
-svg.lucide, i[data-lucide], .lucide-icon {
+/* Lucide Icons Global Standard (zero specificity so utility classes like hidden/lg:hidden always win) */
+:where(svg.lucide, i[data-lucide], .lucide-icon) {
   display: inline-block;
   vertical-align: middle;
   flex-shrink: 0;
 }
 
-svg.lucide:not([class*="w-"]):not([class*="h-"]),
-.lucide-icon:not([class*="w-"]):not([class*="h-"]) {
+:where(svg.lucide:not([class*="w-"]):not([class*="h-"]),
+.lucide-icon:not([class*="w-"]):not([class*="h-"])) {
   width: 1.15em;
   height: 1.15em;
 }
