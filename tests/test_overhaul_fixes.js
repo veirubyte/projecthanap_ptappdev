@@ -939,7 +939,10 @@ async function runOverhaulRegressionSuite() {
     assert(dashboardHtml.includes('Welcome back, Student'), 'Dashboard must greet the signed-in user in its overview hero');
     assert.strictEqual((dashboardHtml.match(/dashboard-stat-card group/g) || []).length, 4, 'Dashboard overview must render all four metric cards');
     assert(dashboardHtml.includes('viewBox="0 0 1000 500"'), 'Dashboard hero must render its code-drawn campus scene');
-    assert.strictEqual((dashboardHtml.match(/src="\/HANAP-AI-ICON\.png"/g) || []).length, 2, 'HANAP assistant panel and launcher must use the supplied icon asset');
+    const iconBytes = fs.readFileSync(path.join(ROOT_DIR, 'public', 'HANAP-AI-ICON.png'));
+    const iconVersion = require('crypto').createHash('sha256').update(iconBytes).digest('hex').slice(0, 12);
+    const iconSrc = `src="/HANAP-AI-ICON.png?v=${iconVersion}"`;
+    assert.strictEqual(dashboardHtml.split(iconSrc).length - 1, 2, 'Panel and launcher must use the current icon version');
     const dashboardStyles = fs.readFileSync(path.join(ROOT_DIR, 'public', 'css', 'style.css'), 'utf8');
     assert(dashboardStyles.includes('--dashboard-hero-top:') && dashboardStyles.includes('html.dark {'), 'Dashboard hero palette must adapt to the selected theme');
     assert(dashboardHtml.includes('Found Notebook') && !dashboardHtml.includes('Oldest Active Report'), 'Dashboard must show only the two most recent active reports');
@@ -1166,7 +1169,7 @@ async function runOverhaulRegressionSuite() {
     );
     assert(rejectedPostHtml.includes('id="claimSubmitForm"'), 'Claimant must be allowed to re-claim after rejection');
     assert(rejectedPostHtml.includes('Previous Claim Rejected'), 'Rejection re-claim notice must display');
-    assert.strictEqual((rejectedPostHtml.match(/src="\/HANAP-AI-ICON\.png"/g) || []).length, 3, 'Campus Match Engine and shared assistant must use the HANAP AI icon');
+    assert.strictEqual(rejectedPostHtml.split(iconSrc).length - 1, 3, 'Campus Match Engine and shared assistant must use the current icon version');
 
     const closedChatHtml = ejs.render(
         fs.readFileSync(path.join(PAGES_DIR, 'chat.ejs'), 'utf8'),
