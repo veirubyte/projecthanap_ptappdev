@@ -7,9 +7,9 @@ function rateLimiter(options = {}) {
 
     const interval = setInterval(() => {
         const now = Date.now();
-        for (const [ip, data] of hits.entries()) {
+        for (const [key, data] of hits.entries()) {
             if (now > data.resetTime) {
-                hits.delete(ip);
+                hits.delete(key);
             }
         }
     }, 5 * 60 * 1000);
@@ -19,12 +19,12 @@ function rateLimiter(options = {}) {
         if (process.env.NODE_ENV === 'test') {
             return next();
         }
-        const ip = req.ip || req.socket.remoteAddress || 'unknown';
+        const key = options.key?.(req) ?? (req.ip || req.socket.remoteAddress || 'unknown');
         const now = Date.now();
-        let data = hits.get(ip);
-        if (!data || now > data.resetTime) {
+        let data = hits.get(key);
+        if (!data || now >= data.resetTime) {
             data = { count: 1, resetTime: now + windowMs };
-            hits.set(ip, data);
+            hits.set(key, data);
             return next();
         }
 

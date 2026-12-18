@@ -12,6 +12,19 @@ document.addEventListener('DOMContentLoaded', () => {
   const send = document.getElementById('hanapAssistantSend');
   const conversation = [];
 
+  // Keep complete turns within the API's 12-message and 6,000-character limits.
+  function buildHistory(userText) {
+    const messages = [{ role: 'user', text: userText }];
+    let remaining = 6000 - userText.length;
+    for (let i = conversation.length - 2; i >= 0 && messages.length + 2 <= 12; i -= 2) {
+      const size = conversation[i].text.length + conversation[i + 1].text.length;
+      if (size > remaining) break;
+      messages.unshift(conversation[i], conversation[i + 1]);
+      remaining -= size;
+    }
+    return messages;
+  }
+
   function setOpen(isOpen) {
     panel.hidden = !isOpen;
     toggle.setAttribute('aria-expanded', String(isOpen));
@@ -102,14 +115,18 @@ document.addEventListener('DOMContentLoaded', () => {
     input.value = '';
     send.disabled = true;
     const pendingMessage = addMessage('Looking for an answer about HANAP...', 'assistant');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    function showError(message) {
+      addMessage(message, 'error');
+      if (!input.value) input.value = userText;
+    }
 
     try {
-      const requestMessages = [
-        ...conversation,
-        { role: 'user', text: userText }
-      ].slice(-12);
+      const requestMessages = buildHistory(userText);
       const response = await fetch('/api/assistant/chat', {
         method: 'POST',
+        signal: controller.signal,
         credentials: 'same-origin',
         headers: {
           'Content-Type': 'application/json',
@@ -125,7 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      const result = contentType.includes('application/json') ? await response.json() : {};
+      const result = contentType.includes('application/json') ? (await response.json() || {}) : {};
       pendingMessage.remove();
 
       if (response.status === 401 || result.code === 'AUTH_REQUIRED') {
@@ -133,22 +150,38 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      if (!response.ok) {
-        addMessage(result.error || 'The assistant could not respond. Please try again.', 'error');
+      if (response.status === 429) {
+        const wait = Number(response.headers.get('retry-after')) || 60;
+        showError(`You’ve reached the chat limit. Try again in ${wait} seconds.`);
+        return;
+      }
+      if (response.status === 403) {
+        showError('Your session may have expired. Refresh this page and try again.');
+        return;
+      }
+      if (!response.ok || typeof result.reply !== 'string' || !result.reply.trim()) {
+        showError(result.error || 'The assistant could not respond. Please try again.');
         return;
       }
 
-      conversation.push(
-        { role: 'user', text: userText },
-        { role: 'model', text: result.reply }
-      );
-      addMessage(result.reply, 'assistant');
+      // Display the full answer, but only send bounded context with the next turn.
+      conversation.splice(0, conversation.length, ...requestMessages,
+        { role: 'model', text: result.reply.trim().slice(0, 1000) });
+      let notice = '';
+      if (result.source === 'fallback') {
+        notice = result.retryAfter
+          ? `AI is busy. Try again in ${result.retryAfter} seconds. Here’s the HANAP guide for now.\n\n`
+          : 'AI is unavailable. Here’s the HANAP guide for now.\n\n';
+      }
+      addMessage(notice + result.reply, 'assistant');
     } catch (error) {
       pendingMessage.remove();
-      addMessage('Unable to reach the assistant. Check your connection and try again.', 'error');
+      showError(controller.signal.aborted ? 'The request timed out. Please try again.'
+        : 'Unable to reach the assistant. Check your connection and try again.');
     } finally {
+      clearTimeout(timer);
       send.disabled = false;
-      input.focus();
+      if (!panel.hidden) input.focus();
     }
   }
 
