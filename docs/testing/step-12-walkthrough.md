@@ -130,16 +130,4 @@ They confirm that the automated test suite detects removed security and validati
 - **M2:** Changing `!isAdmin(user) && item.user_id !== user.id` to `if (false)` caused `TC-042` to fail (`1 failed / 29 passed`).
 - **M3:** Replacing `requireAdmin` on `/admin/dashboard` with `(req, res, next) => next()` caused non-admin access checks including `TC-066` to fail (`5 failed / 25 passed`).
 
-After restoring all three mutations, the standard test run passed with **2 test files passed and 30 tests passed**.
-
----
-
-## 6. Notes for Future Improvement (No Changes Made)
-
-- **Model-level ownership scoping:** Delete and edit queries currently look up records by report ID only; including `user_id` scoping in the model would make future call sites more consistent.
-- **Stricter delete test assertions:** `TC-042` could assert the exact unauthorized status and redirect URL instead of allowing a broad range of responses.
-- **Route file modularity:** `routes/itemRoutes.js` combines reports, claims, settings, and admin routes; separating these into focused routers would reduce coupling.
-- **Consistent authorization responses:** Some controllers redirect on unauthorized access while others return `403` or `404`; standardizing this behavior is recommended.
-- **Duplicated checks:** Repeated ownership checks across edit, delete, and status handlers could be consolidated into reusable middleware.
-- **Image cleanup ordering:** The interaction between filesystem deletion and database rollback should be reviewed to prevent orphaned records or missing files.
-- **Schema and configuration sync:** Differences across app-level database, role implementations, and migrations should be tracked explicitly during deployment.
+After restoring all three mutations, the standard test run passed with **2 test files passed and 30 tests passed**
