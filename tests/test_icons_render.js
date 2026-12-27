@@ -1,10 +1,20 @@
 const http = require('http');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const ejs = require('ejs');
 const { spawn } = require('child_process');
 
-const PORT = 4610;
+function findBrowserExe() {
+  const candidates = [
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
+  ];
+  return candidates.find((p) => fs.existsSync(p)) || candidates[0];
+}
+
 const viewsDir = path.resolve('views');
 const pagesDir = path.join(viewsDir, 'pages');
 
@@ -135,48 +145,58 @@ const server = http.createServer((req, res) => {
   res.end('Not found');
 });
 
-server.listen(PORT, async () => {
-  const edgeExe = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+server.listen(0, '127.0.0.1', async () => {
+  const port = server.address().port;
+  const edgeExe = findBrowserExe();
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hanap-edge-icons-'));
   const brokenPerPage = {};
 
-  for (const p of pages) {
-    currentPage = p;
-    const pageLabel = p.name + (p.isCatalog ? ' (catalog)' : '');
-    
-    await new Promise((resolve) => {
-      const proc = spawn(edgeExe, [
-        '--headless',
-        '--disable-gpu',
-        '--no-sandbox',
-        '--virtual-time-budget=1500',
-        '--dump-dom',
-        'http://127.0.0.1:' + PORT + '/render'
-      ]);
+  try {
+    for (const p of pages) {
+      currentPage = p;
+      const pageLabel = p.name + (p.isCatalog ? ' (catalog)' : '');
       
-      let dom = '';
-      let resolved = false;
+      await new Promise((resolve) => {
+        const proc = spawn(edgeExe, [
+          '--headless',
+          '--disable-gpu',
+          '--no-sandbox',
+          '--no-first-run',
+          '--no-default-browser-check',
+          '--disable-extensions',
+          `--user-data-dir=${userDataDir}`,
+          '--virtual-time-budget=2500',
+          '--dump-dom',
+          'http://127.0.0.1:' + port + '/render'
+        ]);
+        
+        let dom = '';
+        let resolved = false;
 
-      function finish() {
-        if (resolved) return;
-        resolved = true;
-        clearTimeout(timer);
-        try { proc.kill(); } catch (_) {}
-        const domWithoutScripts = dom.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
-        const unrendered = domWithoutScripts.match(/<i[^>]*data-lucide="([^"]+)"[^>]*>[^<]*<\/i>/g) || [];
-        const unrenderedMaterial = domWithoutScripts.match(/class="[^"]*material-symbols-outlined[^"]*"[^>]*>[^<]+</g) || [];
-        const unrenderedIcons = unrendered.map(tag => {
-          const m = tag.match(/data-lucide="([^"]+)"/);
-          return m ? m[1] : tag;
-        }).concat(unrenderedMaterial.map(tag => 'material:' + tag));
-        brokenPerPage[pageLabel] = unrenderedIcons;
-        resolve();
-      }
+        function finish() {
+          if (resolved) return;
+          resolved = true;
+          clearTimeout(timer);
+          try { proc.kill(); } catch (_) {}
+          const domWithoutScripts = dom.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
+          const unrendered = domWithoutScripts.match(/<i[^>]*data-lucide="([^"]+)"[^>]*>[^<]*<\/i>/g) || [];
+          const unrenderedMaterial = domWithoutScripts.match(/class="[^"]*material-symbols-outlined[^"]*"[^>]*>[^<]+</g) || [];
+          const unrenderedIcons = unrendered.map(tag => {
+            const m = tag.match(/data-lucide="([^"]+)"/);
+            return m ? m[1] : tag;
+          }).concat(unrenderedMaterial.map(tag => 'material:' + tag));
+          brokenPerPage[pageLabel] = unrenderedIcons;
+          resolve();
+        }
 
-      const timer = setTimeout(finish, 2500);
-      proc.stdout.on('data', d => dom += d.toString());
-      proc.on('close', finish);
-      proc.on('error', finish);
-    });
+        const timer = setTimeout(finish, 8000);
+        proc.stdout.on('data', d => dom += d.toString());
+        proc.on('close', finish);
+        proc.on('error', finish);
+      });
+    }
+  } finally {
+    try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch (_) {}
   }
 
   console.log('================================================================');

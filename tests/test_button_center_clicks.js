@@ -1,11 +1,21 @@
 const http = require('http');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const ejs = require('ejs');
 const { spawn } = require('child_process');
 
-const PORT = 4880;
-const edgeExe = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+function findBrowserExe() {
+  const candidates = [
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
+  ];
+  return candidates.find((p) => fs.existsSync(p)) || candidates[0];
+}
+
+const edgeExe = findBrowserExe();
 const viewsDir = path.resolve('views');
 const pagesDir = path.join(viewsDir, 'pages');
 
@@ -96,8 +106,11 @@ const server = http.createServer((req, res) => {
     const probeScript = `
     <div id="hitTestResult" style="display:none;"></div>
     <script>
-      window.addEventListener('load', function() {
-        setTimeout(function() {
+      (function() {
+        var ran = false;
+        function runProbe() {
+          if (ran) return;
+          ran = true;
           ${activeConfig.prepare || ''}
           var btn = document.querySelector('${activeConfig.selector}');
           if (!btn) {
@@ -133,8 +146,15 @@ const server = http.createServer((req, res) => {
             pointerEventsOnChild: pointerEventsOnChild,
             clickRegistered: clickRegistered
           });
-        }, 500);
-      });
+        }
+
+        window.addEventListener('load', function() {
+          setTimeout(runProbe, 250);
+        });
+        document.addEventListener('DOMContentLoaded', function() {
+          setTimeout(runProbe, 1200);
+        });
+      })();
     </script>
     `;
     rendered = rendered.replace('</body>', probeScript + '</body>');
@@ -147,64 +167,82 @@ const server = http.createServer((req, res) => {
 });
 
 async function runAll() {
-  await new Promise(r => server.listen(PORT, r));
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const port = server.address().port;
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hanap-edge-hit-'));
   console.log('================================================================');
   console.log('🎯 DEAD-CENTER BUTTON HIT-TARGET & CLICK RESPONSIVENESS AUDIT');
   console.log('================================================================');
 
   let failedCount = 0;
 
-  for (const tc of pagesToTest) {
-    activeConfig = tc;
-    const dom = await new Promise((resolve) => {
-      const proc = spawn(edgeExe, [
-        '--headless',
-        '--disable-gpu',
-        '--no-sandbox',
-        '--window-size=1280,1024',
-        '--virtual-time-budget=2500',
-        '--dump-dom',
-        `http://127.0.0.1:${PORT}/test`
-      ]);
-      let out = '';
-      proc.stdout.on('data', d => out += d.toString());
-      proc.on('close', () => resolve(out));
-      setTimeout(() => {
-        try { proc.kill(); } catch (_) {}
-        resolve(out);
-      }, 4000);
-    });
-
-    const match = dom.match(/<div id="hitTestResult"[^>]*>([\s\S]*?)<\/div>/);
-    if (!match || !match[1].trim()) {
-      console.log(`❌ ${tc.label.padEnd(35)}: Failed to extract hit test result`);
-      failedCount++;
-      continue;
-    }
-
-    try {
-      const result = JSON.parse(match[1].trim());
-      if (result.error) {
-        console.log(`❌ ${tc.label.padEnd(35)}: ${result.error}`);
-        failedCount++;
-      } else {
-        const pass = result.clickRegistered && (result.centerElIsButtonItself || result.centerElIsInsideButton);
-        const iconPass = result.pointerEventsOnChild === 'none';
-        if (pass && iconPass) {
-          console.log(`✅ ${tc.label.padEnd(35)}: Size: ${Math.round(result.btnRect.width)}x${Math.round(result.btnRect.height)}px | Center: ${result.centerElTag} | Clicks Center: OK | Icon pointer-events: none`);
-        } else {
-          console.log(`❌ ${tc.label.padEnd(35)}: Result: ${JSON.stringify(result)}`);
-          failedCount++;
+  try {
+    for (const tc of pagesToTest) {
+      activeConfig = tc;
+      const dom = await new Promise((resolve) => {
+        const proc = spawn(edgeExe, [
+          '--headless',
+          '--disable-gpu',
+          '--no-sandbox',
+          '--no-first-run',
+          '--no-default-browser-check',
+          '--disable-extensions',
+          `--user-data-dir=${userDataDir}`,
+          '--window-size=1280,1024',
+          '--virtual-time-budget=5000',
+          '--dump-dom',
+          `http://127.0.0.1:${port}/test`
+        ]);
+        let out = '';
+        let done = false;
+        function finish() {
+          if (done) return;
+          done = true;
+          clearTimeout(killTimer);
+          resolve(out);
         }
+        proc.stdout.on('data', d => out += d.toString());
+        proc.on('close', finish);
+        proc.on('error', finish);
+        const killTimer = setTimeout(() => {
+          try { proc.kill(); } catch (_) {}
+          finish();
+        }, 12000);
+      });
+
+      const match = dom.match(/<div id="hitTestResult"[^>]*>([\s\S]*?)<\/div>/);
+      if (!match || !match[1].trim()) {
+        console.log(`❌ ${tc.label.padEnd(35)}: Failed to extract hit test result`);
+        failedCount++;
+        continue;
       }
-    } catch (e) {
-      console.log(`❌ ${tc.label.padEnd(35)}: Parse error: ${e.message}`);
-      failedCount++;
+
+      try {
+        const result = JSON.parse(match[1].trim());
+        if (result.error) {
+          console.log(`❌ ${tc.label.padEnd(35)}: ${result.error}`);
+          failedCount++;
+        } else {
+          const pass = result.clickRegistered && (result.centerElIsButtonItself || result.centerElIsInsideButton);
+          const iconPass = result.pointerEventsOnChild === 'none';
+          if (pass && iconPass) {
+            console.log(`✅ ${tc.label.padEnd(35)}: Size: ${Math.round(result.btnRect.width)}x${Math.round(result.btnRect.height)}px | Center: ${result.centerElTag} | Clicks Center: OK | Icon pointer-events: none`);
+          } else {
+            console.log(`❌ ${tc.label.padEnd(35)}: Result: ${JSON.stringify(result)}`);
+            failedCount++;
+          }
+        }
+      } catch (e) {
+        console.log(`❌ ${tc.label.padEnd(35)}: Parse error: ${e.message}`);
+        failedCount++;
+      }
     }
+  } finally {
+    server.close();
+    try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch (_) {}
   }
 
   console.log('================================================================');
-  server.close();
   if (failedCount > 0) {
     console.log(`TOTAL FAILED TESTS: ${failedCount}`);
     process.exit(1);

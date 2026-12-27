@@ -8,12 +8,14 @@ const userModel = require('../models/userModel');
 const mfaModel = require('../models/mfaModel');
 const { getConnection } = require('../models/connectionModel');
 const DatabaseSessionStore = require('../config/sessionStore');
+const { validateItemReport, validateClaim } = require('../lib/validation');
 const { isAdmin, isGuest, isInstitutionalEmail, validatePasswordStrength, isValidEmailSyntax } = require('../config/roles');
 const { ANSWER_MATCH_THRESHOLD, calculateAnswerMatch, parseChallenges, calculateMultiAnswerMatch } = require('../services/answerMatch');
 const { issueCode, verifyCode } = require('../services/mfa');
 const { sendMfaEnabledNotice, verifyEmailTransport } = require('../services/email');
 const { flagStaleItems } = require('../services/lifecycle');
 const { invalidateUnreadCache, invalidateAllUnreadCache } = require('../middleware/viewLocals');
+
 
 async function saveSession(req) {
     if (!req.session || typeof req.session.save !== 'function') return;
@@ -491,26 +493,18 @@ const createItemReport = async (req, res) => {
     const location = typeof req.body.location_found_lost === 'string' ? req.body.location_found_lost.trim() : '';
     const description = typeof req.body.description === 'string' ? req.body.description.trim() : '';
     const custodyMode = req.body.custody_mode === 'security_desk' ? 'security_desk' : 'peer_meetup';
-
-    if (!itemName || !location || !description) {
-        await removeUploadedFiles(uploadedFiles);
-        return res.redirect(`${reportFormUrl}&error=${encodeURIComponent('Please fill in all required fields.')}`);
-    }
-
     const verificationPairs = extractVerificationPairs(req.body);
-    const hasIncompletePair = verificationPairs.some((p) => !p.question || !p.answer);
-    if (hasIncompletePair) {
+    const validation = validateItemReport({
+        report_type: reportType,
+        item_name: itemName,
+        category,
+        location_found_lost: location,
+        description,
+        verification_pairs: verificationPairs
+    });
+    if (!validation.valid) {
         await removeUploadedFiles(uploadedFiles);
-        return res.redirect(`${reportFormUrl}&error=${encodeURIComponent('Enter both the ownership question and its private correct answer, or leave both blank.')}`);
-    }
-    if (verificationPairs.length > 5) {
-        await removeUploadedFiles(uploadedFiles);
-        return res.redirect(`${reportFormUrl}&error=${encodeURIComponent('You can add up to 5 verification questions.')}`);
-    }
-    const exceedsLength = verificationPairs.some((p) => p.question.length > 500 || p.answer.length > 500);
-    if (exceedsLength) {
-        await removeUploadedFiles(uploadedFiles);
-        return res.redirect(`${reportFormUrl}&error=${encodeURIComponent('The ownership question and answer must each be 500 characters or fewer.')}`);
+        return res.redirect(`${reportFormUrl}&error=${encodeURIComponent(validation.errors[0])}`);
     }
 
     let secretChallenge = null;
@@ -778,21 +772,14 @@ const createClaim = async (req, res) => {
 
         const questions = parseChallenges(item.secret_challenge);
         const expectedAnswers = parseChallenges(item.secret_answer);
-
-        if (questions.length > 0) {
-            const hasEmptyAnswer = questions.some((_, idx) => !claimantAnswers[idx] || claimantAnswers[idx].trim().length === 0);
-            if (hasEmptyAnswer) {
-                return res.redirect(`/items/${itemId}?error=${encodeURIComponent('Please answer all verification challenge questions.')}${matchReturnQuery}`);
-            }
-        } else {
-            if (!claimantAnswers[0] || claimantAnswers[0].trim().length === 0) {
-                return res.redirect(`/items/${itemId}?error=${encodeURIComponent(isLostReport ? 'Please provide details about where and how you found the item.' : 'Proof of ownership details are required.')}${matchReturnQuery}`);
-            }
-        }
-
-        const exceedsLength = claimantAnswers.some((a) => a.length > 500);
-        if (exceedsLength) {
-            return res.redirect(`/items/${itemId}?error=${encodeURIComponent('Your answer must be 500 characters or fewer.')}${matchReturnQuery}`);
+        const validation = validateClaim({
+            proof_answers: claimantAnswers,
+            proof_details: req.body.proof_details,
+            questions,
+            is_lost_report: isLostReport
+        });
+        if (!validation.valid) {
+            return res.redirect(`/items/${itemId}?error=${encodeURIComponent(validation.errors[0])}${matchReturnQuery}`);
         }
 
         const matchResult = calculateMultiAnswerMatch(claimantAnswers, expectedAnswers);
