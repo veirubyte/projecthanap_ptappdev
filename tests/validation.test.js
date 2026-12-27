@@ -18,12 +18,12 @@ describe('TC-028/029 validateItemReport', () => {
     console.log('TC-028/029 valid report: accepted (valid=true, errors=0)');
   });
 
-  it('TC-023 rejects an invalid report type with the exact enum error', () => {
+  it('rejects an invalid report type with the exact enum error', () => {
     const result = validReport({ report_type: 'missing' });
 
     expect(result.valid).toBe(false);
     expect(result.errors).toContain('Choose whether you lost or found the item, then try again.');
-    console.log(`TC-023 invalid report type "missing": rejected (status=${result.valid ? 'valid' : 'invalid'})`);
+    console.log(`Invalid report type "missing": rejected (status=${result.valid ? 'valid' : 'invalid'})`);
   });
 
   it('TC-030 rejects an empty item name', () => {
