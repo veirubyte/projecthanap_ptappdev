@@ -104,7 +104,7 @@ describe('TC-042/066 route access control', () => {
       .send({ _csrf: csrf });
 
     expect([302, 303, 403, 404]).toContain(res.status);
-    expect(decodeURIComponent(res.headers.location || res.text)).toMatch(/Unauthorized|my-reports|403|not found/i);
+    expect(decodeURIComponent(res.headers.location || res.text)).toContain('Unauthorized');
     console.log(`s1@my.cspc.edu.ph tried to delete another user's item (id 12); response status: ${res.status}`);
   });
 

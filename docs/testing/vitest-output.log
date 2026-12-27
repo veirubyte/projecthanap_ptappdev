@@ -1,0 +1,17 @@
+
+> projecthanap-campus-system@1.0.0 test
+> vitest run
+
+◇ injected env (6) from .env.test
+
+ RUN  v5.1.2 C:/Project/HANAP Final/projecthanap_ptappdev
+
+
+ Test Files  2 passed (2)
+      Tests  30 passed (30)
+   Start at  15:03:25
+   Duration  12.75s (tests 49%, import 49%, worker 2%, transform 1%)
+
+    Isolate  2 workers spawned · ~723ms startup each (spawn + environment, per file)
+             at least ~723ms faster with isolate: false — reuses workers across files instead of one per file
+
