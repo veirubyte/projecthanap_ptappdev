@@ -52,7 +52,7 @@ async function listPendingClaimsForQuotaReset(params, values = [], connection = 
 }
 
 async function listCompetingActiveClaims(params, values = [], connection = db) {
-    return connection.execute("SELECT id, claimant_id FROM claims WHERE item_id = ? AND id <> ? AND status IN ('pending', 'escalated')", params);
+    return connection.execute("SELECT id, claimant_id FROM claims WHERE item_id = ? AND id <> ? AND status IN ('pending', 'escalated') FOR UPDATE", params);
 }
 
 async function closeCompetingClaims(params, values = [], connection = db) {
@@ -132,6 +132,13 @@ async function updateClaimStatus(params, values = [], connection = db) {
 
 async function updateClaimStatusQuery2(params, values = [], connection = db) {
     return connection.execute('UPDATE claims SET status = ? WHERE id = ?', params);
+}
+
+async function escalateClaimStatus(params, values = [], connection = db) {
+    return connection.execute(
+        "UPDATE claims SET status = 'escalated' WHERE id = ? AND status IN ('pending', 'approved')",
+        params
+    );
 }
 
 async function updateClaimStatusQuery3(params, values = [], connection = db) {
@@ -241,7 +248,7 @@ async function showHandoverClaim(params, values = [], connection = db) {
 }
 
 async function confirmHandover(params, values = [], connection = db) {
-    return connection.execute("SELECT * FROM claims WHERE id = ? AND status IN ('pending', 'escalated')", params);
+    return connection.execute("SELECT * FROM claims WHERE id = ? AND status IN ('pending', 'escalated') FOR UPDATE", params);
 }
 
 async function confirmHandoverQuery2(params, values = [], connection = db) {
@@ -375,6 +382,7 @@ module.exports = {
     sendClaimMessageQuery2,
     updateClaimStatus,
     updateClaimStatusQuery2,
+    escalateClaimStatus,
     updateClaimStatusQuery3,
     updateClaimStatusQuery4,
     updateClaimStatusQuery5,

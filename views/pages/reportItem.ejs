@@ -118,7 +118,7 @@
                   <input
                     class="w-full h-11 px-3.5 rounded-xl border border-slate-200/90 bg-white/80 backdrop-blur-sm text-slate-900 text-sm focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 focus:bg-white outline-none transition-all shadow-2xs"
                     id="itemName" name="item_name" placeholder="e.g. Blue CSPC CCS ID Lanyard, Casio fx-991EX" required
-                    type="text" />
+                    type="text" value="<%= (typeof draft !== 'undefined' && draft.item_name) || '' %>" />
                 </div>
 
                 <!-- 2. Category Dropdown -->
@@ -131,7 +131,7 @@
                       class="w-full h-11 px-3.5 pr-9 rounded-xl border border-slate-200/90 bg-white/80 backdrop-blur-sm text-slate-900 text-sm appearance-none focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 focus:bg-white outline-none transition-all shadow-2xs"
                       id="categorySelect" name="category" required>
                       <% categories.forEach(cat=> { %>
-                        <option value="<%= cat %>">
+                        <option value="<%= cat %>" <%= typeof draft !== 'undefined' && draft.category === cat ? 'selected' : '' %>>
                           <%= cat %>
                         </option>
                         <% }) %>
@@ -150,7 +150,7 @@
                     <input
                       class="w-full h-11 px-3.5 rounded-xl border border-slate-200/90 bg-white/80 backdrop-blur-sm text-slate-900 text-sm focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 focus:bg-white outline-none transition-all shadow-2xs"
                       id="campusLocation" name="location_found_lost" placeholder="Specific campus area, floor, or room"
-                      required type="text" />
+                      required type="text" value="<%= (typeof draft !== 'undefined' && draft.location_found_lost) || '' %>" />
                   </div>
                   <!-- Location Quick-Chips -->
                   <div class="flex flex-wrap items-center gap-1.5 pt-1">
@@ -181,7 +181,7 @@
                     class="w-full h-[88px] p-3 rounded-xl border border-slate-200/90 bg-white/80 backdrop-blur-sm text-slate-900 text-sm focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 focus:bg-white outline-none transition-all shadow-2xs resize-none"
                     id="itemDescription" name="description"
                     placeholder="Detail distinctive colors, brands, stickers, scratches, or accessories..."
-                    required></textarea>
+                    required><%= (typeof draft !== 'undefined' && draft.description) || '' %></textarea>
                 </div>
               </div>
 
@@ -291,7 +291,7 @@
                   <div class="ownership-custody-options grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label
                       class="ownership-custody-option flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all border border-slate-200/90 bg-white/70 hover:bg-white text-slate-700 has-[:checked]:border-sky-500 has-[:checked]:bg-sky-50/80 has-[:checked]:text-[#09436B] shadow-2xs hover:shadow-xs font-semibold text-xs">
-                      <input checked
+                      <input <%= typeof draft === 'undefined' || draft.custody_mode !== 'security_desk' ? 'checked' : '' %>
                         class="w-4 h-4 text-[#2B5B84] focus:ring-[#3B82F6]/30 accent-[#2B5B84] cursor-pointer shrink-0"
                         name="custody_mode" type="radio" value="peer_meetup" />
                       <div class="min-w-0">
@@ -304,7 +304,7 @@
                     </label>
                     <label
                       class="ownership-custody-option flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all border border-slate-200/90 bg-white/70 hover:bg-white text-slate-700 has-[:checked]:border-sky-500 has-[:checked]:bg-sky-50/80 has-[:checked]:text-[#09436B] shadow-2xs hover:shadow-xs font-semibold text-xs">
-                      <input
+                      <input <%= typeof draft !== 'undefined' && draft.custody_mode === 'security_desk' ? 'checked' : '' %>
                         class="w-4 h-4 text-[#2B5B84] focus:ring-[#3B82F6]/30 accent-[#2B5B84] cursor-pointer shrink-0"
                         name="custody_mode" type="radio" value="security_desk" />
                       <div class="min-w-0">

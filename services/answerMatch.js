@@ -1,3 +1,10 @@
+const crypto = require('crypto');
+const { promisify } = require('util');
+
+const scryptAsync = promisify(crypto.scrypt);
+const CHALLENGE_HASH_PREFIX = 'hanap-scrypt-v1$';
+const CHALLENGE_HASH_PATTERN = /^hanap-scrypt-v1\$[a-f0-9]{32}\$[a-f0-9]{64}$/;
+
 /**
  * Project HANAP - Campus Match Engine & Answer Verification Service
  * 
@@ -192,10 +199,85 @@ function calculateMultiAnswerMatch(userAnswers, secretAnswers) {
     };
 }
 
+function isHashedChallengeAnswer(answer) {
+    return typeof answer === 'string' && CHALLENGE_HASH_PATTERN.test(answer);
+}
+
+function serializeChallenges(values) {
+    const answers = values.filter((value) => typeof value === 'string' && value.trim());
+    if (answers.length === 0) return null;
+    return answers.length === 1 ? answers[0] : JSON.stringify(answers);
+}
+
+async function hashChallengeAnswer(answer) {
+    if (isHashedChallengeAnswer(answer)) return answer;
+    const normalized = normalizeAnswer(typeof answer === 'string' ? answer : '');
+    if (!normalized) return '';
+
+    const salt = crypto.randomBytes(16).toString('hex');
+    const derivedKey = await scryptAsync(normalized, salt, 32, {
+        N: 16384,
+        r: 8,
+        p: 1,
+        maxmem: 64 * 1024 * 1024
+    });
+    return `${CHALLENGE_HASH_PREFIX}${salt}$${derivedKey.toString('hex')}`;
+}
+
+async function hashChallengeAnswers(rawAnswers) {
+    const answers = parseChallenges(rawAnswers);
+    return serializeChallenges(await Promise.all(answers.map(hashChallengeAnswer)));
+}
+
+async function calculateStoredMultiAnswerMatch(userAnswers, secretAnswers) {
+    const expectedList = Array.isArray(secretAnswers)
+        ? secretAnswers.map((answer) => (typeof answer === 'string' ? answer.trim() : '')).filter(Boolean)
+        : parseChallenges(secretAnswers);
+    if (expectedList.length === 0) return calculateMultiAnswerMatch(userAnswers, expectedList);
+
+    const claimantList = Array.isArray(userAnswers)
+        ? userAnswers.map((answer) => (typeof answer === 'string' ? answer.trim() : ''))
+        : [typeof userAnswers === 'string' ? userAnswers.trim() : ''];
+
+    const scores = await Promise.all(expectedList.map(async (expected, index) => {
+        const claimantAnswer = claimantList[index] || '';
+        if (!isHashedChallengeAnswer(expected)) {
+            const legacyScore = calculateAnswerMatch(claimantAnswer, expected);
+            return legacyScore === null ? 0 : legacyScore;
+        }
+
+        const normalized = normalizeAnswer(claimantAnswer);
+        if (!normalized) return 0;
+        const [, salt, expectedKeyHex] = expected.split('$');
+        const expectedKey = Buffer.from(expectedKeyHex, 'hex');
+        const derivedKey = await scryptAsync(normalized, salt, expectedKey.length, {
+            N: 16384,
+            r: 8,
+            p: 1,
+            maxmem: 64 * 1024 * 1024
+        });
+        return crypto.timingSafeEqual(derivedKey, expectedKey) ? 100 : 0;
+    }));
+
+    const averageScore = Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length);
+    return {
+        hasChallenge: true,
+        score: averageScore,
+        meetsThreshold: averageScore >= ANSWER_MATCH_THRESHOLD,
+        scores,
+        threshold: ANSWER_MATCH_THRESHOLD
+    };
+}
+
 module.exports = {
     ANSWER_MATCH_THRESHOLD,
     calculateAnswerMatch,
     parseChallenges,
-    calculateMultiAnswerMatch
+    calculateMultiAnswerMatch,
+    isHashedChallengeAnswer,
+    serializeChallenges,
+    hashChallengeAnswer,
+    hashChallengeAnswers,
+    calculateStoredMultiAnswerMatch
 };
 

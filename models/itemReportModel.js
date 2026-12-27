@@ -384,7 +384,7 @@ async function showAdminDashboardQuery4(params, values = [], connection = db) {
 }
 
 async function confirmHandover(params, values = [], connection = db) {
-    return connection.execute("UPDATE item_reports SET status = 'claimed' WHERE id = ?", params);
+    return connection.execute("UPDATE item_reports SET status = 'claimed' WHERE id = ? AND status = 'active'", params);
 }
 
 async function listAdminReports(params, values = [], connection = db) {

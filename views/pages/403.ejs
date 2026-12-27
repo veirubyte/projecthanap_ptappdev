@@ -194,10 +194,14 @@
           <span>Sign In</span>
         </a>
       <% } else if (effectiveStatus === 403 && currentUser) { %>
-        <a class="w-full mt-3 inline-flex items-center justify-center gap-2 py-3 px-6 rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-800/90 dark:hover:bg-slate-700/90 text-[#09436B] dark:text-sky-300 border border-slate-200/90 dark:border-slate-700 font-bold text-sm transition-all shadow-xs" href="/logout?next=<%= encodeURIComponent('/login?auth_required=' + (isAdminAttempt ? 'admin' : '1') + '&next=' + encodeURIComponent(safeAttemptedPath)) %>">
-          <i data-lucide="log-in" class="w-4 h-4"></i>
-          <span>Sign in with another account</span>
-        </a>
+        <form method="POST" action="/logout">
+          <input type="hidden" name="_csrf" value="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+          <input type="hidden" name="next" value="<%= '/login?auth_required=' + (isAdminAttempt ? 'admin' : '1') + '&next=' + encodeURIComponent(safeAttemptedPath) %>">
+          <button type="submit" class="w-full mt-3 inline-flex items-center justify-center gap-2 py-3 px-6 rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-800/90 dark:hover:bg-slate-700/90 text-[#09436B] dark:text-sky-300 border border-slate-200/90 dark:border-slate-700 font-bold text-sm transition-all shadow-xs">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>Sign in with another account</span>
+          </button>
+        </form>
       <% } %>
     </div>
   </main>

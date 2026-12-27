@@ -10,7 +10,14 @@ const { getConnection } = require('../models/connectionModel');
 const DatabaseSessionStore = require('../config/sessionStore');
 const { validateItemReport, validateClaim } = require('../lib/validation');
 const { isAdmin, isGuest, isInstitutionalEmail, validatePasswordStrength, isValidEmailSyntax } = require('../config/roles');
-const { ANSWER_MATCH_THRESHOLD, calculateAnswerMatch, parseChallenges, calculateMultiAnswerMatch } = require('../services/answerMatch');
+const {
+    ANSWER_MATCH_THRESHOLD,
+    parseChallenges,
+    calculateStoredMultiAnswerMatch,
+    hashChallengeAnswer,
+    hashChallengeAnswers,
+    serializeChallenges
+} = require('../services/answerMatch');
 const { issueCode, verifyCode } = require('../services/mfa');
 const { sendMfaEnabledNotice, verifyEmailTransport } = require('../services/email');
 const { flagStaleItems } = require('../services/lifecycle');
@@ -21,6 +28,45 @@ async function saveSession(req) {
     if (!req.session || typeof req.session.save !== 'function') return;
     await new Promise((resolve) => {
         req.session.save(() => resolve());
+    });
+}
+
+async function withDatabaseTransaction(work) {
+    const connection = await getConnection();
+    let transactionStarted = false;
+
+    try {
+        await connection.beginTransaction();
+        transactionStarted = true;
+        const result = await work(connection);
+        await connection.commit();
+        transactionStarted = false;
+        return result;
+    } catch (err) {
+        if (transactionStarted) {
+            try {
+                await connection.rollback();
+            } catch (rollbackErr) {
+                console.error('Failed to roll back database transaction:', rollbackErr);
+            }
+        }
+        throw err;
+    } finally {
+        connection.release();
+    }
+}
+
+function expireMissingAccountSession(req, res) {
+    if (!req.session || typeof req.session.destroy !== 'function') {
+        return res.redirect('/login?auth_required=1');
+    }
+    req.session.destroy((err) => {
+        if (err) {
+            console.error('Failed to end session for a missing account:', err);
+            return res.status(500).send('Unable to end the invalid session.');
+        }
+        res.clearCookie('connect.sid');
+        return res.redirect('/login?auth_required=1');
     });
 }
 
@@ -182,15 +228,16 @@ function maskContactPhoneNumbers(text) {
     );
 }
 
-async function closeCompetingClaimsForItem(itemId, winningClaimId, actorId, resolutionLabel) {
-    const [competing] = await claimModel.listCompetingActiveClaims([itemId, winningClaimId], []);
+async function closeCompetingClaimsForItem(itemId, winningClaimId, actorId, resolutionLabel, connection) {
+    const [competing] = await claimModel.listCompetingActiveClaims([itemId, winningClaimId], [], connection);
     if (!competing || competing.length === 0) return;
 
-    await claimModel.closeCompetingClaims([itemId, winningClaimId], []);
+    await claimModel.closeCompetingClaims([itemId, winningClaimId], [], connection);
     await Promise.all(competing.map((row) => (
         claimModel.updateClaimStatusQuery6(
             [row.id, actorId, `[SYSTEM] This claim was automatically closed because another claim for this item was ${resolutionLabel}.`],
-            []
+            [],
+            connection
         )
     )));
 }
@@ -411,7 +458,11 @@ const showDashboard = async (req, res) => {
 };
 
 const showNewReportForm = (req, res) => {
-    let initialType = req.query.type === 'found' ? 'found' : 'lost';
+    const draft = req.session.reportUploadDraft || {};
+    delete req.session.reportUploadDraft;
+    let initialType = req.query.type === 'found'
+        ? 'found'
+        : (draft.report_type === 'found' ? 'found' : 'lost');
     
     // Guests are not allowed to report found items
     if (isGuest(req.session.user) && initialType === 'found') {
@@ -423,6 +474,7 @@ const showNewReportForm = (req, res) => {
         initialType,
         categories: CATEGORIES,
         csrfToken: res.locals.csrfToken || '',
+        draft,
         error: req.query.error || null
     });
 };
@@ -523,6 +575,7 @@ const createItemReport = async (req, res) => {
     }));
 
     try {
+        secretAnswer = await hashChallengeAnswers(secretAnswer);
         const outcome = await runDeduplicatedReportInsert({
             req,
             userId: req.session.user.id,
@@ -628,11 +681,12 @@ const showItemDetails = async (req, res) => {
         if (user && claims.length > 0) {
             existingClaim = claims[0];
             if (answerMatchScore === null && existingClaim.proof_details && expectedAnswers.length > 0) {
-                const matchResult = calculateMultiAnswerMatch(existingClaim.proof_details, expectedAnswers);
+                const matchResult = await calculateStoredMultiAnswerMatch(existingClaim.proof_details, expectedAnswers);
                 answerMatchScore = matchResult.score;
             }
         }
 
+        delete item.secret_answer;
         res.render('postDetail', {
             item,
             itemImages,
@@ -659,7 +713,7 @@ const showItemDetails = async (req, res) => {
  * POST /items/:id/match-preview
  * Live Match Preview Endpoint
  * 
- * Invokes calculateMultiAnswerMatch() in real time as the claimant types their ownership proof.
+ * Compares claimant input with the stored ownership-answer hashes.
  * Returns the confidence score (0-100%) and threshold status to drive the dynamic SVG
  * radial progression circle on the item detail view (views/pages/postDetail.ejs).
  */
@@ -697,7 +751,7 @@ const previewOwnershipMatch = async (req, res) => {
         }
 
         // Calculate confidence score via the Campus Match Engine
-        const matchResult = calculateMultiAnswerMatch(userAnswers, expectedAnswers);
+        const matchResult = await calculateStoredMultiAnswerMatch(userAnswers, expectedAnswers);
         return res.json({
             hasChallenge: true,
             score: matchResult.score,
@@ -782,7 +836,7 @@ const createClaim = async (req, res) => {
             return res.redirect(`/items/${itemId}?error=${encodeURIComponent(validation.errors[0])}${matchReturnQuery}`);
         }
 
-        const matchResult = calculateMultiAnswerMatch(claimantAnswers, expectedAnswers);
+        const matchResult = await calculateStoredMultiAnswerMatch(claimantAnswers, expectedAnswers);
         // Strict threshold on Found items; Advisory score on Lost items so finders can still chat with the owner
         if (!isLostReport && matchResult.hasChallenge && !matchResult.meetsThreshold) {
             req.session.answerMatchResult = { itemId, score: matchResult.score };
@@ -990,6 +1044,33 @@ const updateClaimStatus = async (req, res) => {
             return res.redirect(`/claims/${claimId}?error=${encodeURIComponent('This item is under Security Desk custody and can only be released by an administrator.')}`);
         }
 
+        if (action === 'escalated') {
+            const escalated = await withDatabaseTransaction(async (connection) => {
+                const [statusUpdate] = await claimModel.escalateClaimStatus([claimId], [], connection);
+                if (!statusUpdate || Number(statusUpdate.affectedRows) !== 1) return false;
+
+                await claimModel.updateClaimStatusQuery5(
+                    [claimId, user.id, '[SECURITY ESCALATION] Claim has been escalated to Campus Security Desk for manual verification and custody handover.'],
+                    [],
+                    connection
+                );
+                if (userIsAdmin) {
+                    await auditLogModel.logAudit(
+                        [user.id, `Admin marked claim #${claimId} (${claim.item_name}) as escalated`, req.ip],
+                        [],
+                        connection
+                    );
+                }
+                return true;
+            });
+
+            if (!escalated) {
+                return res.redirect(`/claims/${claimId}?error=${encodeURIComponent('This claim has already changed and cannot be escalated.')}`);
+            }
+            invalidateAllUnreadCache();
+            return res.redirect(`/claims/${claimId}?msg=${encodeURIComponent('Claim has been updated: escalated.')}`);
+        }
+
         await claimModel.updateClaimStatusQuery2([action, claimId], []);
 
         if (action === 'approved') {
@@ -1000,8 +1081,6 @@ const updateClaimStatus = async (req, res) => {
             await itemReportModel.updateClaimStatusQuery2([claim.item_id], []);
             await claimModel.updateClaimStatusQuery4([claimId, user.id, `[SYSTEM] Item marked as RETURNED. The item "${claim.item_name}" has been handed back and closed as returned.`], []);
             await closeCompetingClaimsForItem(claim.item_id, claimId, user.id, 'marked returned');
-        } else if (action === 'escalated') {
-            await claimModel.updateClaimStatusQuery5([claimId, user.id, `[SECURITY ESCALATION] Claim has been escalated to Campus Security Desk for manual verification and custody handover.`], []);
         } else {
             await claimModel.updateClaimStatusQuery6([claimId, user.id, `[SYSTEM] Claim marked as REJECTED.`], []);
         }
@@ -1135,9 +1214,11 @@ const showEditItemForm = async (req, res) => {
         for (let i = 0; i < maxPairs; i++) {
             challengePairs.push({
                 question: challengeQuestions[i] || '',
-                answer: challengeAnswers[i] || ''
+                answer: '',
+                hasStoredAnswer: Boolean(challengeAnswers[i])
             });
         }
+        delete item.secret_answer;
         res.render('editReport', {
             item,
             itemImages,
@@ -1174,11 +1255,29 @@ const updateItemReport = async (req, res) => {
         return res.redirect(`/items/${itemId}/edit?error=${encodeURIComponent('Please provide an item title, campus location, and description.')}`);
     }
 
+    let item;
+    try {
+        const [rows] = await itemReportModel.updateItemReport([itemId], []);
+        if (rows.length === 0) {
+            await removeUploadedFiles(uploadedFiles);
+            return res.redirect(isAdmin(user) ? '/admin/reports?error=Report not found.' : '/dashboard?error=Report not found.');
+        }
+        item = rows[0];
+        if (!isAdmin(user) && item.user_id !== user.id) {
+            await removeUploadedFiles(uploadedFiles);
+            return res.redirect(`/items/${itemId}?error=Unauthorized to edit this report.`);
+        }
+    } catch (err) {
+        console.error('Error loading report before edit:', err);
+        await removeUploadedFiles(uploadedFiles);
+        return res.redirect(`/items/${itemId}/edit?error=Failed to load report.`);
+    }
+
     const verificationPairs = extractVerificationPairs(req.body);
-    const hasIncompletePair = verificationPairs.some((p) => !p.question || !p.answer);
+    const hasIncompletePair = verificationPairs.some((p) => !p.question);
     if (hasIncompletePair) {
         await removeUploadedFiles(uploadedFiles);
-        return res.redirect(`/items/${itemId}/edit?error=${encodeURIComponent('Enter both the ownership question and its private correct answer, or leave both blank.')}`);
+        return res.redirect(`/items/${itemId}/edit?error=${encodeURIComponent('Enter an ownership question and its private correct answer, or leave both blank. A saved answer may be left blank to keep it.')}`);
     }
     if (verificationPairs.length > 5) {
         await removeUploadedFiles(uploadedFiles);
@@ -1190,15 +1289,33 @@ const updateItemReport = async (req, res) => {
         return res.redirect(`/items/${itemId}/edit?error=${encodeURIComponent('The ownership question and answer must each be 500 characters or fewer.')}`);
     }
 
-    let secretChallenge = null;
-    let secretAnswer = null;
-    if (verificationPairs.length === 1) {
-        secretChallenge = verificationPairs[0].question;
-        secretAnswer = verificationPairs[0].answer;
-    } else if (verificationPairs.length > 1) {
-        secretChallenge = JSON.stringify(verificationPairs.map((p) => p.question));
-        secretAnswer = JSON.stringify(verificationPairs.map((p) => p.answer));
+    const existingChallenges = parseChallenges(item.secret_challenge);
+    const existingAnswers = parseChallenges(item.secret_answer);
+    const usedExistingAnswers = new Set();
+    const storedAnswers = [];
+    try {
+        for (const pair of verificationPairs) {
+            let answer = pair.answer;
+            if (!answer) {
+                const existingIndex = existingChallenges.findIndex((question, index) => (
+                    question === pair.question && !usedExistingAnswers.has(index) && existingAnswers[index]
+                ));
+                if (existingIndex < 0) {
+                    await removeUploadedFiles(uploadedFiles);
+                    return res.redirect(`/items/${itemId}/edit?error=${encodeURIComponent('Enter a private correct answer for each new ownership question.')}`);
+                }
+                usedExistingAnswers.add(existingIndex);
+                answer = existingAnswers[existingIndex];
+            }
+            storedAnswers.push(await hashChallengeAnswer(answer));
+        }
+    } catch (err) {
+        console.error('Failed to hash ownership challenge answers:', err);
+        await removeUploadedFiles(uploadedFiles);
+        return res.redirect(`/items/${itemId}/edit?error=Failed to secure ownership answers.`);
     }
+    const secretChallenge = serializeChallenges(verificationPairs.map((pair) => pair.question));
+    const secretAnswer = serializeChallenges(storedAnswers);
 
     const imagePaths = uploadedFiles.map((file) => ({
         path: `/uploads/${file.filename}`,
@@ -1206,18 +1323,6 @@ const updateItemReport = async (req, res) => {
     }));
 
     try {
-        const [rows] = await itemReportModel.updateItemReport([itemId], []);
-        if (rows.length === 0) {
-            await removeUploadedFiles(uploadedFiles);
-            return res.redirect(isAdmin(user) ? '/admin/reports?error=Report not found.' : '/dashboard?error=Report not found.');
-        }
-        const item = rows[0];
-
-        if (!isAdmin(user) && item.user_id !== user.id) {
-            await removeUploadedFiles(uploadedFiles);
-            return res.redirect(`/items/${itemId}?error=Unauthorized to edit this report.`);
-        }
-
         const [existingImages] = await itemReportModel.showItemReportImages([itemId], []);
         const rawRemoveIds = req.body.remove_image_ids;
         const requestedRemoveIds = (Array.isArray(rawRemoveIds) ? rawRemoveIds : (rawRemoveIds ? [rawRemoveIds] : []))
@@ -1245,12 +1350,6 @@ const updateItemReport = async (req, res) => {
             && !item.custody_received_at
         ) ? requestedCustody : null;
 
-        const existingChallenges = parseChallenges(item.secret_challenge);
-        const existingAnswers = parseChallenges(item.secret_answer);
-        const existingPairs = Array.from({ length: Math.max(existingChallenges.length, existingAnswers.length) }, (_, index) => ({
-            question: existingChallenges[index] || '',
-            answer: existingAnswers[index] || ''
-        }));
         const normalizeReportText = (value) => (typeof value === 'string' ? value.replace(/\r\n?/g, '\n').trim() : '');
         const hasChanges = (
             itemName !== normalizeReportText(item.item_name)
@@ -1258,7 +1357,8 @@ const updateItemReport = async (req, res) => {
             || description !== normalizeReportText(item.description)
             || finalStatus !== normalizeReportText(item.status || 'active')
             || location !== normalizeReportText(item.location_found_lost)
-            || JSON.stringify(verificationPairs) !== JSON.stringify(existingPairs)
+            || secretChallenge !== (item.secret_challenge || null)
+            || secretAnswer !== (item.secret_answer || null)
             || (custodyMode !== null && custodyMode !== item.custody_mode)
             || validRemoveIds.length > 0
             || uploadedFiles.length > 0
@@ -1300,7 +1400,7 @@ const showSettings = async (req, res) => {
     try {
         const [userRows] = await userModel.showSettings([user.id], []);
         if (userRows.length === 0) {
-            return res.redirect('/logout');
+            return expireMissingAccountSession(req, res);
         }
         const profileUser = userRows[0];
         const hasManualPassword = Boolean(profileUser.password_hash && !String(profileUser.password_hash).startsWith('!oauth:'));
@@ -1354,7 +1454,7 @@ const updateProfile = async (req, res) => {
     try {
         const [roleRows] = await userModel.updateProfile([user.id], []);
         if (roleRows.length === 0) {
-            return res.redirect('/logout');
+            return expireMissingAccountSession(req, res);
         }
         const role = roleRows[0].role_code;
         const email = roleRows[0].email;
@@ -1428,7 +1528,7 @@ const updateSecurity = async (req, res) => {
 
     try {
         const [rows] = await userModel.updateSecurity([user.id], []);
-        if (rows.length === 0) return res.redirect('/logout');
+        if (rows.length === 0) return expireMissingAccountSession(req, res);
 
         const hasManualPassword = Boolean(rows[0].password_hash && !String(rows[0].password_hash).startsWith('!oauth:'));
         if (hasManualPassword) {
@@ -1461,7 +1561,7 @@ const enableMfa = async (req, res) => {
 
     try {
         const [userRows] = await userModel.enableMfa([user.id], []);
-        if (userRows.length === 0) return res.redirect('/logout');
+        if (userRows.length === 0) return expireMissingAccountSession(req, res);
 
         const hasManualPassword = Boolean(userRows[0].password_hash && !String(userRows[0].password_hash).startsWith('!oauth:'));
         if (hasManualPassword) {
@@ -1497,7 +1597,7 @@ const disableMfa = async (req, res) => {
 
     try {
         const [userRows] = await userModel.disableMfa([req.session.user.id], []);
-        if (userRows.length === 0) return res.redirect('/logout');
+        if (userRows.length === 0) return expireMissingAccountSession(req, res);
 
         const hasManualPassword = Boolean(userRows[0].password_hash && !String(userRows[0].password_hash).startsWith('!oauth:'));
         if (hasManualPassword) {
@@ -1798,24 +1898,62 @@ const confirmHandover = async (req, res) => {
     if (!Number.isSafeInteger(claimId) || claimId < 1) {
         return res.redirect('/admin/handover?error=Invalid claim ID.');
     }
+
+    const verificationBody = req.body || {};
+    const verificationComplete = verificationBody.verify_item_match === 'confirmed'
+        && verificationBody.verify_ownership === 'confirmed';
+    if (!verificationComplete) {
+        try {
+            const [claimRows] = await claimModel.showHandoverClaim([claimId], []);
+            if (claimRows.length === 0) {
+                return res.redirect(`/admin/dashboard?error=${encodeURIComponent('This handover is already complete or is no longer pending.')}`);
+            }
+            return res.status(422).render('custodyHandover', {
+                user,
+                claim: claimRows[0],
+                pendingHandovers: [],
+                csrfToken: res.locals.csrfToken || '',
+                msg: null,
+                error: 'Identity and custody verification evidence is required before confirming handover.'
+            });
+        } catch (err) {
+            console.error('Error validating handover verification:', err);
+            return res.redirect(`/admin/handover/${claimId}?error=Failed to verify handover requirements.`);
+        }
+    }
+
     try {
-        const [claimRows] = await claimModel.confirmHandover([claimId], []);
-        if (claimRows.length === 0) {
+        const completed = await withDatabaseTransaction(async (connection) => {
+            const [claimRows] = await claimModel.confirmHandover([claimId], [], connection);
+            if (claimRows.length === 0) return false;
+            const claim = claimRows[0];
+
+            const [claimUpdate] = await claimModel.confirmHandoverQuery2([claimId], [], connection);
+            if (!claimUpdate || Number(claimUpdate.affectedRows) !== 1) return false;
+
+            const [itemUpdate] = await itemReportModel.confirmHandover([claim.item_id], [], connection);
+            if (!itemUpdate || Number(itemUpdate.affectedRows) !== 1) {
+                throw new Error(`Item ${claim.item_id} is no longer active for custody handover.`);
+            }
+
+            await claimModel.confirmHandoverQuery3(
+                [claimId, user.id, `[SECURITY LOG] Officer ${user.full_name} confirmed physical custody release and handover.`],
+                [],
+                connection
+            );
+            await closeCompetingClaimsForItem(claim.item_id, claimId, user.id, 'released by Campus Security', connection);
+            await auditLogModel.logAudit(
+                [user.id, `Officer confirmed physical custody release for claim #${claimId}`, req.ip],
+                [],
+                connection
+            );
+            return true;
+        });
+
+        if (!completed) {
             return res.redirect(`/admin/dashboard?error=${encodeURIComponent('This handover is already complete or is no longer pending.')}`);
         }
-        const claim = claimRows[0];
-
-        const [claimUpdate] = await claimModel.confirmHandoverQuery2([claimId], []);
-        if (!claimUpdate || Number(claimUpdate.affectedRows) !== 1) {
-            return res.redirect(`/admin/dashboard?error=${encodeURIComponent('This handover is already complete or is no longer pending.')}`);
-        }
-        await itemReportModel.confirmHandover([claim.item_id], []);
-
-        await claimModel.confirmHandoverQuery3([claimId, user.id, `[SECURITY LOG] Officer ${user.full_name} confirmed physical custody release and handover.`], []);
-        await closeCompetingClaimsForItem(claim.item_id, claimId, user.id, 'released by Campus Security');
         invalidateAllUnreadCache();
-
-        await logAudit(user.id, `Officer confirmed physical custody release for claim #${claimId}`, req.ip);
 
         return res.redirect(`/admin/handover?msg=${encodeURIComponent(`Physical custody release confirmed for claim #${claimId}.`)}`);
     } catch (err) {
@@ -1831,19 +1969,30 @@ const rejectHandover = async (req, res) => {
         return res.redirect('/admin/handover?error=Invalid claim ID.');
     }
     try {
-        const [claimRows] = await claimModel.confirmHandover([claimId], []);
-        if (claimRows.length === 0) {
+        const rejected = await withDatabaseTransaction(async (connection) => {
+            const [claimRows] = await claimModel.confirmHandover([claimId], [], connection);
+            if (claimRows.length === 0) return false;
+
+            const [claimUpdate] = await claimModel.rejectHandover([claimId], [], connection);
+            if (!claimUpdate || Number(claimUpdate.affectedRows) !== 1) return false;
+
+            await claimModel.rejectHandoverQuery2(
+                [claimId, user.id, `[SECURITY LOG] Officer ${user.full_name} rejected physical custody release.`],
+                [],
+                connection
+            );
+            await auditLogModel.logAudit(
+                [user.id, `Officer rejected custody release for claim #${claimId}`, req.ip],
+                [],
+                connection
+            );
+            return true;
+        });
+        if (!rejected) {
             return res.redirect(`/admin/handover?error=${encodeURIComponent('This claim has already been completed or is no longer pending.')}`);
         }
 
-        const [claimUpdate] = await claimModel.rejectHandover([claimId], []);
-        if (!claimUpdate || Number(claimUpdate.affectedRows) !== 1) {
-            return res.redirect(`/admin/handover?error=${encodeURIComponent('This claim has already been completed or is no longer pending.')}`);
-        }
-
-        await claimModel.rejectHandoverQuery2([claimId, user.id, `[SECURITY LOG] Officer ${user.full_name} rejected physical custody release.`], []);
         invalidateAllUnreadCache();
-        await logAudit(user.id, `Officer rejected custody release for claim #${claimId}`, req.ip);
 
         return res.redirect(`/admin/handover?msg=${encodeURIComponent(`Claim #${claimId} rejected by security officer.`)}`);
     } catch (err) {
@@ -2089,6 +2238,7 @@ const createAdminItemReport = async (req, res) => {
     }));
 
     try {
+        secretAnswer = await hashChallengeAnswers(secretAnswer);
         const outcome = await runDeduplicatedReportInsert({
             req,
             userId: user.id,

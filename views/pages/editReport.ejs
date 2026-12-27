@@ -240,7 +240,7 @@
         <% 
           const existingPairs = (typeof challengePairs !== 'undefined' && challengePairs && challengePairs.length) 
             ? challengePairs 
-            : [{ question: item.secret_challenge || '', answer: item.secret_answer || '' }];
+            : [{ question: item.secret_challenge || '', answer: '', hasStoredAnswer: Boolean(item.secret_answer) }];
         %>
         <!-- Verification Challenge Pod -->
         <div class="flex flex-col gap-3 p-4 rounded-2xl bg-white/60 border border-slate-200/80 shadow-xs">
@@ -254,7 +254,7 @@
             </span>
           </div>
           <p class="text-[11px] text-on-surface-variant -mt-1">
-            Optional. Add private questions and their correct answers. For each question added, enter both or leave both blank. Claimants never see the answers.
+            Optional. Add private questions and their correct answers. Leave a saved answer blank to keep it, or enter a new answer to replace it. Claimants never see the answers.
           </p>
 
           <!-- Dynamic Questions Container -->
@@ -279,6 +279,7 @@
                     type="text" 
                     placeholder="e.g. What specific pin is attached to the clip?" 
                     value="<%= pair.question %>"
+                    data-saved-question="<%= pair.question %>"
                     maxlength="500"
                   />
                 </div>
@@ -289,8 +290,9 @@
                     name="secret_answers[]" 
                     type="password" 
                     autocomplete="off"
-                    placeholder="Private correct answer" 
-                    value="<%= pair.answer %>"
+                    placeholder="<%= pair.hasStoredAnswer ? 'Saved answer - leave blank to keep' : 'Private correct answer' %>"
+                    value=""
+                    data-has-stored-answer="<%= pair.hasStoredAnswer ? 'true' : 'false' %>"
                     maxlength="500"
                   />
                   <button type="button" data-toggle-answer class="toggle-answer-btn absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 cursor-pointer z-10" aria-label="Toggle answer visibility">
@@ -541,9 +543,13 @@
         }
         const rows = questionsContainer.querySelectorAll('.question-row');
         for (const row of rows) {
-          const q = row.querySelector('.ownership-challenge-input').value.trim();
-          const a = row.querySelector('.ownership-answer-input').value.trim();
-          if ((q && !a) || (!q && a)) {
+          const questionInput = row.querySelector('.ownership-challenge-input');
+          const answerInput = row.querySelector('.ownership-answer-input');
+          const q = questionInput.value.trim();
+          const a = answerInput.value.trim();
+          const canKeepSavedAnswer = answerInput.dataset.hasStoredAnswer === 'true'
+            && q === questionInput.dataset.savedQuestion;
+          if ((q && !a && !canKeepSavedAnswer) || (!q && a)) {
             e.preventDefault();
             const targetField = q ? row.querySelector('.ownership-answer-input') : row.querySelector('.ownership-challenge-input');
             if (window.hanapMessage) {

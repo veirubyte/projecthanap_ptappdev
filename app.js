@@ -170,7 +170,6 @@ app.use(csrfTokenInjector);
 const CSRF_EXEMPT = new Set([
     '/login', 
     '/register', 
-    '/logout',
     '/forgot-password',
     '/forgot-password/request',
     '/forgot-password/verify',
@@ -179,16 +178,12 @@ const CSRF_EXEMPT = new Set([
 ]);
 app.use((req, res, next) => {
     if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
-    if (req.method === 'POST' && req.path === '/api/assistant/chat') {
-        const suppliedCsrf = req.headers['x-csrf-token'] || req.headers['csrf-token'] || req.body?._csrf;
-        const hasSuppliedCsrf = typeof suppliedCsrf === 'string' && suppliedCsrf.trim().length > 0;
-        if (hasSuppliedCsrf && !req.session?.user) {
-            return res.status(401).json({
-                error: 'Your session has expired. Please sign in to use the HANAP assistant.',
-                code: 'AUTH_REQUIRED',
-                loginUrl: '/login?auth_required=1'
-            });
-        }
+    if (req.method === 'POST' && ['/api/assistant/chat', '/assistant/chat'].includes(req.path) && !req.session?.user) {
+        return res.status(401).json({
+            error: 'Please sign in to use the HANAP assistant.',
+            code: 'AUTH_REQUIRED',
+            loginUrl: '/login?auth_required=1'
+        });
     }
     if (CSRF_EXEMPT.has(req.path)) return next();
     return csrfProtection(req, res, next);
