@@ -1041,68 +1041,175 @@ const updateClaimStatus = async (req, res) => {
     if (!Number.isSafeInteger(claimId) || claimId < 1) {
         return res.redirect('/claims');
     }
-    const action = req.body.action; // 'approved' or 'rejected'
-
+    const action = req.body && req.body.action;
     if (!['approved', 'rejected', 'escalated', 'returned'].includes(action)) {
         return res.redirect(`/claims/${claimId}`);
     }
 
+    const expectedStatus = typeof req.body?.expected_status === 'string' && req.body.expected_status.trim()
+        ? req.body.expected_status.trim()
+        : null;
+    const user = req.session.user;
+
     try {
-        const [claimRows] = await claimModel.updateClaimStatus([claimId], []);
-        if (claimRows.length === 0) return res.redirect('/claims');
-        const claim = claimRows[0];
-
-        if (['rejected', 'returned'].includes(claim.status)) {
-            return res.redirect(`/claims/${claimId}?error=${encodeURIComponent(`Closed claims (${claim.status}) cannot be modified.`)}`);
-        }
-
-        if (action === 'escalated' && !['pending', 'approved'].includes(claim.status)) {
-            return res.redirect(`/claims/${claimId}?error=${encodeURIComponent('This claim cannot be escalated from its current status.')}`);
-        }
-
-        const user = req.session.user;
-        const userIsAdmin = isAdmin(user);
-        const userIsReporter = claim.reporter_id === user.id;
-        const userIsClaimant = claim.claimant_id === user.id;
-
-        if (action === 'escalated') {
-            if (!userIsAdmin && !userIsReporter && !userIsClaimant) {
-                return res.redirect(`/claims/${claimId}?error=Unauthorized to escalate this claim.`);
+        const result = await withDatabaseTransaction(async (connection) => {
+            const [itemIdRows] = await claimModel.getClaimItemId([claimId], [], connection);
+            if (!itemIdRows || itemIdRows.length === 0) {
+                return { outcome: 'not_found' };
             }
-        } else if (!userIsAdmin && !userIsReporter) {
-            return res.redirect(`/claims/${claimId}?error=Only the finder or an admin can resolve this claim.`);
+
+            // Lock item_reports before claims to avoid deadlocks with confirmHandover/rejectHandover
+            const [itemRows] = await itemReportModel.lockItemForHandover([itemIdRows[0].item_id], [], connection);
+            if (!itemRows || itemRows.length === 0) {
+                return { outcome: 'not_found' };
+            }
+            const item = itemRows[0];
+
+            const [claimRows] = await claimModel.lockClaimForStatusUpdate([claimId], [], connection);
+            if (!claimRows || claimRows.length === 0) {
+                return { outcome: 'not_found' };
+            }
+            const claim = claimRows[0];
+            const lockedStatus = claim.status;
+
+            if (expectedStatus && lockedStatus !== expectedStatus) {
+                return {
+                    outcome: 'error',
+                    message: 'This claim has already changed. Refresh the page and try again.'
+                };
+            }
+
+            if (['rejected', 'returned'].includes(lockedStatus)) {
+                return {
+                    outcome: 'error',
+                    message: `Closed claims (${lockedStatus}) cannot be modified.`
+                };
+            }
+
+            const allowedSourceStatuses = {
+                escalated: ['pending', 'approved'],
+                approved: ['pending', 'escalated'],
+                rejected: ['pending', 'escalated'],
+                returned: ['pending', 'approved', 'escalated']
+            };
+            if (!allowedSourceStatuses[action].includes(lockedStatus)) {
+                return {
+                    outcome: 'error',
+                    message: action === 'escalated'
+                        ? 'This claim cannot be escalated from its current status.'
+                        : 'This claim cannot be updated from its current status.'
+                };
+            }
+
+            const [actorRoleRows] = await claimModel.getActorRole([user.id], [], connection);
+            if (!actorRoleRows || actorRoleRows.length === 0) {
+                return { outcome: 'error', message: 'Unauthorized to update this claim.' };
+            }
+            const userIsAdmin = actorRoleRows[0].role_code === 'admin';
+            const userIsReporter = item.user_id === user.id;
+            const userIsClaimant = claim.claimant_id === user.id;
+
+            if (action === 'escalated') {
+                if (!userIsAdmin && !userIsReporter && !userIsClaimant) {
+                    return { outcome: 'error', message: 'Unauthorized to escalate this claim.' };
+                }
+            } else if (!userIsAdmin && !userIsReporter) {
+                return { outcome: 'error', message: 'Only the finder or an admin can resolve this claim.' };
+            }
+
+            if (!userIsAdmin && ['approved', 'returned'].includes(action) && item.custody_mode === 'security_desk' && item.report_type === 'found') {
+                return {
+                    outcome: 'error',
+                    message: 'This item is under Security Desk custody and can only be released by an administrator.'
+                };
+            }
+
+            const [otherWinners] = await claimModel.findOtherWinningClaim([item.id, claimId], [], connection);
+            const hasOtherWinner = Array.isArray(otherWinners) && otherWinners.length > 0;
+
+            if (action === 'escalated') {
+                const itemValidForEscalation = lockedStatus === 'pending'
+                    ? item.status === 'active'
+                    : ['active', 'claimed'].includes(item.status);
+                if (!itemValidForEscalation || hasOtherWinner) {
+                    return { outcome: 'error', message: 'This claim has already changed and cannot be escalated.' };
+                }
+
+                const [statusUpdate] = await claimModel.escalateClaimStatus([claimId, lockedStatus], [], connection);
+                if (!statusUpdate || Number(statusUpdate.affectedRows) !== 1) {
+                    return { outcome: 'error', message: 'This claim has already changed and cannot be escalated.' };
+                }
+
+                await claimModel.updateClaimStatusQuery5(
+                    [claimId, user.id, '[SECURITY ESCALATION] Claim has been escalated to Campus Security Desk for manual verification and custody handover.'],
+                    [],
+                    connection
+                );
+                if (userIsAdmin) {
+                    await auditLogModel.logAudit(
+                        [user.id, `Admin marked claim #${claimId} (${item.item_name}) as escalated`, req.ip],
+                        [],
+                        connection
+                    );
+                }
+                return { outcome: 'ok' };
+            }
+
+            if (action === 'approved') {
+                if (item.status !== 'active' || hasOtherWinner) {
+                    return { outcome: 'error', message: 'This item is no longer available for approval.' };
+                }
+                const [statusUpdate] = await claimModel.updateClaimStatusQuery2([action, claimId, lockedStatus], [], connection);
+                if (!statusUpdate || Number(statusUpdate.affectedRows) !== 1) {
+                    return { outcome: 'error', message: 'This claim has already changed. Refresh the page and try again.' };
+                }
+                const [itemUpdate] = await itemReportModel.updateClaimStatus([item.id], [], connection);
+                if (!itemUpdate || Number(itemUpdate.affectedRows) !== 1) {
+                    throw new Error(`Item ${item.id} is no longer active for claim approval.`);
+                }
+                await claimModel.updateClaimStatusQuery3([claimId, user.id, `[SYSTEM] Claim marked as APPROVED. The item "${item.item_name}" has been marked as claimed/reunited.`], [], connection);
+                await closeCompetingClaimsForItem(item.id, claimId, user.id, 'approved', connection);
+            } else if (action === 'returned') {
+                if (!['active', 'claimed'].includes(item.status) || hasOtherWinner) {
+                    return { outcome: 'error', message: 'This item is no longer eligible to be marked returned.' };
+                }
+                const [statusUpdate] = await claimModel.updateClaimStatusQuery2([action, claimId, lockedStatus], [], connection);
+                if (!statusUpdate || Number(statusUpdate.affectedRows) !== 1) {
+                    return { outcome: 'error', message: 'This claim has already changed. Refresh the page and try again.' };
+                }
+                const [itemUpdate] = await itemReportModel.updateClaimStatusQuery2([item.id], [], connection);
+                if (!itemUpdate || Number(itemUpdate.affectedRows) !== 1) {
+                    throw new Error(`Item ${item.id} cannot be marked returned from status ${item.status}.`);
+                }
+                await claimModel.updateClaimStatusQuery4([claimId, user.id, `[SYSTEM] Item marked as RETURNED. The item "${item.item_name}" has been handed back and closed as returned.`], [], connection);
+                await closeCompetingClaimsForItem(item.id, claimId, user.id, 'marked returned', connection);
+            } else {
+                const [statusUpdate] = await claimModel.updateClaimStatusQuery2([action, claimId, lockedStatus], [], connection);
+                if (!statusUpdate || Number(statusUpdate.affectedRows) !== 1) {
+                    return { outcome: 'error', message: 'This claim has already changed. Refresh the page and try again.' };
+                }
+                await claimModel.updateClaimStatusQuery6([claimId, user.id, `[SYSTEM] Claim marked as REJECTED.`], [], connection);
+            }
+
+            if (userIsAdmin) {
+                await auditLogModel.logAudit(
+                    [user.id, `Admin marked claim #${claimId} (${item.item_name}) as ${action}`, req.ip],
+                    [],
+                    connection
+                );
+            }
+
+            return { outcome: 'ok' };
+        });
+
+        if (result.outcome === 'not_found') {
+            return res.redirect('/claims');
         }
-
-        if (!userIsAdmin && ['approved', 'returned'].includes(action) && claim.custody_mode === 'security_desk' && claim.report_type === 'found') {
-            return res.redirect(`/claims/${claimId}?error=${encodeURIComponent('This item is under Security Desk custody and can only be released by an administrator.')}`);
-        }
-
-        await claimModel.updateClaimStatusQuery2([action, claimId], []);
-
-        if (action === 'approved') {
-            await itemReportModel.updateClaimStatus([claim.item_id], []);
-            await claimModel.updateClaimStatusQuery3([claimId, user.id, `[SYSTEM] Claim marked as APPROVED. The item "${claim.item_name}" has been marked as claimed/reunited.`], []);
-            await closeCompetingClaimsForItem(claim.item_id, claimId, user.id, 'approved');
-        } else if (action === 'returned') {
-            await itemReportModel.updateClaimStatusQuery2([claim.item_id], []);
-            await claimModel.updateClaimStatusQuery4([claimId, user.id, `[SYSTEM] Item marked as RETURNED. The item "${claim.item_name}" has been handed back and closed as returned.`], []);
-            await closeCompetingClaimsForItem(claim.item_id, claimId, user.id, 'marked returned');
-        } else if (action === 'escalated') {
-            await claimModel.updateClaimStatusQuery5([claimId, user.id, `[SECURITY ESCALATION] Claim has been escalated to Campus Security Desk for manual verification and custody handover.`], []);
-        } else {
-            await claimModel.updateClaimStatusQuery6([claimId, user.id, `[SYSTEM] Claim marked as REJECTED.`], []);
+        if (result.outcome !== 'ok') {
+            return res.redirect(`/claims/${claimId}?error=${encodeURIComponent(result.message)}`);
         }
 
         invalidateAllUnreadCache();
-
-        if (userIsAdmin) {
-            await logAudit(
-                user.id,
-                `Admin marked claim #${claimId} (${claim.item_name}) as ${action}`,
-                req.ip
-            );
-        }
-
         return res.redirect(`/claims/${claimId}?msg=${encodeURIComponent(`Claim has been updated: ${action}.`)}`);
     } catch (err) {
         console.error('Error updating claim status:', err);

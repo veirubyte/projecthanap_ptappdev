@@ -204,11 +204,11 @@ async function lockItemForHandover(params, values = [], connection = db) {
 }
 
 async function updateClaimStatus(params, values = [], connection = db) {
-    return connection.execute("UPDATE item_reports SET status = 'claimed' WHERE id = ?", params);
+    return connection.execute("UPDATE item_reports SET status = 'claimed' WHERE id = ? AND status = 'active'", params);
 }
 
 async function updateClaimStatusQuery2(params, values = [], connection = db) {
-    return connection.execute("UPDATE item_reports SET status = 'returned' WHERE id = ?", params);
+    return connection.execute("UPDATE item_reports SET status = 'returned' WHERE id = ? AND status IN ('active', 'claimed')", params);
 }
 
 async function listMyReports(params, values = [], connection = db) {
