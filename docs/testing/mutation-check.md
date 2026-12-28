@@ -3,7 +3,7 @@
 Verified in an isolated disposable copy of `main` at **`3f5f52cac4f164c02c810f1ba349ff69c16444f9`** (`Node v24.18.0`, `npm 11.16.0`, `MariaDB 10.4.32-MariaDB` on `127.0.0.1:3348`, DB `campus_system_test`, scoped user `hanap_tester@127.0.0.1`, remote DB URL env vars cleared). Each mutation was applied **one at a time**, tested with `npm test -- --reporter=verbose`, reverted cleanly, and re-verified green (**`3 passed (3), 66 passed (66)`**, exit `0`) before proceeding to the next mutation.
 
 > [!NOTE]
-> **Historical baseline records:** Older PR #64 30-test screenshots in `docs/testing-Lab1point2/screenshots/` (`mutation-check m{1.4,2.2,3.2}.png`, etc.) are preserved untouched as historical records. The table and portable links below reflect the **current `3f5f52c` 66-test suite** (`27` tests in `tests/validation.test.js` + `37` tests in `tests/routes.test.js` + `2` tests in `tests/photoUpload.test.js`).
+> **Historical baseline records & PR `#87` currency:** Older PR #64 30-test screenshots in `docs/testing-Lab1point2/screenshots/` (`mutation-check m{1.4,2.2,3.2}.png`, etc.) are preserved untouched as historical records. The `M1`–`M3` mutation runs and portable links below were executed against `main` **`3f5f52c`** (66-test suite: `27` `tests/validation.test.js` + `37` `tests/routes.test.js` + `2` `tests/photoUpload.test.js`). In subsequent PR `#87` (`b1ae0b2`), `lib/validation.js` and `routes/itemRoutes.js` were completely untouched, and in `controllers/itemController.js` only `tokenizeMatchText()` changed (`showClaimChat`'s ownership guard logic was untouched; line shifted `1006 → 1007`). The current `9f8bb1c` / PR `#87` (`b1ae0b2`) green double-run (`66/66` ×2) is recorded in [test-run.txt](test-run.txt).
 
 ## Summary Table (`main` @ `3f5f52c` — 66-Test Suite)
 
@@ -70,5 +70,5 @@ Verified in an isolated disposable copy of `main` at **`3f5f52cac4f164c02c810f1b
 
 - Every mutation returned to `exit 0`, **`Test Files 3 passed (3)`, `Tests 66 passed (66)`**, with clean `git status` after each revert.
 - All logs in `docs/testing/` are UTF-8 (no BOM), zero ANSI escape sequences, and contain zero private machine paths.
-- Baseline double-run verbose output at `3f5f52c` is recorded in [test-run.txt](test-run.txt) (Run 1 `7.31s` + Run 2 `7.37s`) and [vitest-output.log](vitest-output.log) (Run 2).
+- Baseline double-run verbose output on **`9f8bb1c` (merged PR `#87` `b1ae0b2`)** is recorded in [test-run.txt](test-run.txt) (Run 1 `7.29s` + Run 2 `7.37s`, exit `0`) and [vitest-output.log](vitest-output.log) (Run 2). *(The `M1`–`M3` mutations above ran against `3f5f52c`, whose mutated guard logic is unchanged in `b1ae0b2`.)*
 - Historical 30-test screenshots remain preserved in `docs/testing-Lab1point2/screenshots/` for audit trail; historical 61-test `550875e` output is preserved verbatim at [test-run-550875e.txt](test-run-550875e.txt).

@@ -5,15 +5,15 @@
 | Field | Value |
 |---|---|
 | Project | Project HANAP — CCIT 106 |
-| Main repo revision verified | `main` at `3f5f52cac4f164c02c810f1ba349ff69c16444f9` (Merge PR `#85` — Lab 1.1 six targeted retests & defect reconciliation) |
+| Main repo revision verified | `main` at `b1ae0b2` (Merge PR `#87` — Week 13 & Lab 1.2 a11y `44→0`, focus rings, inclusive copy, Node `>=20` engine; tested head `9f8bb1c`). Historical `M1`–`M3` mutations ran on `3f5f52cac4f164c02c810f1ba349ff69c16444f9` (PR `#85`). |
 | PR #64 historical base commit | `82e339b61bbd5b880c2daa1cb4a28bd1990f62e6` (closed as superseded by split PRs `#65`–`#75`) |
-| Isolated verification environment | `git archive 3f5f52c` in `[isolated test directory]` (`npm ci`, remote DB URL env vars cleared); Node `v24.18.0`, npm `11.16.0` |
-| Test database | MariaDB `10.4.32-MariaDB` at `127.0.0.1:3348` (`STRICT_TRANS_TABLES`), DB `campus_system_test`, scoped user `hanap_tester@127.0.0.1` *(shut down cleanly after run)* |
+| Isolated verification environment | Isolated test worktree of `9f8bb1c` (merged as PR `#87` `b1ae0b2`) in `[isolated test directory]` (remote DB URL env vars cleared); Node `v24.18.0` |
+| Test database | MariaDB `10.4.32-MariaDB` (local loopback, `STRICT_TRANS_TABLES`), DB `campus_system_test` *(shut down cleanly after run)* |
 | Date | 2026-12-28 |
 | Verified by | Automated isolated runner (baseline double run, mutations `M1`–`M3`, `/health` probe, CSS check) + read-only rubric/Week 13/inspection auditor |
 
 > [!IMPORTANT]
-> **Current `main` (`3f5f52c`) double-run verification:** Two consecutive verbose runs of `npm test -- --reporter=verbose` passed **`Test Files 3 passed (3), Tests 66 passed (66)`** (`27` `tests/validation.test.js` + `37` `tests/routes.test.js` + `2` `tests/photoUpload.test.js`): **Run 1** `7.31s` (wall `8323ms`, Start `18:19:19`, exit `0`) and **Run 2** `7.37s` (wall `8302ms`, Start `18:19:27`, exit `0`). Both runs are captured verbatim (UTF-8, no BOM, 0 ANSI, redacted path) in [test-run.txt](test-run.txt), with Run 2 in [vitest-output.log](vitest-output.log). The previous 61-test `550875e` run referenced by Lab 1.1 docs is preserved verbatim at [test-run-550875e.txt](test-run-550875e.txt).
+> **Current `main` (`b1ae0b2`, tested commit `9f8bb1c`) double-run verification:** Two consecutive verbose runs of `npm test -- --reporter=verbose` passed **`Test Files 3 passed (3), Tests 66 passed (66)`** (`27` `tests/validation.test.js` + `37` `tests/routes.test.js` + `2` `tests/photoUpload.test.js`): **Run 1** `7.29s` (Start `18:47:53`, exit `0`) and **Run 2** `7.37s` (Start `18:48:01`, exit `0`). Both runs are captured verbatim (UTF-8, no BOM, 0 ANSI, redacted path) in [test-run.txt](test-run.txt), with Run 2 in [vitest-output.log](vitest-output.log). The previous 61-test `550875e` run referenced by Lab 1.1 docs is preserved verbatim at [test-run-550875e.txt](test-run-550875e.txt).
 
 ## Merged PRs on `main` (`3f5f52c`)
 
@@ -39,6 +39,8 @@
 | `#83` | `DEF-010` match menu focus | `2c761bf` | Keep match dialog focus inside and restore it on close |
 | `#84` | `H-13` latest claim message | `0a68412` | Select the latest claim message consistently + 1 route test |
 | `#85` | Lab 1.1 six targeted retests | `3f5f52c` | Recorded six targeted retests and reconciled defect outcomes *(untouched)* |
+| `#86` | Lab 1.2 evidence refresh | `00a96be` | Refreshed 66-test runs, portable mutation evidence, and `inspection-report.md` path |
+| `#87` | `fix/w13-a11y-inclusive-engines` | `b1ae0b2` | Resolved `axe-core` `44 → 0` violations, focus rings (`2/4 → 4/4 PASS`), inclusive copy, Unicode `tokenizeMatchText()`, and `package.json` `engines.node >=20.0.0` (`9162904` + `9f8bb1c`) |
 
 ## Cherry-Picked Unmerged Branch SHAs (Historical Pre-Merge Trace, Base: `82e339b`)
 
@@ -66,18 +68,18 @@
 | 5 | Unit tests (10+ & 4-value boundaries) | Verified (`3f5f52c`) | `tests/validation.test.js`: **27 passing** (`validateItemReport` 10, `validateClaim` 9 with `0`/`1`/`500`/`501`, `services/answerMatch.js` 8 with 1/4/5 `hanap-scrypt-v1` lengths `113`/`465`/`581`); plus `tests/photoUpload.test.js`: **2 passing** (`DEF-001`) |
 | 6.1 | Route tests (6+ & exact statuses) | Verified (`3f5f52c`) | `tests/routes.test.js`: **37 passing**, zero loose multi-status arrays (`303` valid report, `422` blank `item_name` & empty claim proof, `302` anon, `403` student `/admin/dashboard`, `403` missing CSRF, `TC-042` isolated read + delete denial, all 7 `H-*` regressions, plus `DEF-006`, `DEF-014`, `DEF-013`, `H-13`) |
 | 6.2 | Route test DB pool cleanup | Verified (`3f5f52c`) | `db.end()` in `afterAll` — both Vitest runs exited cleanly without hanging (`7.31s`, `7.37s`) |
-| 7.1 | Step 10 two verbose test runs | Verified (`3f5f52c`) | Run 1: `3 passed (3)`, **`66 passed (66)`**, `7.31s`, exit `0` (`18:19:19`). Run 2: `3 passed (3)`, **`66 passed (66)`**, `7.37s`, exit `0` (`18:19:27`). Recorded in [test-run.txt](test-run.txt) & [vitest-output.log](vitest-output.log). *(Historical 61-test `550875e` archive preserved at [test-run-550875e.txt](test-run-550875e.txt).)* |
-| 7.2 | Reset DB log | Partial | Existing `docs/testing/reset-db.log` holds PR #64's 3-line summary (`RESET_EXIT_CODE=0`); live reset verified cleanly via `globalSetup` during both `3f5f52c` runs |
-| 7.3 | Mutation check (`M1`–`M3`) | Verified (`3f5f52c`) | All 3 caught & reverted green `66/66` — see [mutation-check.md](mutation-check.md) (`M1`: `4 failed \| 62 passed`; `M2`: `1 failed \| 65 passed`; `M3`: `1 failed \| 65 passed`) with portable logs & red PNGs |
-| 7.4 | Step 12 walkthrough script | Present (needs human rehearsal) | [step-12-walkthrough.md](step-12-walkthrough.md) — updated to `3f5f52c` **66-test** suite & `M1`–`M3` 66-test mutation results |
-| 7.5 | 35-min counterpart source inspection | **Human verification pending** | Moved to exact path [inspection-report.md](inspection-report.md) (verbatim `IN-01..IN-05`, `f8f25e1`, `0/2/2/1`, `Accept after fixes`), with appended notes for unconfirmed checklist items `a, b, c, e, f, h`, live-session fields, and counterpart `IN-01..IN-08` tracker discrepancy. Open GitHub issues `#62` (`PH-01`) / `#63` (`PH-02`) are currently labeled **`enhancement`** (not `inspection`). |
-| 8 | Logs not ignored by `.gitignore` | Applied | `.env.test` ignored; `docs/testing/*.log` and `test-run.txt` are not ignored (`package.json` `engines` field still missing — flagged in [lab1.2-handoff-checklist.md](lab1.2-handoff-checklist.md)) |
+| 7.1 | Step 10 two verbose test runs | Verified (`9f8bb1c` / PR `#87` `b1ae0b2`) | Run 1: `3 passed (3)`, **`66 passed (66)`**, `7.29s`, exit `0` (`18:47:53`). Run 2: `3 passed (3)`, **`66 passed (66)`**, `7.37s`, exit `0` (`18:48:01`). Recorded in [test-run.txt](test-run.txt) & [vitest-output.log](vitest-output.log). *(Historical 61-test `550875e` archive preserved at [test-run-550875e.txt](test-run-550875e.txt).)* |
+| 7.2 | Reset DB log | Partial | Existing `docs/testing/reset-db.log` holds PR #64's 3-line summary (`RESET_EXIT_CODE=0`); live reset verified cleanly via `globalSetup` during both `9f8bb1c` runs |
+| 7.3 | Mutation check (`M1`–`M3`) | Verified (`3f5f52c`) | All 3 caught & reverted green `66/66` — see [mutation-check.md](mutation-check.md) (`M1`: `4 failed \| 62 passed`; `M2`: `1 failed \| 65 passed`; `M3`: `1 failed \| 65 passed`) with portable logs & red PNGs *(mutated guard logic untouched by PR `#87`; only `tokenizeMatchText()` changed in `controllers/itemController.js`)* |
+| 7.4 | Step 12 walkthrough script | Present (needs human rehearsal) | [step-12-walkthrough.md](step-12-walkthrough.md) — updated to **`9f8bb1c` / PR `#87` `b1ae0b2`** `66`-test suite & `M1`–`M3` `3f5f52c` mutation results |
+| 7.5 | 35-min counterpart source inspection | Static checklist complete *(live session unconfirmed)* | [inspection-report.md](inspection-report.md) preserves `IN-01..IN-05` (`f8f25e1`, `0/2/2/1`, `Accept after fixes`) verbatim, adds the verified 10-item checklist matrix (`a`–`j`: **`3` Checked — no issues (`b, e, f`) · `7` Defect found (`a, c, d, g, h, i, j`)**), notes live-session fields are unconfirmed/not fabricated, and keeps the counterpart `IN-01..IN-08` tracker cross-reference transparent. Open GitHub issues **`#62` (`PH-01`)** and **`#63` (`PH-02`)** are now labeled **`inspection`** (alongside `enhancement`). |
+| 8 | Logs not ignored by `.gitignore` & `engines` | Applied (`b1ae0b2`) | `.env.test` ignored; `docs/testing/*.log` and `test-run.txt` are not ignored; `package.json` now declares `"engines": { "node": ">=20.0.0" }` (PR `#87` `9162904`) |
 
 ## Phase 1 Baseline Failures vs. Phase 2 Integrated Verification
 
 | Area | Phase 1 Baseline (`82e339b`) | Phase 2 Integrated (`9d588bd`) | Status |
 |---|---|---|---|
-| Step 10 Vitest ×2 | `2 files, 30 tests` (loose arrays masked `302` vs `303`/`422`) | `main` `3f5f52c` Run 1: **`66/66` (`7.31s`, exit `0`)**; Run 2: **`66/66` (`7.37s`, exit `0`)** | Verified at `3f5f52c` ([test-run.txt](test-run.txt)) |
+| Step 10 Vitest ×2 | `2 files, 30 tests` (loose arrays masked `302` vs `303`/`422`) | `9f8bb1c` (PR `#87` `b1ae0b2`) Run 1: **`66/66` (`7.29s`, exit `0`)**; Run 2: **`66/66` (`7.37s`, exit `0`)** | Verified at `9f8bb1c` ([test-run.txt](test-run.txt)) |
 | Lab 1.2 `POST /items/report` | Valid `302` (not `303`); blank `item_name` `302` (not `422`) | Valid exact `303` `/dashboard`; blank `item_name` exact `422` + retained safe values, `0` inserts | Verified locally at `818e83c`/`9d588bd`, post-merge retest pending |
 | `/login` CSRF | `POST /login` w/o `_csrf` returned `302 /dashboard` (exempt) | `POST /login` w/o `_csrf` returns exact `403` | Verified locally at `15ab177`/`9d588bd`, post-merge retest pending |
 | `H-01` (`TC-089`) | Controls outside `<form>`; `peer_meetup` claim `#104` queue/detail mismatch (`false` vs `true`) | `form="confirmHandoverForm"`, unchecked `[false, false]`, `checkValidity()=false`, missing box/receipt exact `422` zero writes, queue/detail reconciled | Verified locally at `818e83c`/`9d588bd`, post-merge retest pending |
@@ -100,22 +102,22 @@
 3. **Legacy offline test drift:** `tests/test_google_oauth.js:459`, `tests/test_system_audit_fixes.js:493,798,858`, and `tests/test_overhaul_fixes.js` (`testHandoverCompletion()`) carry outdated pre-fix expectations (update in PR 9).
 4. **External/staging-only:** Upstream Vercel/proxy HTTP `413` (`DEF-001` / `H-02`), `api/` serverless import check, and `H-11` production backup/migration rehearsal.
 
-## Week 13 Accessibility & Heuristic Evaluation Audit Status (2026-12-28)
+## Week 13 Accessibility, Heuristic Evaluation & Inclusive Review Status (2026-12-28)
 
-Read-only audit across the repository, local Downloads, and searched Google Drive folders found only partial Week 13 coverage:
-- **Found (partial):** `docs/evidence/TC-102-keyboard-retest.txt` (Edge headless, `0a68412`, 28 Dec 2026) and `TC-102*.png/.jpg` cover **keyboard + focus return** for `#userMenuDropdown` and `#reportMatchOverlay` (no spoken screen reader).
-- **Missing (not yet produced — do not invent):**
-  - 8 heuristic findings on counterpart's system
-  - Remaining manual accessibility tests (**200% zoom** and **greyscale**)
-  - Before/after automated report (Lighthouse or axe)
-  - Gender-fair and inclusive interface review
-- **CSS focus-outline scan (`3f5f52c`, read-only):** `public/css/style.css` has `0` `outline: none`/`0` rules. `public/css/assistant.css:232` sets `outline: 0;` on `.hanap-assistant__form input` (paired with `:focus-within` border + box-shadow ring at lines `223`–`226`). Seven Tailwind controls in `views/*.ejs` carry `focus:outline-none` without a `focus:ring`/`focus:border` class on the same line (`dashboard.ejs:584,593`, `forgotPassword.ejs:504,545`, `landing.ejs:271`, `register.ejs:287,305`) — verify visually or add explicit focus rings if needed.
+All Week 13 deliverables are now packaged and linked in-repository:
+- **Nielsen Heuristic Evaluation (8 pts):** [heuristic-evaluation.md](heuristic-evaluation.md) — **`HE-01`–`HE-10`** on `Syph5000/campus-lost-and-found` @ `f8f25e1af75508feb0dfab3e5b7d6aad6346593b` (`0` Catastrophe · `3` Major · `7` Minor · `0` Cosmetic).
+- **Accessibility Audit (11 pts: 6 manual + 5 before/after):** [accessibility-audit.md](accessibility-audit.md) — `axe-core` **`4.14.1`** across all 9 live routes (`HTTP 200`, incl. `/items/new`): **BEFORE (`00a96be`): 8 rules, 25 entries, 44 nodes (10C / 29S / 5M)** → **AFTER (`9f8bb1c`, PR `#87` `b1ae0b2`): 0 rules, 0 entries, 0 nodes**. Includes all 4 manual checks (**Keyboard Tab**, **Focus Visibility `2/4 → 4/4 PASS`**, **200% Zoom Reflow `0px` overflow PASS**, **Greyscale `30` text-bearing badges PASS**) with both `before-*.png` and `after-*.png` screenshots (`docs/testing-Lab1point2/screenshots/a11y/`) and raw JSON ([a11y/axe-before.json](a11y/axe-before.json), [a11y/axe-after.json](a11y/axe-after.json)). *(Keyboard check was automated headless stop inspection; no spoken screen-reader run claimed.)*
+- **Gender-Fair & Inclusive Interface Review (4 pts):** [inclusive-interface-review.md](inclusive-interface-review.md) — exact scope (29 EJS templates + JS/controllers/middleware/services/schema/seed), `"What Already Passes"`, full 29-row findings table, and `"Changes Applied & Recorded (PR #87 b1ae0b2)"` distinguishing implemented fixes (`9162904`/`9f8bb1c`) from optional future items.
+- **Prior partial keyboard/focus-return evidence (preserved untouched):** `docs/evidence/TC-102-keyboard-retest.txt` and `TC-102*.png/.jpg`.
+- **Focus-outline resolution (`focus:outline-none`):** PR `#87` (`9162904`) replaced bare `focus:outline-none` on `#lens-trigger`, password toggles (`register.ejs`, `forgotPassword.ejs`), and dashboard feed controls (`dashboard.ejs`) with explicit `focus-visible` outlines/rings — verified **`4/4 PASS`** in [accessibility-audit.md](accessibility-audit.md).
 
 ## Portable Evidence Locations (In-Repository)
 
-- **Current `main` `3f5f52c` automated test runs (66/66 ×2):** [test-run.txt](test-run.txt) (both consecutive runs, UTF-8, no BOM, 0 ANSI) and [vitest-output.log](vitest-output.log) (Run 2).
-- **Mutation check logs & red PNGs (`3f5f52c`, 66-test suite):** [mutation-m1.log](mutation-m1.log), [mutation-m1-reverted.log](mutation-m1-reverted.log), [mutation-m2.log](mutation-m2.log), [mutation-m2-reverted.log](mutation-m2-reverted.log), [mutation-m3.log](mutation-m3.log), [mutation-m3-reverted.log](mutation-m3-reverted.log), [mutation-m1-red.png](../testing-Lab1point2/screenshots/mutation-m1-red.png), [mutation-m2-red.png](../testing-Lab1point2/screenshots/mutation-m2-red.png), [mutation-m3-red.png](../testing-Lab1point2/screenshots/mutation-m3-red.png).
-- **Counterpart source inspection report (exact path):** [inspection-report.md](inspection-report.md).
+- **Current `main` `b1ae0b2` (tested `9f8bb1c`) automated test runs (66/66 ×2):** [test-run.txt](test-run.txt) (both consecutive runs, UTF-8, no BOM, 0 ANSI) and [vitest-output.log](vitest-output.log) (Run 2).
+- **Week 13 Evaluation & Audit Reports:** [heuristic-evaluation.md](heuristic-evaluation.md) (`HE-01`–`HE-10`), [accessibility-audit.md](accessibility-audit.md) (`axe-core` `44 → 0` + 4 manual checks), [inclusive-interface-review.md](inclusive-interface-review.md) (29 findings + PR `#87` changes).
+- **Week 13 Raw `axe-core` JSON & Before/After Screenshots:** [a11y/axe-before.json](a11y/axe-before.json), [a11y/axe-after.json](a11y/axe-after.json), `docs/testing-Lab1point2/screenshots/a11y/` ([before-01-keyboard.png](../testing-Lab1point2/screenshots/a11y/before-01-keyboard.png), [after-01-keyboard.png](../testing-Lab1point2/screenshots/a11y/after-01-keyboard.png), [before-02-focus-outline.png](../testing-Lab1point2/screenshots/a11y/before-02-focus-outline.png), [after-02-focus-outline.png](../testing-Lab1point2/screenshots/a11y/after-02-focus-outline.png), [before-03-zoom200.png](../testing-Lab1point2/screenshots/a11y/before-03-zoom200.png), [after-03-zoom200.png](../testing-Lab1point2/screenshots/a11y/after-03-zoom200.png), [before-04-greyscale.png](../testing-Lab1point2/screenshots/a11y/before-04-greyscale.png), [after-04-greyscale.png](../testing-Lab1point2/screenshots/a11y/after-04-greyscale.png)).
+- **Mutation check logs & red PNGs (`3f5f52c`, 66-test suite; guard logic untouched by PR `#87`):** [mutation-m1.log](mutation-m1.log), [mutation-m1-reverted.log](mutation-m1-reverted.log), [mutation-m2.log](mutation-m2.log), [mutation-m2-reverted.log](mutation-m2-reverted.log), [mutation-m3.log](mutation-m3.log), [mutation-m3-reverted.log](mutation-m3-reverted.log), [mutation-m1-red.png](../testing-Lab1point2/screenshots/mutation-m1-red.png), [mutation-m2-red.png](../testing-Lab1point2/screenshots/mutation-m2-red.png), [mutation-m3-red.png](../testing-Lab1point2/screenshots/mutation-m3-red.png).
+- **Counterpart source inspection report (exact path, `a`–`j` checklist verified):** [inspection-report.md](inspection-report.md).
 - **Preserved historical 61-test `550875e` archive & Lab 1.1 logs (untouched):** [test-run-550875e.txt](test-run-550875e.txt), `docs/testing/lab11-retest.txt`, `docs/evidence/lab11-final-run1.txt`, `docs/evidence/lab11-final-run2.txt`, `docs/evidence/lab11-main-run1.txt`, `docs/evidence/lab11-main-run2.txt`.
 - **Preserved historical 30-test mutation screenshots:** `docs/testing-Lab1point2/screenshots/` (`mutation-check m*.png`, `routes-test*.png`, `validation-test*.png`).
 - **DEF-006 screenshots & Lab 1.1 evidence folder:** `docs/evidence/DEF-006-retest-fixed.png`, `docs/evidence/DEF-006-retest-student-terminal.png` (alongside `DEF-006-nonguest-g-prefix.png`).

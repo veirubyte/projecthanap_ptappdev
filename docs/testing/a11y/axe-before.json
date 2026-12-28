@@ -1,0 +1,2989 @@
+{
+  "phase": "before",
+  "timestamp": "2026-12-28T10:39:10.715Z",
+  "base": "http://127.0.0.1:3026",
+  "axeVersion": "4.14.1",
+  "summary": {
+    "totalPages": 9,
+    "totalViolationInstances": 25,
+    "uniqueRules": 8,
+    "totalNodes": 44,
+    "nodesByImpact": {
+      "critical": 10,
+      "serious": 29,
+      "moderate": 5,
+      "minor": 0
+    },
+    "rulesByImpact": {
+      "critical": 3,
+      "serious": 2,
+      "moderate": 3,
+      "minor": 0
+    },
+    "rules": [
+      {
+        "id": "aria-allowed-attr",
+        "impact": "critical",
+        "help": "Elements must only use supported ARIA attributes",
+        "description": "Ensure an element's role supports its ARIA attributes",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-allowed-attr?application=axeAPI",
+        "tags": [
+          "cat.aria",
+          "wcag2a",
+          "wcag412",
+          "EN-301-549",
+          "EN-9.4.1.2",
+          "RGAAv4",
+          "RGAA-7.1.1"
+        ],
+        "pages": [
+          {
+            "path": "/admin/dashboard",
+            "nodeCount": 4
+          }
+        ],
+        "totalNodes": 4,
+        "samples": [
+          {
+            "path": "/admin/dashboard",
+            "target": [
+              "#tab-btn-posted"
+            ],
+            "html": "<button id=\"tab-btn-posted\" data-tab=\"posted\" class=\"shrink-0 pb-3 text-xs font-medium text-on-surface-variant hover:text-on-surface dark:!text-slate-300 dark:hover:!text-white transition-colors flex items-center gap-1.5 cursor-pointer\" type=\"button\" aria-selected=\"false\">"
+          }
+        ]
+      },
+      {
+        "id": "aria-required-children",
+        "impact": "critical",
+        "help": "Certain ARIA roles must contain particular children",
+        "description": "Ensure elements with an ARIA role that require child roles contain them",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-required-children?application=axeAPI",
+        "tags": [
+          "cat.aria",
+          "wcag2a",
+          "wcag131",
+          "EN-301-549",
+          "EN-9.1.3.1",
+          "RGAAv4",
+          "RGAA-9.3.1"
+        ],
+        "pages": [
+          {
+            "path": "/forgot-password",
+            "nodeCount": 1
+          },
+          {
+            "path": "/items/new",
+            "nodeCount": 1
+          },
+          {
+            "path": "/admin/dashboard",
+            "nodeCount": 1
+          }
+        ],
+        "totalNodes": 3,
+        "samples": [
+          {
+            "path": "/forgot-password",
+            "target": [
+              ".bg-slate-100\\/90"
+            ],
+            "html": "<div class=\"inline-flex p-1 bg-slate-100/90 backdrop-blur-md rounded-2xl border border-slate-200/70 shadow-inner w-full\" role=\"tablist\">"
+          },
+          {
+            "path": "/items/new",
+            "target": [
+              "#reportModeToggle"
+            ],
+            "html": "<div class=\"inline-flex p-1 sm:p-1.5 bg-white/80 backdrop-blur-xl border border-white/90 rounded-full mb-3 shadow-[0_8px_20px_rgba(0,0,0,0.04),inset_0_1px_2px_rgba(255,255,255,0.8)] max-w-full overflow-x-auto hanap-hide-scrollbar\" id=\"reportModeToggle\" role=\"tablist\">"
+          },
+          {
+            "path": "/admin/dashboard",
+            "target": [
+              ".sm\\:flex-nowrap"
+            ],
+            "html": "<div class=\"flex flex-wrap sm:flex-nowrap items-center border-b border-white/80 dark:border-slate-700/70 px-3 sm:px-6 pt-3.5 gap-x-3 gap-y-1 sm:gap-6 bg-white/40 overflow-x-auto whitespace-nowrap hanap-hide-scrollbar\" role=\"tablist\" aria-label=\"Security dashboard tabs\">"
+          }
+        ]
+      },
+      {
+        "id": "select-name",
+        "impact": "critical",
+        "help": "Select element must have an accessible name",
+        "description": "Ensure select element has an accessible name",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/select-name?application=axeAPI",
+        "tags": [
+          "cat.forms",
+          "wcag2a",
+          "wcag412",
+          "section508",
+          "section508.22.n",
+          "TTv5",
+          "TT5.c",
+          "EN-301-549",
+          "EN-9.4.1.2",
+          "ACT",
+          "RGAAv4",
+          "RGAA-11.1.1"
+        ],
+        "pages": [
+          {
+            "path": "/dashboard",
+            "nodeCount": 2
+          },
+          {
+            "path": "/admin/dashboard",
+            "nodeCount": 1
+          }
+        ],
+        "totalNodes": 3,
+        "samples": [
+          {
+            "path": "/dashboard",
+            "target": [
+              "#dashboardFeedTypeFilter"
+            ],
+            "html": "<select id=\"dashboardFeedTypeFilter\" name=\"type\" class=\"w-full sm:w-auto h-10 pl-3.5 pr-8 rounded-full bg-slate-50/80 border border-slate-200 text-xs text-slate-700 font-bold focus:outline-none shadow-2xs appearance-none cursor-pointer\">"
+          },
+          {
+            "path": "/admin/dashboard",
+            "target": [
+              "select"
+            ],
+            "html": "<select class=\"w-full h-10 px-3.5 text-xs bg-white/60 border border-white/80 rounded-xl text-on-surface focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all\" name=\"category\" required=\"\">"
+          }
+        ]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "tags": [
+          "cat.color",
+          "wcag2aa",
+          "wcag143",
+          "TTv5",
+          "TT13.c",
+          "EN-301-549",
+          "EN-9.1.4.3",
+          "ACT",
+          "RGAAv4",
+          "RGAA-3.2.1"
+        ],
+        "pages": [
+          {
+            "path": "/login",
+            "nodeCount": 1
+          },
+          {
+            "path": "/register",
+            "nodeCount": 3
+          },
+          {
+            "path": "/forgot-password",
+            "nodeCount": 2
+          },
+          {
+            "path": "/dashboard",
+            "nodeCount": 7
+          },
+          {
+            "path": "/items/new",
+            "nodeCount": 1
+          },
+          {
+            "path": "/claims/101",
+            "nodeCount": 1
+          },
+          {
+            "path": "/settings",
+            "nodeCount": 2
+          },
+          {
+            "path": "/admin/dashboard",
+            "nodeCount": 1
+          }
+        ],
+        "totalNodes": 18,
+        "samples": [
+          {
+            "path": "/login",
+            "target": [
+              "#tab-guest > span"
+            ],
+            "html": "<span>Guest</span>"
+          },
+          {
+            "path": "/register",
+            "target": [
+              "#tab-guest"
+            ],
+            "html": "<button class=\"flex-1 py-2.5 px-2.5 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold text-center whitespace-nowrap transition-all cursor-pointer text-slate-500 hover:text-slate-800\" id=\"tab-guest\" data-reg-category=\"guest\" type=\"button\" role=\"tab\" aria-selected=\"false\">"
+          },
+          {
+            "path": "/forgot-password",
+            "target": [
+              "#tabInstitutional"
+            ],
+            "html": "<button type=\"button\" id=\"tabInstitutional\" onclick=\"switchRecoveryTab('institutional_info')\" class=\"flex-1 py-2 px-3 text-xs font-bold rounded-xl transition-all cursor-pointer text-slate-500 hover:text-slate-800\">\n                Institutional Helpdesk\n              </button>"
+          }
+        ]
+      },
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "help": "Elements must have their visible text as part of their accessible name",
+        "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=axeAPI",
+        "tags": [
+          "cat.semantics",
+          "wcag21a",
+          "wcag253",
+          "EN-301-549",
+          "EN-9.2.5.3",
+          "RGAAv4",
+          "RGAA-6.1.5"
+        ],
+        "pages": [
+          {
+            "path": "/",
+            "nodeCount": 1
+          },
+          {
+            "path": "/dashboard",
+            "nodeCount": 2
+          },
+          {
+            "path": "/items/new",
+            "nodeCount": 2
+          },
+          {
+            "path": "/claims/101",
+            "nodeCount": 2
+          },
+          {
+            "path": "/settings",
+            "nodeCount": 2
+          },
+          {
+            "path": "/admin/dashboard",
+            "nodeCount": 2
+          }
+        ],
+        "totalNodes": 11,
+        "samples": [
+          {
+            "path": "/",
+            "target": [
+              "#lens-trigger"
+            ],
+            "html": "<a href=\"/login\" aria-label=\"Enter Project HANAP ...\" class=\"group relative w-28 ...\" id=\"lens-trigger\">"
+          },
+          {
+            "path": "/dashboard",
+            "target": [
+              "#notificationBellLink"
+            ],
+            "html": "<a id=\"notificationBellLink\" href=\"/claims\" aria-label=\"Notifications\" class=\"relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors\" title=\"Notifications\" data-notification-count=\"3\">"
+          },
+          {
+            "path": "/items/new",
+            "target": [
+              "#notificationBellLink"
+            ],
+            "html": "<a id=\"notificationBellLink\" href=\"/claims\" aria-label=\"Notifications\" class=\"relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors\" title=\"Notifications\" data-notification-count=\"3\">"
+          }
+        ]
+      },
+      {
+        "id": "heading-order",
+        "impact": "moderate",
+        "help": "Heading levels should only increase by one",
+        "description": "Ensure the order of headings is semantically correct",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI",
+        "tags": [
+          "cat.semantics",
+          "best-practice"
+        ],
+        "pages": [
+          {
+            "path": "/dashboard",
+            "nodeCount": 1
+          },
+          {
+            "path": "/settings",
+            "nodeCount": 1
+          }
+        ],
+        "totalNodes": 2,
+        "samples": [
+          {
+            "path": "/dashboard",
+            "target": [
+              "article:nth-child(1) > .items-start.gap-3.justify-between > .gap-3.min-w-0.flex > .min-w-0 > h4"
+            ],
+            "html": "<h4 class=\"truncate text-xs font-bold text-slate-900 sm:text-sm\">Student Ticket Prefix Notebook</h4>"
+          },
+          {
+            "path": "/settings",
+            "target": [
+              "h4"
+            ],
+            "html": "<h4 class=\"text-xs font-bold text-rose-900 dark:text-rose-200 uppercase tracking-wider\">Danger Zone\n                                    </h4>"
+          }
+        ]
+      },
+      {
+        "id": "page-has-heading-one",
+        "impact": "moderate",
+        "help": "Page should contain a level-one heading",
+        "description": "Ensure that the page, or at least one of its frames contains a level-one heading",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/page-has-heading-one?application=axeAPI",
+        "tags": [
+          "cat.semantics",
+          "best-practice"
+        ],
+        "pages": [
+          {
+            "path": "/claims/101",
+            "nodeCount": 1
+          },
+          {
+            "path": "/admin/dashboard",
+            "nodeCount": 1
+          }
+        ],
+        "totalNodes": 2,
+        "samples": [
+          {
+            "path": "/claims/101",
+            "target": [
+              "html"
+            ],
+            "html": "<html class=\"h-full hanap-hide-scrollbar hanap-reset-main-gutters\" lang=\"en\">"
+          },
+          {
+            "path": "/admin/dashboard",
+            "target": [
+              "html"
+            ],
+            "html": "<html class=\"hanap-hide-scrollbar\" lang=\"en\">"
+          }
+        ]
+      },
+      {
+        "id": "landmark-unique",
+        "impact": "moderate",
+        "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+        "description": "Ensure landmarks are unique",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/landmark-unique?application=axeAPI",
+        "tags": [
+          "cat.semantics",
+          "best-practice"
+        ],
+        "pages": [
+          {
+            "path": "/settings",
+            "nodeCount": 1
+          }
+        ],
+        "totalNodes": 1,
+        "samples": [
+          {
+            "path": "/settings",
+            "target": [
+              ".lg\\:flex"
+            ],
+            "html": "<nav class=\"hidden lg:flex items-center flex-nowrap min-w-0 max-w-full overflow-x-auto hanap-hide-scrollbar gap-0.5 2xl:gap-1 p-1 bg-[#F4F7FB] rounded-full border border-slate-100/90 shadow-2xs whitespace-nowrap\">"
+          }
+        ]
+      }
+    ]
+  },
+  "pages": [
+    {
+      "profile": "public",
+      "path": "/",
+      "label": "Landing Page",
+      "httpStatus": 200,
+      "finalUrl": "http://127.0.0.1:3026/",
+      "title": "PROJECT HANAP - CSPC Campus Lost & Found Portal",
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "tags": [
+            "cat.semantics",
+            "wcag21a",
+            "wcag253",
+            "EN-301-549",
+            "EN-9.2.5.3",
+            "RGAAv4",
+            "RGAA-6.1.5"
+          ],
+          "help": "Elements must have their visible text as part of their accessible name",
+          "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=axeAPI",
+          "nodeCount": 1,
+          "nodes": [
+            {
+              "impact": "serious",
+              "target": [
+                "#lens-trigger"
+              ],
+              "html": "<a href=\"/login\" aria-label=\"Enter Project HANAP ...\" class=\"group relative w-28 ...\" id=\"lens-trigger\">",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ],
+      "incompleteCount": 1,
+      "inapplicableCount": 64,
+      "incompleteSummary": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodeCount": 16,
+          "help": "Elements must meet minimum color contrast ratio thresholds"
+        }
+      ]
+    },
+    {
+      "profile": "public",
+      "path": "/login",
+      "label": "Login Page",
+      "httpStatus": 200,
+      "finalUrl": "http://127.0.0.1:3026/login",
+      "title": "Sign In - HANAP CSPC",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+          "nodeCount": 1,
+          "nodes": [
+            {
+              "impact": "serious",
+              "target": [
+                "#tab-guest > span"
+              ],
+              "html": "<span>Guest</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.38 (foreground color: #64748b, background color: #f3f6f9, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incompleteCount": 1,
+      "inapplicableCount": 52,
+      "incompleteSummary": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodeCount": 14,
+          "help": "Elements must meet minimum color contrast ratio thresholds"
+        }
+      ]
+    },
+    {
+      "profile": "public",
+      "path": "/register",
+      "label": "Register Page",
+      "httpStatus": 200,
+      "finalUrl": "http://127.0.0.1:3026/register",
+      "title": "Create Account - HANAP CSPC",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+          "nodeCount": 3,
+          "nodes": [
+            {
+              "impact": "serious",
+              "target": [
+                "#tab-guest"
+              ],
+              "html": "<button class=\"flex-1 py-2.5 px-2.5 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold text-center whitespace-nowrap transition-all cursor-pointer text-slate-500 hover:text-slate-800\" id=\"tab-guest\" data-reg-category=\"guest\" type=\"button\" role=\"tab\" aria-selected=\"false\">",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.34 (foreground color: #64748b, background color: #f1f5f9, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "impact": "serious",
+              "target": [
+                ".text-\\[10px\\].text-slate-400"
+              ],
+              "html": "<span class=\"text-[10px] text-slate-400\">8+ chars, upper, lower, number &amp; symbol</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.52 (foreground color: #94a3b8, background color: #fdfdfe, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "impact": "serious",
+              "target": [
+                ".px-3"
+              ],
+              "html": "<span class=\"relative bg-white/85 px-3 text-[11px] font-medium text-slate-400\">OR CONTINUE WITH</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.56 (foreground color: #94a3b8, background color: #ffffff, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incompleteCount": 1,
+      "inapplicableCount": 50,
+      "incompleteSummary": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodeCount": 11,
+          "help": "Elements must meet minimum color contrast ratio thresholds"
+        }
+      ]
+    },
+    {
+      "profile": "public",
+      "path": "/forgot-password",
+      "label": "Forgot Password Page",
+      "httpStatus": 200,
+      "finalUrl": "http://127.0.0.1:3026/forgot-password",
+      "title": "Password Recovery - HANAP CSPC",
+      "violations": [
+        {
+          "id": "aria-required-children",
+          "impact": "critical",
+          "tags": [
+            "cat.aria",
+            "wcag2a",
+            "wcag131",
+            "EN-301-549",
+            "EN-9.1.3.1",
+            "RGAAv4",
+            "RGAA-9.3.1"
+          ],
+          "help": "Certain ARIA roles must contain particular children",
+          "description": "Ensure elements with an ARIA role that require child roles contain them",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-required-children?application=axeAPI",
+          "nodeCount": 1,
+          "nodes": [
+            {
+              "impact": "critical",
+              "target": [
+                ".bg-slate-100\\/90"
+              ],
+              "html": "<div class=\"inline-flex p-1 bg-slate-100/90 backdrop-blur-md rounded-2xl border border-slate-200/70 shadow-inner w-full\" role=\"tablist\">",
+              "failureSummary": "Fix any of the following:\n  Element has children which are not allowed: button"
+            }
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+          "nodeCount": 2,
+          "nodes": [
+            {
+              "impact": "serious",
+              "target": [
+                "#tabInstitutional"
+              ],
+              "html": "<button type=\"button\" id=\"tabInstitutional\" onclick=\"switchRecoveryTab('institutional_info')\" class=\"flex-1 py-2 px-3 text-xs font-bold rounded-xl transition-all cursor-pointer text-slate-500 hover:text-slate-800\">\n                Institutional Helpdesk\n              </button>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.38 (foreground color: #64748b, background color: #f3f6f9, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "impact": "serious",
+              "target": [
+                "#catBtnGuest"
+              ],
+              "html": "<button type=\"button\" id=\"catBtnGuest\" onclick=\"setRequestCategory('guest')\" class=\"px-2.5 py-1 text-[11px] font-bold rounded-md transition-all cursor-pointer text-slate-500 hover:text-slate-800\">\n                      Guest\n                    </button>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.34 (foreground color: #64748b, background color: #f1f5f9, font size: 8.3pt (11px), font weight: bold). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        }
+      ],
+      "incompleteCount": 1,
+      "inapplicableCount": 58,
+      "incompleteSummary": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodeCount": 20,
+          "help": "Elements must meet minimum color contrast ratio thresholds"
+        }
+      ]
+    },
+    {
+      "profile": "student",
+      "path": "/dashboard",
+      "label": "Student Dashboard",
+      "httpStatus": 200,
+      "finalUrl": "http://127.0.0.1:3026/dashboard",
+      "title": "Dashboard - Project HANAP CSPC",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+          "nodeCount": 7,
+          "nodes": [
+            {
+              "impact": "serious",
+              "target": [
+                ".border-slate-200\\/70.space-y-3.hover\\:border-slate-300:nth-child(1) > .pt-2\\.5.dark\\:border-slate-800.border-t > .grid-cols-4.text-center.grid > .opacity-55.z-10.flex-col:nth-child(4) > .dark\\:text-slate-400.font-medium.mt-1"
+              ],
+              "html": "<span class=\"text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-1\">Verifying</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.11 (foreground color: #aab3bf, background color: #ffffff, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "impact": "serious",
+              "target": [
+                ".border-slate-200\\/70.space-y-3.hover\\:border-slate-300:nth-child(1) > .pt-2\\.5.dark\\:border-slate-800.border-t > .grid-cols-4.text-center.grid > .opacity-55.z-10.flex-col:nth-child(5) > .dark\\:text-slate-400.font-medium.mt-1"
+              ],
+              "html": "<span class=\"text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-1\">Returned</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.11 (foreground color: #aab3bf, background color: #ffffff, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "impact": "serious",
+              "target": [
+                ".border-slate-200\\/70.space-y-3.hover\\:border-slate-300:nth-child(2) > .pt-2\\.5.dark\\:border-slate-800.border-t > .grid-cols-4.text-center.grid > .opacity-55.z-10.flex-col:nth-child(4) > .dark\\:text-slate-400.font-medium.mt-1"
+              ],
+              "html": "<span class=\"text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-1\">Verifying</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.11 (foreground color: #aab3bf, background color: #ffffff, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "impact": "serious",
+              "target": [
+                ".border-slate-200\\/70.space-y-3.hover\\:border-slate-300:nth-child(2) > .pt-2\\.5.dark\\:border-slate-800.border-t > .grid-cols-4.text-center.grid > .opacity-55.z-10.flex-col:nth-child(5) > .dark\\:text-slate-400.font-medium.mt-1"
+              ],
+              "html": "<span class=\"text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-1\">Returned</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.11 (foreground color: #aab3bf, background color: #ffffff, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "impact": "serious",
+              "target": [
+                ".text-slate-400.text-\\[10px\\].font-bold"
+              ],
+              "html": "<span class=\"text-[10px] font-bold text-slate-400\">2 active</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.54 (foreground color: #94a3b8, background color: #fefeff, font size: 7.5pt (10px), font weight: bold). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "impact": "serious",
+              "target": [
+                "article:nth-child(1) > .items-start.gap-3.justify-between > .font-semibold.shrink-0.text-slate-400"
+              ],
+              "html": "<span class=\"shrink-0 text-[10px] font-semibold text-slate-400\">\n                          3m ago\n                        </span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.56 (foreground color: #94a3b8, background color: #ffffff, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "impact": "serious",
+              "target": [
+                "article:nth-child(2) > .items-start.gap-3.justify-between > .font-semibold.shrink-0.text-slate-400"
+              ],
+              "html": "<span class=\"shrink-0 text-[10px] font-semibold text-slate-400\">\n                          3m ago\n                        </span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.56 (foreground color: #94a3b8, background color: #ffffff, font size: 7.5pt (10px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI",
+          "nodeCount": 1,
+          "nodes": [
+            {
+              "impact": "moderate",
+              "target": [
+                "article:nth-child(1) > .items-start.gap-3.justify-between > .gap-3.min-w-0.flex > .min-w-0 > h4"
+              ],
+              "html": "<h4 class=\"truncate text-xs font-bold text-slate-900 sm:text-sm\">Student Ticket Prefix Notebook</h4>",
+              "failureSummary": "Fix any of the following:\n  Heading order invalid"
+            }
+          ]
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "tags": [
+            "cat.semantics",
+            "wcag21a",
+            "wcag253",
+            "EN-301-549",
+            "EN-9.2.5.3",
+            "RGAAv4",
+            "RGAA-6.1.5"
+          ],
+          "help": "Elements must have their visible text as part of their accessible name",
+          "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=axeAPI",
+          "nodeCount": 2,
+          "nodes": [
+            {
+              "impact": "serious",
+              "target": [
+                "#notificationBellLink"
+              ],
+              "html": "<a id=\"notificationBellLink\" href=\"/claims\" aria-label=\"Notifications\" class=\"relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors\" title=\"Notifications\" data-notification-count=\"3\">",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "impact": "serious",
+              "target": [
+                "#userMenuBtn"
+              ],
+              "html": "<button type=\"button\" id=\"userMenuBtn\" aria-expanded=\"false\" aria-controls=\"userMenuDropdown\" aria-label=\"Account options\" class=\"flex items-center ga...\">",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        },
+        {
+          "id": "select-name",
+          "impact": "critical",
+          "tags": [
+            "cat.forms",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.n",
+            "TTv5",
+            "TT5.c",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.1.1"
+          ],
+          "help": "Select element must have an accessible name",
+          "description": "Ensure select element has an accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/select-name?application=axeAPI",
+          "nodeCount": 2,
+          "nodes": [
+            {
+              "impact": "critical",
+              "target": [
+                "#dashboardFeedTypeFilter"
+              ],
+              "html": "<select id=\"dashboardFeedTypeFilter\" name=\"type\" class=\"w-full sm:w-auto h-10 pl-3.5 pr-8 rounded-full bg-slate-50/80 border border-slate-200 text-xs text-slate-700 font-bold focus:outline-none shadow-2xs appearance-none cursor-pointer\">",
+              "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element's default semantics were not overridden with role=\"none\" or rol"
+            },
+            {
+              "impact": "critical",
+              "target": [
+                "#dashboardFeedCategoryFilter"
+              ],
+              "html": "<select id=\"dashboardFeedCategoryFilter\" name=\"category\" class=\"w-full sm:w-auto h-10 pl-3.5 pr-8 rounded-full bg-slate-50/80 border border-slate-200 text-xs text-slate-700 font-bold focus:outline-none shadow-2xs appearance-none cursor-pointer\">",
+              "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element's default semantics were not overridden with role=\"none\" or rol"
+            }
+          ]
+        }
+      ],
+      "incompleteCount": 1,
+      "inapplicableCount": 52,
+      "incompleteSummary": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodeCount": 26,
+          "help": "Elements must meet minimum color contrast ratio thresholds"
+        }
+      ]
+    },
+    {
+      "profile": "student",
+      "path": "/items/new",
+      "label": "Report Item Page",
+      "httpStatus": 200,
+      "finalUrl": "http://127.0.0.1:3026/items/new",
+      "title": "Report an Item - Project HANAP CSPC",
+      "violations": [
+        {
+          "id": "aria-required-children",
+          "impact": "critical",
+          "tags": [
+            "cat.aria",
+            "wcag2a",
+            "wcag131",
+            "EN-301-549",
+            "EN-9.1.3.1",
+            "RGAAv4",
+            "RGAA-9.3.1"
+          ],
+          "help": "Certain ARIA roles must contain particular children",
+          "description": "Ensure elements with an ARIA role that require child roles contain them",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-required-children?application=axeAPI",
+          "nodeCount": 1,
+          "nodes": [
+            {
+              "impact": "critical",
+              "target": [
+                "#reportModeToggle"
+              ],
+              "html": "<div class=\"inline-flex p-1 sm:p-1.5 bg-white/80 backdrop-blur-xl border border-white/90 rounded-full mb-3 shadow-[0_8px_20px_rgba(0,0,0,0.04),inset_0_1px_2px_rgba(255,255,255,0.8)] max-w-full overflow-x-auto hanap-hide-scrollbar\" id=\"reportModeToggle\" role=\"tablist\">",
+              "failureSummary": "Fix any of the following:\n  Element has children which are not allowed: button"
+            }
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+          "nodeCount": 1,
+          "nodes": [
+            {
+              "impact": "serious",
+              "target": [
+                "#formSubheading"
+              ],
+              "html": "<p class=\"text-xs text-slate-500 mt-1 max-w-md\" id=\"formSubheading\">\n                  Describe your lost item accurately to allow automated smart matching across campus.\n                </p>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.42 (foreground color: #64748b, background color: #f4f7fb, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "tags": [
+            "cat.semantics",
+            "wcag21a",
+            "wcag253",
+            "EN-301-549",
+            "EN-9.2.5.3",
+            "RGAAv4",
+            "RGAA-6.1.5"
+          ],
+          "help": "Elements must have their visible text as part of their accessible name",
+          "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=axeAPI",
+          "nodeCount": 2,
+          "nodes": [
+            {
+              "impact": "serious",
+              "target": [
+                "#notificationBellLink"
+              ],
+              "html": "<a id=\"notificationBellLink\" href=\"/claims\" aria-label=\"Notifications\" class=\"relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors\" title=\"Notifications\" data-notification-count=\"3\">",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "impact": "serious",
+              "target": [
+                "#userMenuBtn"
+              ],
+              "html": "<button type=\"button\" id=\"userMenuBtn\" aria-expanded=\"false\" aria-controls=\"userMenuDropdown\" aria-label=\"Account options\" class=\"flex items-center ga...\">",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ],
+      "incompleteCount": 1,
+      "inapplicableCount": 47,
+      "incompleteSummary": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodeCount": 14,
+          "help": "Elements must meet minimum color contrast ratio thresholds"
+        }
+      ]
+    },
+    {
+      "profile": "student",
+      "path": "/claims/101",
+      "label": "Claim Thread #101 (Student s1)",
+      "httpStatus": 200,
+      "finalUrl": "http://127.0.0.1:3026/claims/101",
+      "title": "Project HANAP - Case Claim & Chat #101",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+          "nodeCount": 1,
+          "nodes": [
+            {
+              "impact": "serious",
+              "target": [
+                ".text-\\[12px\\]"
+              ],
+              "html": "<div class=\"text-[12px] text-slate-400\">© 2026 CSPC Student Council &amp; IT Services</div>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.53 (foreground color: #94a3b8, background color: #fdfefe, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "tags": [
+            "cat.semantics",
+            "wcag21a",
+            "wcag253",
+            "EN-301-549",
+            "EN-9.2.5.3",
+            "RGAAv4",
+            "RGAA-6.1.5"
+          ],
+          "help": "Elements must have their visible text as part of their accessible name",
+          "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=axeAPI",
+          "nodeCount": 2,
+          "nodes": [
+            {
+              "impact": "serious",
+              "target": [
+                "#notificationBellLink"
+              ],
+              "html": "<a id=\"notificationBellLink\" href=\"/claims\" aria-label=\"Notifications\" class=\"relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors\" title=\"Notifications\" data-notification-count=\"3\">",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "impact": "serious",
+              "target": [
+                "#userMenuBtn"
+              ],
+              "html": "<button type=\"button\" id=\"userMenuBtn\" aria-expanded=\"false\" aria-controls=\"userMenuDropdown\" aria-label=\"Account options\" class=\"flex items-center ga...\">",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        },
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "help": "Page should contain a level-one heading",
+          "description": "Ensure that the page, or at least one of its frames contains a level-one heading",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/page-has-heading-one?application=axeAPI",
+          "nodeCount": 1,
+          "nodes": [
+            {
+              "impact": "moderate",
+              "target": [
+                "html"
+              ],
+              "html": "<html class=\"h-full hanap-hide-scrollbar hanap-reset-main-gutters\" lang=\"en\">",
+              "failureSummary": "Fix all of the following:\n  Page must have a level-one heading"
+            }
+          ]
+        }
+      ],
+      "incompleteCount": 1,
+      "inapplicableCount": 54,
+      "incompleteSummary": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodeCount": 10,
+          "help": "Elements must meet minimum color contrast ratio thresholds"
+        }
+      ]
+    },
+    {
+      "profile": "student",
+      "path": "/settings",
+      "label": "Settings Page",
+      "httpStatus": 200,
+      "finalUrl": "http://127.0.0.1:3026/settings",
+      "title": "Account Settings - Project HANAP CSPC",
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+          "nodeCount": 2,
+          "nodes": [
+            {
+              "impact": "serious",
+              "target": [
+                ".max-w-\\[1060px\\] > .gap-2.items-center.flex > span:nth-child(3)"
+              ],
+              "html": "<span>CSPC Camarines Sur</span>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.47 (foreground color: #94a3b8, background color: #fafbfd, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            },
+            {
+              "impact": "serious",
+              "target": [
+                ".max-w-\\[1060px\\] > div:nth-child(2)"
+              ],
+              "html": "<div>© 2026 CSPC Campus Care Network</div>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.47 (foreground color: #94a3b8, background color: #fafbfd, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        },
+        {
+          "id": "heading-order",
+          "impact": "moderate",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "help": "Heading levels should only increase by one",
+          "description": "Ensure the order of headings is semantically correct",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI",
+          "nodeCount": 1,
+          "nodes": [
+            {
+              "impact": "moderate",
+              "target": [
+                "h4"
+              ],
+              "html": "<h4 class=\"text-xs font-bold text-rose-900 dark:text-rose-200 uppercase tracking-wider\">Danger Zone\n                                    </h4>",
+              "failureSummary": "Fix any of the following:\n  Heading order invalid"
+            }
+          ]
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "tags": [
+            "cat.semantics",
+            "wcag21a",
+            "wcag253",
+            "EN-301-549",
+            "EN-9.2.5.3",
+            "RGAAv4",
+            "RGAA-6.1.5"
+          ],
+          "help": "Elements must have their visible text as part of their accessible name",
+          "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=axeAPI",
+          "nodeCount": 2,
+          "nodes": [
+            {
+              "impact": "serious",
+              "target": [
+                "#notificationBellLink"
+              ],
+              "html": "<a id=\"notificationBellLink\" href=\"/claims\" aria-label=\"Notifications\" class=\"relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors\" title=\"Notifications\" data-notification-count=\"3\">",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "impact": "serious",
+              "target": [
+                "#userMenuBtn"
+              ],
+              "html": "<button type=\"button\" id=\"userMenuBtn\" aria-expanded=\"false\" aria-controls=\"userMenuDropdown\" aria-label=\"Account options\" class=\"flex items-center ga...\">",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        },
+        {
+          "id": "landmark-unique",
+          "impact": "moderate",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "help": "Landmarks should have a unique role or role/label/title (i.e. accessible name) combination",
+          "description": "Ensure landmarks are unique",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/landmark-unique?application=axeAPI",
+          "nodeCount": 1,
+          "nodes": [
+            {
+              "impact": "moderate",
+              "target": [
+                ".lg\\:flex"
+              ],
+              "html": "<nav class=\"hidden lg:flex items-center flex-nowrap min-w-0 max-w-full overflow-x-auto hanap-hide-scrollbar gap-0.5 2xl:gap-1 p-1 bg-[#F4F7FB] rounded-full border border-slate-100/90 shadow-2xs whitespace-nowrap\">",
+              "failureSummary": "Fix any of the following:\n  The landmark must have a unique aria-label, aria-labelledby, or title to make landmarks distinguishable"
+            }
+          ]
+        }
+      ],
+      "incompleteCount": 1,
+      "inapplicableCount": 53,
+      "incompleteSummary": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodeCount": 3,
+          "help": "Elements must meet minimum color contrast ratio thresholds"
+        }
+      ]
+    },
+    {
+      "profile": "admin",
+      "path": "/admin/dashboard",
+      "label": "Admin Dashboard",
+      "httpStatus": 200,
+      "finalUrl": "http://127.0.0.1:3026/admin/dashboard",
+      "title": "Security Admin Dashboard - Project HANAP",
+      "violations": [
+        {
+          "id": "aria-allowed-attr",
+          "impact": "critical",
+          "tags": [
+            "cat.aria",
+            "wcag2a",
+            "wcag412",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "RGAAv4",
+            "RGAA-7.1.1"
+          ],
+          "help": "Elements must only use supported ARIA attributes",
+          "description": "Ensure an element's role supports its ARIA attributes",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-allowed-attr?application=axeAPI",
+          "nodeCount": 4,
+          "nodes": [
+            {
+              "impact": "critical",
+              "target": [
+                "#tab-btn-posted"
+              ],
+              "html": "<button id=\"tab-btn-posted\" data-tab=\"posted\" class=\"shrink-0 pb-3 text-xs font-medium text-on-surface-variant hover:text-on-surface dark:!text-slate-300 dark:hover:!text-white transition-colors flex items-center gap-1.5 cursor-pointer\" type=\"button\" aria-selected=\"false\">",
+              "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-selected=\"false\""
+            },
+            {
+              "impact": "critical",
+              "target": [
+                "#tab-btn-guest"
+              ],
+              "html": "<button id=\"tab-btn-guest\" data-tab=\"guest\" class=\"shrink-0 pb-3 text-xs font-bold text-primary dark:text-sky-300 border-b-2 border-primary dark:border-sky-400 -mb-px flex items-center gap-1.5 cursor-pointer\" type=\"button\" aria-selected=\"true\">",
+              "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-selected=\"true\""
+            },
+            {
+              "impact": "critical",
+              "target": [
+                "#tab-btn-disputes"
+              ],
+              "html": "<button id=\"tab-btn-disputes\" data-tab=\"disputes\" class=\"shrink-0 pb-3 text-xs font-medium text-on-surface-variant hover:text-on-surface dark:!text-slate-300 dark:hover:!text-white transition-colors flex items-center gap-1.5 cursor-pointer\" type=\"button\" aria-selected=\"false\">",
+              "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-selected=\"false\""
+            },
+            {
+              "impact": "critical",
+              "target": [
+                "#tab-btn-surrendered"
+              ],
+              "html": "<button id=\"tab-btn-surrendered\" data-tab=\"surrendered\" class=\"shrink-0 pb-3 text-xs font-medium text-on-surface-variant hover:text-on-surface dark:!text-slate-300 dark:hover:!text-white transition-colors flex items-center gap-1.5 cursor-pointer\" type=\"button\" aria-selected=\"false\">",
+              "failureSummary": "Fix all of the following:\n  ARIA attribute is not allowed: aria-selected=\"false\""
+            }
+          ]
+        },
+        {
+          "id": "aria-required-children",
+          "impact": "critical",
+          "tags": [
+            "cat.aria",
+            "wcag2a",
+            "wcag131",
+            "EN-301-549",
+            "EN-9.1.3.1",
+            "RGAAv4",
+            "RGAA-9.3.1"
+          ],
+          "help": "Certain ARIA roles must contain particular children",
+          "description": "Ensure elements with an ARIA role that require child roles contain them",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/aria-required-children?application=axeAPI",
+          "nodeCount": 1,
+          "nodes": [
+            {
+              "impact": "critical",
+              "target": [
+                ".sm\\:flex-nowrap"
+              ],
+              "html": "<div class=\"flex flex-wrap sm:flex-nowrap items-center border-b border-white/80 dark:border-slate-700/70 px-3 sm:px-6 pt-3.5 gap-x-3 gap-y-1 sm:gap-6 bg-white/40 overflow-x-auto whitespace-nowrap hanap-hide-scrollbar\" role=\"tablist\" aria-label=\"Security dashboard tabs\">",
+              "failureSummary": "Fix any of the following:\n  Element has children which are not allowed: button"
+            }
+          ]
+        },
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "tags": [
+            "cat.color",
+            "wcag2aa",
+            "wcag143",
+            "TTv5",
+            "TT13.c",
+            "EN-301-549",
+            "EN-9.1.4.3",
+            "ACT",
+            "RGAAv4",
+            "RGAA-3.2.1"
+          ],
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+          "nodeCount": 1,
+          "nodes": [
+            {
+              "impact": "serious",
+              "target": [
+                ".text-\\[12px\\]"
+              ],
+              "html": "<div class=\"text-[12px] text-slate-400\">© 2026 CSPC Campus Care &amp; Security Network</div>",
+              "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.49 (foreground color: #94a3b8, background color: #fbfcfe, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+            }
+          ]
+        },
+        {
+          "id": "label-content-name-mismatch",
+          "impact": "serious",
+          "tags": [
+            "cat.semantics",
+            "wcag21a",
+            "wcag253",
+            "EN-301-549",
+            "EN-9.2.5.3",
+            "RGAAv4",
+            "RGAA-6.1.5"
+          ],
+          "help": "Elements must have their visible text as part of their accessible name",
+          "description": "Ensure that elements labelled through their content must have their visible text as part of their accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=axeAPI",
+          "nodeCount": 2,
+          "nodes": [
+            {
+              "impact": "serious",
+              "target": [
+                "#notificationBellLink"
+              ],
+              "html": "<a id=\"notificationBellLink\" href=\"/admin/handover\" aria-label=\"Notifications\" class=\"relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors\" title=\"Notifications\" data-notification-count=\"7\">",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "impact": "serious",
+              "target": [
+                "#userMenuBtn"
+              ],
+              "html": "<button type=\"button\" id=\"userMenuBtn\" aria-expanded=\"false\" aria-controls=\"userMenuDropdown\" aria-label=\"Account options\" class=\"flex items-center ga...\">",
+              "failureSummary": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        },
+        {
+          "id": "page-has-heading-one",
+          "impact": "moderate",
+          "tags": [
+            "cat.semantics",
+            "best-practice"
+          ],
+          "help": "Page should contain a level-one heading",
+          "description": "Ensure that the page, or at least one of its frames contains a level-one heading",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/page-has-heading-one?application=axeAPI",
+          "nodeCount": 1,
+          "nodes": [
+            {
+              "impact": "moderate",
+              "target": [
+                "html"
+              ],
+              "html": "<html class=\"hanap-hide-scrollbar\" lang=\"en\">",
+              "failureSummary": "Fix all of the following:\n  Page must have a level-one heading"
+            }
+          ]
+        },
+        {
+          "id": "select-name",
+          "impact": "critical",
+          "tags": [
+            "cat.forms",
+            "wcag2a",
+            "wcag412",
+            "section508",
+            "section508.22.n",
+            "TTv5",
+            "TT5.c",
+            "EN-301-549",
+            "EN-9.4.1.2",
+            "ACT",
+            "RGAAv4",
+            "RGAA-11.1.1"
+          ],
+          "help": "Select element must have an accessible name",
+          "description": "Ensure select element has an accessible name",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/select-name?application=axeAPI",
+          "nodeCount": 1,
+          "nodes": [
+            {
+              "impact": "critical",
+              "target": [
+                "select"
+              ],
+              "html": "<select class=\"w-full h-10 px-3.5 text-xs bg-white/60 border border-white/80 rounded-xl text-on-surface focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all\" name=\"category\" required=\"\">",
+              "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element's default semantics were not overridden with role=\"none\" or rol"
+            }
+          ]
+        }
+      ],
+      "incompleteCount": 1,
+      "inapplicableCount": 47,
+      "incompleteSummary": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "nodeCount": 10,
+          "help": "Elements must meet minimum color contrast ratio thresholds"
+        }
+      ]
+    }
+  ],
+  "manual": {
+    "keyboard": {
+      "login": {
+        "url": "http://127.0.0.1:3026/login",
+        "steps": [
+          {
+            "tagName": "A",
+            "id": "",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "",
+            "href": "/",
+            "className": "w-10 h-10 rounded-xl bg-white/95 border border-white/80 shadow-md shadow-[#2B5B84]/15 flex items-center justify-center p-1.5 hover:scale-105 transition-transform",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 188,
+              "y": 108,
+              "width": 40,
+              "height": 40
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 16)",
+              "outlineOffset": "1px",
+              "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(43, 91, 132, 0.15) 0px 4px 6px -1px, rgba(43, 91, 132, 0.15) 0px 2px 4px -2px",
+              "borderColor": "rgba(255, 255, 255, 0.8)",
+              "borderWidth": "1px"
+            },
+            "step": 1,
+            "hasRing": true
+          },
+          {
+            "tagName": "BUTTON",
+            "id": "tab-institution",
+            "name": "",
+            "type": "button",
+            "role": "tab",
+            "ariaLabel": "",
+            "text": "Institution",
+            "href": "",
+            "className": "px-4 py-1.5 text-xs font-semibold rounded-full transition-all cursor-pointer flex items-center gap-1.5 bg-white text-[#2B5B84] shadow-sm",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 645,
+              "y": 192,
+              "width": 111,
+              "height": 28
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "3px",
+              "outlineColor": "rgb(43, 91, 132)",
+              "outlineOffset": "0px",
+              "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+              "borderColor": "rgb(229, 231, 235)",
+              "borderWidth": "0px"
+            },
+            "step": 2,
+            "hasRing": true
+          },
+          {
+            "tagName": "BUTTON",
+            "id": "tab-guest",
+            "name": "",
+            "type": "button",
+            "role": "tab",
+            "ariaLabel": "",
+            "text": "Guest",
+            "href": "",
+            "className": "px-4 py-1.5 text-xs font-semibold rounded-full transition-all cursor-pointer flex items-center gap-1.5 text-slate-500 hover:text-slate-900",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 755,
+              "y": 192,
+              "width": 87,
+              "height": 28
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 16)",
+              "outlineOffset": "0px",
+              "boxShadow": "none",
+              "borderColor": "rgb(229, 231, 235)",
+              "borderWidth": "0px"
+            },
+            "step": 3,
+            "hasRing": true
+          },
+          {
+            "tagName": "INPUT",
+            "id": "email",
+            "name": "email",
+            "type": "email",
+            "role": "",
+            "ariaLabel": "",
+            "text": "",
+            "href": "",
+            "className": "w-full h-11 px-3.5 bg-white/90 border rounded-xl text-sm text-[#0F172A] placeholder:text-slate-400 shadow-2xs focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#3B82F6]/40 focus:border-[#3B82F6] transition-all b",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 640,
+              "y": 287,
+              "width": 453,
+              "height": 44
+            },
+            "styles": {
+              "outlineStyle": "solid",
+              "outlineWidth": "3px",
+              "outlineColor": "rgb(15, 23, 42)",
+              "outlineOffset": "0px",
+              "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+              "borderColor": "rgba(226, 232, 240, 0.8)",
+              "borderWidth": "1px"
+            },
+            "step": 4,
+            "hasRing": true
+          },
+          {
+            "tagName": "INPUT",
+            "id": "password",
+            "name": "password",
+            "type": "password",
+            "role": "",
+            "ariaLabel": "",
+            "text": "",
+            "href": "",
+            "className": "w-full h-11 pl-3.5 pr-11 bg-white/90 border rounded-xl text-sm text-[#0F172A] placeholder:text-slate-400 shadow-2xs focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#3B82F6]/40 focus:border-[#3B82F6] transition",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 640,
+              "y": 369,
+              "width": 453,
+              "height": 44
+            },
+            "styles": {
+              "outlineStyle": "solid",
+              "outlineWidth": "3px",
+              "outlineColor": "rgb(15, 23, 42)",
+              "outlineOffset": "0px",
+              "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+              "borderColor": "rgba(226, 232, 240, 0.8)",
+              "borderWidth": "1px"
+            },
+            "step": 5,
+            "hasRing": true
+          },
+          {
+            "tagName": "BUTTON",
+            "id": "",
+            "name": "",
+            "type": "button",
+            "role": "",
+            "ariaLabel": "Toggle password visibility",
+            "text": "",
+            "href": "",
+            "className": "absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 transition-colors focus:outline-none focus:ring-2 focus:ring-[#3B8",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 1051,
+              "y": 373,
+              "width": 36,
+              "height": 36
+            },
+            "styles": {
+              "outlineStyle": "solid",
+              "outlineWidth": "2px",
+              "outlineColor": "rgba(0, 0, 0, 0)",
+              "outlineOffset": "2px",
+              "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 0px, rgba(59, 130, 246, 0.3) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+              "borderColor": "rgb(229, 231, 235)",
+              "borderWidth": "0px"
+            },
+            "step": 6,
+            "hasRing": true
+          },
+          {
+            "tagName": "INPUT",
+            "id": "",
+            "name": "remember",
+            "type": "checkbox",
+            "role": "",
+            "ariaLabel": "",
+            "text": "on",
+            "href": "",
+            "className": "w-4 h-4 rounded text-[#2B5B84] focus:ring-[#3B82F6] border-slate-300",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 640,
+              "y": 431,
+              "width": 16,
+              "height": 16
+            },
+            "styles": {
+              "outlineStyle": "solid",
+              "outlineWidth": "2px",
+              "outlineColor": "rgba(0, 0, 0, 0)",
+              "outlineOffset": "2px",
+              "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(59, 130, 246) 0px 0px 0px 4px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+              "borderColor": "rgba(0, 0, 0, 0)",
+              "borderWidth": "1px"
+            },
+            "step": 7,
+            "hasRing": true
+          },
+          {
+            "tagName": "A",
+            "id": "",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "Forgot Password?",
+            "href": "/forgot-password",
+            "className": "text-xs font-semibold text-[#2B5B84] hover:text-[#0058be] hover:underline transition-colors",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 988,
+              "y": 431,
+              "width": 105,
+              "height": 16
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 16)",
+              "outlineOffset": "1px",
+              "boxShadow": "none",
+              "borderColor": "rgb(229, 231, 235)",
+              "borderWidth": "0px"
+            },
+            "step": 8,
+            "hasRing": true
+          },
+          {
+            "tagName": "BUTTON",
+            "id": "signInBtn",
+            "name": "",
+            "type": "submit",
+            "role": "",
+            "ariaLabel": "",
+            "text": "Sign In to HANAP",
+            "href": "",
+            "className": "w-full h-12 bg-gradient-to-r from-[#2B5B84] to-[#1E40AF] hover:from-[#244c70] hover:to-[#1a3899] active:scale-[0.99] text-white rounded-xl text-sm font-semibold flex items-center justify-center gap-2 shadow-[0_8px_20px_-",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 640,
+              "y": 471,
+              "width": 453,
+              "height": 48
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(23, 23, 23)",
+              "outlineOffset": "0px",
+              "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 0px, rgba(255, 255, 255, 0.2) 0px 0px 0px 1px, rgba(43, 91, 132, 0.4) 0px 8px 20px -4px",
+              "borderColor": "rgb(229, 231, 235)",
+              "borderWidth": "0px"
+            },
+            "step": 9,
+            "hasRing": true
+          },
+          {
+            "tagName": "A",
+            "id": "googleLoginButton",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "Continue with Google",
+            "href": "/auth/google?category=institution",
+            "className": "mt-4 w-full h-11 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 hover:shadow-xs active:scale-[0.99] text-sm font-semibold text-slate-700 shadow-2xs transition-all flex items-center j",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 640,
+              "y": 576,
+              "width": 453,
+              "height": 44
+            },
+            "styles": {
+              "outlineStyle": "solid",
+              "outlineWidth": "2px",
+              "outlineColor": "rgba(51, 65, 85, 0)",
+              "outlineOffset": "2px",
+              "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 0px, rgba(59, 130, 246, 0.4) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+              "borderColor": "rgb(226, 232, 240)",
+              "borderWidth": "1px"
+            },
+            "step": 10,
+            "hasRing": true
+          },
+          {
+            "tagName": "A",
+            "id": "createAccountLink",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "Don't have an account? Register",
+            "href": "/register",
+            "className": "text-[#2B5B84] hover:text-[#0058be] hover:underline transition-colors whitespace-nowrap",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 640,
+              "y": 677,
+              "width": 185,
+              "height": 16
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 16)",
+              "outlineOffset": "1px",
+              "boxShadow": "none",
+              "borderColor": "rgb(229, 231, 235)",
+              "borderWidth": "0px"
+            },
+            "step": 11,
+            "hasRing": true
+          },
+          {
+            "tagName": "A",
+            "id": "",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "Browse Catalog",
+            "href": "/catalog",
+            "className": "text-slate-600 hover:text-[#2B5B84] inline-flex items-center gap-1 transition-colors whitespace-nowrap",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 980,
+              "y": 677,
+              "width": 113,
+              "height": 16
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 16)",
+              "outlineOffset": "1px",
+              "boxShadow": "none",
+              "borderColor": "rgb(229, 231, 235)",
+              "borderWidth": "0px"
+            },
+            "step": 12,
+            "hasRing": true
+          },
+          {
+            "tagName": "BODY",
+            "id": "",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "",
+            "href": "",
+            "className": "",
+            "isBody": true,
+            "matchesFocusVisible": false,
+            "visible": false,
+            "rect": null,
+            "styles": null,
+            "step": 13,
+            "hasRing": false
+          },
+          {
+            "tagName": "A",
+            "id": "",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "",
+            "href": "/",
+            "className": "w-10 h-10 rounded-xl bg-white/95 border border-white/80 shadow-md shadow-[#2B5B84]/15 flex items-center justify-center p-1.5 hover:scale-105 transition-transform",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 188,
+              "y": 108,
+              "width": 40,
+              "height": 40
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 16)",
+              "outlineOffset": "1px",
+              "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(43, 91, 132, 0.15) 0px 4px 6px -1px, rgba(43, 91, 132, 0.15) 0px 2px 4px -2px",
+              "borderColor": "rgba(255, 255, 255, 0.8)",
+              "borderWidth": "1px"
+            },
+            "step": 14,
+            "hasRing": true
+          }
+        ],
+        "uniqueCount": 12,
+        "invisibleCount": 0,
+        "missingRingCount": 0,
+        "hasSkipLink": false
+      },
+      "dashboard": {
+        "url": "http://127.0.0.1:3026/dashboard",
+        "steps": [
+          {
+            "tagName": "A",
+            "id": "mobileNavToggle",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "Project HANAP",
+            "href": "/dashboard",
+            "className": "flex items-center gap-1.5 sm:gap-2 2xl:gap-3 group min-w-0",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 33,
+              "y": 32,
+              "width": 141,
+              "height": 36
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 16)",
+              "outlineOffset": "1px",
+              "boxShadow": "none",
+              "borderColor": "rgb(229, 231, 235)",
+              "borderWidth": "0px"
+            },
+            "step": 1,
+            "hasRing": true
+          },
+          {
+            "tagName": "A",
+            "id": "",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "Dashboard",
+            "href": "/dashboard",
+            "className": "whitespace-nowrap inline-flex items-center shrink-0 px-2.5 xl:px-3.5 2xl:px-4 py-1.5 2xl:py-2 rounded-full text-xs xl:text-sm font-semibold transition-all bg-white text-[#1E3A5F] font-bold shadow-[0_2px_8px_rgba(0,0,0,0.",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 277,
+              "y": 33,
+              "width": 105,
+              "height": 34
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "3px",
+              "outlineColor": "rgb(30, 58, 95)",
+              "outlineOffset": "0px",
+              "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.06) 0px 2px 8px 0px",
+              "borderColor": "rgb(241, 245, 249)",
+              "borderWidth": "1px"
+            },
+            "step": 2,
+            "hasRing": true
+          },
+          {
+            "tagName": "A",
+            "id": "",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "Browse Catalog",
+            "href": "/catalog",
+            "className": "whitespace-nowrap inline-flex items-center shrink-0 px-2.5 xl:px-3.5 2xl:px-4 py-1.5 2xl:py-2 rounded-full text-xs xl:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 384,
+              "y": 34,
+              "width": 136,
+              "height": 32
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 16)",
+              "outlineOffset": "1px",
+              "boxShadow": "none",
+              "borderColor": "rgb(229, 231, 235)",
+              "borderWidth": "0px"
+            },
+            "step": 3,
+            "hasRing": true
+          },
+          {
+            "tagName": "A",
+            "id": "",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "Report Item",
+            "href": "/items/new",
+            "className": "whitespace-nowrap inline-flex items-center gap-1 xl:gap-1.5 shrink-0 px-2.5 xl:px-3.5 2xl:px-4 py-1.5 2xl:py-2 rounded-full text-xs xl:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 522,
+              "y": 34,
+              "width": 131,
+              "height": 32
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 17)",
+              "outlineOffset": "1px",
+              "boxShadow": "none",
+              "borderColor": "rgb(229, 231, 235)",
+              "borderWidth": "0px"
+            },
+            "step": 4,
+            "hasRing": true
+          },
+          {
+            "tagName": "A",
+            "id": "",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "Claims",
+            "href": "/claims",
+            "className": "whitespace-nowrap inline-flex items-center shrink-0 px-2.5 xl:px-3.5 2xl:px-4 py-1.5 2xl:py-2 rounded-full text-xs xl:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 655,
+              "y": 34,
+              "width": 74,
+              "height": 32
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 17)",
+              "outlineOffset": "1px",
+              "boxShadow": "none",
+              "borderColor": "rgb(229, 231, 235)",
+              "borderWidth": "0px"
+            },
+            "step": 5,
+            "hasRing": true
+          },
+          {
+            "tagName": "A",
+            "id": "",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "My Reports",
+            "href": "/my-reports",
+            "className": "whitespace-nowrap inline-flex items-center shrink-0 px-2.5 xl:px-3.5 2xl:px-4 py-1.5 2xl:py-2 rounded-full text-xs xl:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 731,
+              "y": 34,
+              "width": 105,
+              "height": 32
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(25, 27, 30)",
+              "outlineOffset": "1px",
+              "boxShadow": "none",
+              "borderColor": "rgb(229, 231, 235)",
+              "borderWidth": "0px"
+            },
+            "step": 6,
+            "hasRing": true
+          },
+          {
+            "tagName": "BUTTON",
+            "id": "",
+            "name": "",
+            "type": "button",
+            "role": "",
+            "ariaLabel": "Toggle light and dark mode",
+            "text": "",
+            "href": "",
+            "className": "w-11 h-11 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-slate-600 hover:text-amber-500 hover:bg-slate-100/80 active:scale-95 active:bg-slate-200/70 transition-all cursor-pointer border border-transpare",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 939,
+              "y": 30,
+              "width": 40,
+              "height": 40
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 17)",
+              "outlineOffset": "0px",
+              "boxShadow": "none",
+              "borderColor": "rgba(0, 0, 0, 0)",
+              "borderWidth": "1px"
+            },
+            "step": 7,
+            "hasRing": true
+          },
+          {
+            "tagName": "A",
+            "id": "notificationBellLink",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "Notifications",
+            "text": "3",
+            "href": "/claims",
+            "className": "relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 987,
+              "y": 32,
+              "width": 36,
+              "height": 36
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 16)",
+              "outlineOffset": "1px",
+              "boxShadow": "none",
+              "borderColor": "rgb(229, 231, 235)",
+              "borderWidth": "0px"
+            },
+            "step": 8,
+            "hasRing": true
+          },
+          {
+            "tagName": "BUTTON",
+            "id": "userMenuBtn",
+            "name": "",
+            "type": "button",
+            "role": "",
+            "ariaLabel": "Account options",
+            "text": "AN Ana Reyes Student",
+            "href": "",
+            "className": "flex items-center gap-1.5 sm:gap-2.5 p-0.5 sm:p-1 pr-1 sm:pr-2.5 rounded-xl sm:rounded-2xl hover:bg-slate-100/80 border border-transparent hover:border-slate-200/60 transition-all cursor-pointer group",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 1031,
+              "y": 29,
+              "width": 216,
+              "height": 42
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 16)",
+              "outlineOffset": "0px",
+              "boxShadow": "none",
+              "borderColor": "rgba(0, 0, 0, 0)",
+              "borderWidth": "1px"
+            },
+            "step": 9,
+            "hasRing": true
+          },
+          {
+            "tagName": "BUTTON",
+            "id": "hanapAssistantToggle",
+            "name": "",
+            "type": "button",
+            "role": "",
+            "ariaLabel": "Open HANAP AI Assistant",
+            "text": "",
+            "href": "",
+            "className": "hanap-assistant__launcher",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 1188,
+              "y": 628,
+              "width": 68,
+              "height": 68
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 16)",
+              "outlineOffset": "0px",
+              "boxShadow": "rgba(97, 200, 255, 0.6) 0px 0px 0px 3px, rgba(0, 75, 204, 0.42) 0px 8px 24px 0px",
+              "borderColor": "rgb(255, 255, 255)",
+              "borderWidth": "0px"
+            },
+            "step": 10,
+            "hasRing": true
+          },
+          {
+            "tagName": "A",
+            "id": "",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "Report Lost",
+            "href": "/items/new?type=lost",
+            "className": "group dashboard-overview__button dashboard-overview__button--primary inline-flex h-11 sm:h-12 items-center justify-between gap-3.5 rounded-full px-5 sm:px-6 text-xs sm:text-sm font-bold transition sm:min-w-[168px]",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 32,
+              "y": 333,
+              "width": 181,
+              "height": 48
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 16)",
+              "outlineOffset": "1px",
+              "boxShadow": "rgba(13, 47, 76, 0.24) 0px 10px 24px -6px",
+              "borderColor": "rgb(229, 231, 235)",
+              "borderWidth": "0px"
+            },
+            "step": 11,
+            "hasRing": true
+          },
+          {
+            "tagName": "A",
+            "id": "",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "Report Found",
+            "href": "/items/new?type=found",
+            "className": "group dashboard-overview__button dashboard-overview__button--secondary inline-flex h-11 sm:h-12 items-center justify-between gap-3.5 rounded-full px-5 sm:px-6 text-xs sm:text-sm font-semibold transition sm:min-w-[168px]",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 225,
+              "y": 333,
+              "width": 196,
+              "height": 48
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 16)",
+              "outlineOffset": "1px",
+              "boxShadow": "rgba(13, 47, 76, 0.24) 0px 10px 24px -6px",
+              "borderColor": "rgba(203, 213, 225, 0.9)",
+              "borderWidth": "1px"
+            },
+            "step": 12,
+            "hasRing": true
+          },
+          {
+            "tagName": "A",
+            "id": "",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "Lost Lost Active Lost 1",
+            "href": "/catalog?type=lost",
+            "className": "dashboard-stat-card group",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 32,
+              "y": 465,
+              "width": 292,
+              "height": 104
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 16)",
+              "outlineOffset": "1px",
+              "boxShadow": "rgba(15, 23, 42, 0.04) 0px 4px 20px 0px",
+              "borderColor": "rgba(226, 232, 240, 0.95)",
+              "borderWidth": "1px"
+            },
+            "step": 13,
+            "hasRing": true
+          },
+          {
+            "tagName": "A",
+            "id": "",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "Found Found Posted Found 10",
+            "href": "/catalog?type=found",
+            "className": "dashboard-stat-card group",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 340,
+              "y": 465,
+              "width": 292,
+              "height": 104
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 16)",
+              "outlineOffset": "1px",
+              "boxShadow": "rgba(15, 23, 42, 0.04) 0px 4px 20px 0px",
+              "borderColor": "rgba(226, 232, 240, 0.95)",
+              "borderWidth": "1px"
+            },
+            "step": 14,
+            "hasRing": true
+          },
+          {
+            "tagName": "A",
+            "id": "",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "Resolved Resolved Reunited Total 0",
+            "href": "/catalog?status=claimed",
+            "className": "dashboard-stat-card group",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 648,
+              "y": 465,
+              "width": 292,
+              "height": 104
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 16)",
+              "outlineOffset": "1px",
+              "boxShadow": "rgba(15, 23, 42, 0.04) 0px 4px 20px 0px",
+              "borderColor": "rgba(226, 232, 240, 0.95)",
+              "borderWidth": "1px"
+            },
+            "step": 15,
+            "hasRing": true
+          },
+          {
+            "tagName": "A",
+            "id": "",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "Rate Rate Recovery Rate 0%",
+            "href": "/my-reports",
+            "className": "dashboard-stat-card group",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 956,
+              "y": 465,
+              "width": 292,
+              "height": 104
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 16)",
+              "outlineOffset": "1px",
+              "boxShadow": "rgba(15, 23, 42, 0.04) 0px 4px 20px 0px",
+              "borderColor": "rgba(226, 232, 240, 0.95)",
+              "borderWidth": "1px"
+            },
+            "step": 16,
+            "hasRing": true
+          },
+          {
+            "tagName": "A",
+            "id": "",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "View All History",
+            "href": "/my-reports",
+            "className": "text-xs font-bold text-[#09436B] dark:text-sky-300 hover:underline inline-flex items-center gap-1",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 497,
+              "y": 626,
+              "width": 108,
+              "height": 16
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 16)",
+              "outlineOffset": "1px",
+              "boxShadow": "none",
+              "borderColor": "rgb(229, 231, 235)",
+              "borderWidth": "0px"
+            },
+            "step": 17,
+            "hasRing": true
+          },
+          {
+            "tagName": "A",
+            "id": "",
+            "name": "",
+            "type": "",
+            "role": "",
+            "ariaLabel": "",
+            "text": "View",
+            "href": "/items/26",
+            "className": "px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition",
+            "isBody": false,
+            "matchesFocusVisible": true,
+            "visible": true,
+            "rect": {
+              "x": 531,
+              "y": 692,
+              "width": 57,
+              "height": 28
+            },
+            "styles": {
+              "outlineStyle": "auto",
+              "outlineWidth": "1px",
+              "outlineColor": "rgb(16, 16, 16)",
+              "outlineOffset": "1px",
+              "boxShadow": "none",
+              "borderColor": "rgb(229, 231, 235)",
+              "borderWidth": "0px"
+            },
+            "step": 18,
+            "hasRing": true
+          }
+        ],
+        "uniqueCount": 18,
+        "invisibleCount": 0,
+        "missingRingCount": 0,
+        "hasSkipLink": false
+      }
+    },
+    "focusOutlines": [
+      {
+        "name": "Landing #lens-trigger",
+        "url": "http://127.0.0.1:3026/",
+        "selector": "#lens-trigger",
+        "found": true,
+        "note": "Flagged: focus:outline-none without ring",
+        "unfocused": {
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 20px 25px -5px, rgba(0, 0, 0, 0.1) 0px 8px 10px -6px",
+          "borderColor": "rgba(191, 219, 254, 0.6)"
+        },
+        "focused": {
+          "tagName": "A",
+          "id": "lens-trigger",
+          "name": "",
+          "type": "",
+          "role": "",
+          "ariaLabel": "Enter Project HANAP Portal via central sensor",
+          "text": "SCANNING",
+          "href": "/login",
+          "className": "group relative w-28 h-28 sm:w-36 sm:h-36 rounded-full backdrop-blur-2xl bg-gradient-to-tr from-white/90 via-white/60 to-blue-100/50 shadow-xl border border-blue-200/60 flex items-center justify-center cursor-pointer tran",
+          "isBody": false,
+          "matchesFocusVisible": true,
+          "visible": true,
+          "rect": {
+            "x": 568,
+            "y": 155,
+            "width": 144,
+            "height": 144
+          },
+          "styles": {
+            "outlineStyle": "solid",
+            "outlineWidth": "2px",
+            "outlineColor": "rgba(0, 0, 0, 0)",
+            "outlineOffset": "2px",
+            "boxShadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 20px 25px -5px, rgba(0, 0, 0, 0.1) 0px 8px 10px -6px",
+            "borderColor": "rgba(191, 219, 254, 0.6)",
+            "borderWidth": "1px"
+          }
+        },
+        "hasVisibleFocusIndicator": false
+      },
+      {
+        "name": "Register password toggle",
+        "url": "http://127.0.0.1:3026/register",
+        "selector": "button[data-password-field=\"password\"]",
+        "found": true,
+        "note": "Flagged: focus:outline-none without ring",
+        "unfocused": {
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "boxShadow": "none",
+          "borderColor": "rgb(229, 231, 235)"
+        },
+        "focused": {
+          "tagName": "BUTTON",
+          "id": "",
+          "name": "",
+          "type": "button",
+          "role": "",
+          "ariaLabel": "Toggle password visibility",
+          "text": "",
+          "href": "",
+          "className": "absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 transition-colors focus:outline-none z-10 cursor-pointer",
+          "isBody": false,
+          "matchesFocusVisible": true,
+          "visible": true,
+          "rect": {
+            "x": 1063,
+            "y": 342,
+            "width": 36,
+            "height": 36
+          },
+          "styles": {
+            "outlineStyle": "solid",
+            "outlineWidth": "2px",
+            "outlineColor": "rgba(0, 0, 0, 0)",
+            "outlineOffset": "2px",
+            "boxShadow": "none",
+            "borderColor": "rgb(229, 231, 235)",
+            "borderWidth": "0px"
+          }
+        },
+        "hasVisibleFocusIndicator": false
+      },
+      {
+        "name": "Dashboard #dashboardFeedTypeFilter",
+        "url": "http://127.0.0.1:3026/dashboard",
+        "selector": "#dashboardFeedTypeFilter",
+        "found": true,
+        "note": "Flagged: focus:outline-none without ring",
+        "unfocused": {
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "boxShadow": "none",
+          "borderColor": "rgb(226, 232, 240)"
+        },
+        "focused": {
+          "tagName": "SELECT",
+          "id": "dashboardFeedTypeFilter",
+          "name": "type",
+          "type": "",
+          "role": "",
+          "ariaLabel": "",
+          "text": "All Types Lost Only Found Only",
+          "href": "",
+          "className": "w-full sm:w-auto h-10 pl-3.5 pr-8 rounded-full bg-slate-50/80 border border-slate-200 text-xs text-slate-700 font-bold focus:outline-none shadow-2xs appearance-none cursor-pointer",
+          "isBody": false,
+          "matchesFocusVisible": true,
+          "visible": true,
+          "rect": {
+            "x": 801,
+            "y": 340,
+            "width": 115,
+            "height": 40
+          },
+          "styles": {
+            "outlineStyle": "solid",
+            "outlineWidth": "2px",
+            "outlineColor": "rgba(0, 0, 0, 0)",
+            "outlineOffset": "2px",
+            "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 0px, rgb(37, 99, 235) 0px 0px 0px 1px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+            "borderColor": "rgb(37, 99, 235)",
+            "borderWidth": "1px"
+          }
+        },
+        "hasVisibleFocusIndicator": true
+      },
+      {
+        "name": "Control: Login #email",
+        "url": "http://127.0.0.1:3026/login",
+        "selector": "input[name=\"email\"]",
+        "found": true,
+        "note": "Control: has focus:ring-2 + focus:border",
+        "unfocused": {
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "boxShadow": "none",
+          "borderColor": "rgba(226, 232, 240, 0.8)"
+        },
+        "focused": {
+          "tagName": "INPUT",
+          "id": "email",
+          "name": "email",
+          "type": "email",
+          "role": "",
+          "ariaLabel": "",
+          "text": "",
+          "href": "",
+          "className": "w-full h-11 px-3.5 bg-white/90 border rounded-xl text-sm text-[#0F172A] placeholder:text-slate-400 shadow-2xs focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#3B82F6]/40 focus:border-[#3B82F6] transition-all b",
+          "isBody": false,
+          "matchesFocusVisible": true,
+          "visible": true,
+          "rect": {
+            "x": 640,
+            "y": 287,
+            "width": 453,
+            "height": 44
+          },
+          "styles": {
+            "outlineStyle": "solid",
+            "outlineWidth": "2px",
+            "outlineColor": "rgba(0, 0, 0, 0)",
+            "outlineOffset": "2px",
+            "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 0px, rgba(59, 130, 246, 0.4) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+            "borderColor": "rgb(59, 130, 246)",
+            "borderWidth": "1px"
+          }
+        },
+        "hasVisibleFocusIndicator": true
+      }
+    ],
+    "zoom200": {
+      "dashboard": {
+        "url": "http://127.0.0.1:3026/dashboard",
+        "innerWidth": 640,
+        "innerHeight": 360,
+        "scrollWidth": 640,
+        "scrollHeight": 3847,
+        "horizontalOverflow": false,
+        "overflowPx": 0,
+        "topOffenders": [
+          {
+            "tag": "DIV",
+            "id": "",
+            "cls": "absolute -top-[25%] left-1/2 -translate-x-1/2 w-[900px] h-[550px] bg-gradient-to-tr from-s",
+            "right": 770,
+            "overflowBy": 130,
+            "clippedByAncestor": true,
+            "text": ""
+          },
+          {
+            "tag": "g",
+            "id": "",
+            "cls": "",
+            "right": 766,
+            "overflowBy": 126,
+            "clippedByAncestor": true,
+            "text": ""
+          },
+          {
+            "tag": "rect",
+            "id": "",
+            "cls": "",
+            "right": 766,
+            "overflowBy": 126,
+            "clippedByAncestor": true,
+            "text": ""
+          },
+          {
+            "tag": "polygon",
+            "id": "",
+            "cls": "",
+            "right": 766,
+            "overflowBy": 126,
+            "clippedByAncestor": true,
+            "text": ""
+          },
+          {
+            "tag": "polygon",
+            "id": "",
+            "cls": "",
+            "right": 766,
+            "overflowBy": 126,
+            "clippedByAncestor": true,
+            "text": ""
+          },
+          {
+            "tag": "rect",
+            "id": "",
+            "cls": "",
+            "right": 751,
+            "overflowBy": 111,
+            "clippedByAncestor": true,
+            "text": ""
+          },
+          {
+            "tag": "rect",
+            "id": "",
+            "cls": "",
+            "right": 751,
+            "overflowBy": 111,
+            "clippedByAncestor": true,
+            "text": ""
+          },
+          {
+            "tag": "rect",
+            "id": "",
+            "cls": "",
+            "right": 751,
+            "overflowBy": 111,
+            "clippedByAncestor": true,
+            "text": ""
+          },
+          {
+            "tag": "DIV",
+            "id": "",
+            "cls": "absolute top-[35%] -right-[15%] w-[650px] h-[500px] bg-gradient-to-br from-indigo-100/45 v",
+            "right": 736,
+            "overflowBy": 96,
+            "clippedByAncestor": true,
+            "text": ""
+          },
+          {
+            "tag": "rect",
+            "id": "",
+            "cls": "",
+            "right": 671,
+            "overflowBy": 31,
+            "clippedByAncestor": true,
+            "text": ""
+          }
+        ]
+      },
+      "login": {
+        "url": "http://127.0.0.1:3026/login",
+        "innerWidth": 640,
+        "innerHeight": 360,
+        "scrollWidth": 640,
+        "scrollHeight": 785,
+        "horizontalOverflow": false,
+        "overflowPx": 0,
+        "topOffenders": [
+          {
+            "tag": "DIV",
+            "id": "",
+            "cls": "absolute top-1/4 -right-24 w-[560px] h-[560px] rounded-full bg-[#3B82F6]/20 blur-[120px] t",
+            "right": 736,
+            "overflowBy": 96,
+            "clippedByAncestor": true,
+            "text": ""
+          },
+          {
+            "tag": "DIV",
+            "id": "",
+            "cls": "absolute -bottom-24 left-1/3 w-[480px] h-[480px] rounded-full bg-[#0D9488]/15 blur-[100px]",
+            "right": 693,
+            "overflowBy": 53,
+            "clippedByAncestor": true,
+            "text": ""
+          }
+        ]
+      },
+      "adminDashboard": {
+        "url": "http://127.0.0.1:3026/admin/dashboard",
+        "innerWidth": 640,
+        "innerHeight": 360,
+        "scrollWidth": 640,
+        "scrollHeight": 1664,
+        "horizontalOverflow": false,
+        "overflowPx": 0,
+        "topOffenders": [
+          {
+            "tag": "DIV",
+            "id": "",
+            "cls": "absolute top-1/3 -right-28 w-[460px] h-[460px] bg-gradient-to-br from-blue-200/45 via-purp",
+            "right": 752,
+            "overflowBy": 112,
+            "clippedByAncestor": true,
+            "text": ""
+          },
+          {
+            "tag": "DIV",
+            "id": "",
+            "cls": "absolute -top-32 left-1/4 w-[520px] h-[520px] bg-gradient-to-tr from-sky-200/50 via-indigo",
+            "right": 680,
+            "overflowBy": 40,
+            "clippedByAncestor": true,
+            "text": ""
+          }
+        ]
+      }
+    },
+    "greyscale": {
+      "badgeCount": 30,
+      "sampleBadges": [
+        {
+          "text": "Lost",
+          "tag": "SPAN",
+          "color": "rgb(15, 23, 42)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "fontSize": "15px",
+          "fontWeight": "700",
+          "rect": {
+            "x": 105,
+            "y": 481,
+            "w": 32,
+            "h": 19
+          }
+        },
+        {
+          "text": "Lost",
+          "tag": "SPAN",
+          "color": "rgb(145, 56, 73)",
+          "bg": "rgb(251, 228, 231)",
+          "fontSize": "10px",
+          "fontWeight": "700",
+          "rect": {
+            "x": 268,
+            "y": 482,
+            "w": 37,
+            "h": 18
+          }
+        },
+        {
+          "text": "Found",
+          "tag": "SPAN",
+          "color": "rgb(15, 23, 42)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "fontSize": "15px",
+          "fontWeight": "700",
+          "rect": {
+            "x": 413,
+            "y": 481,
+            "w": 46,
+            "h": 19
+          }
+        },
+        {
+          "text": "Found",
+          "tag": "SPAN",
+          "color": "rgb(23, 100, 68)",
+          "bg": "rgb(221, 245, 233)",
+          "fontSize": "10px",
+          "fontWeight": "700",
+          "rect": {
+            "x": 566,
+            "y": 482,
+            "w": 47,
+            "h": 18
+          }
+        },
+        {
+          "text": "Resolved",
+          "tag": "SPAN",
+          "color": "rgb(15, 23, 42)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "fontSize": "15px",
+          "fontWeight": "700",
+          "rect": {
+            "x": 721,
+            "y": 481,
+            "w": 68,
+            "h": 19
+          }
+        },
+        {
+          "text": "Resolved",
+          "tag": "SPAN",
+          "color": "rgb(121, 80, 15)",
+          "bg": "rgb(255, 240, 208)",
+          "fontSize": "10px",
+          "fontWeight": "700",
+          "rect": {
+            "x": 860,
+            "y": 482,
+            "w": 61,
+            "h": 18
+          }
+        },
+        {
+          "text": "Active",
+          "tag": "SPAN",
+          "color": "rgb(17, 94, 89)",
+          "bg": "rgba(20, 184, 166, 0.1)",
+          "fontSize": "10px",
+          "fontWeight": "700",
+          "rect": {
+            "x": 292,
+            "y": 702,
+            "w": 49,
+            "h": 21
+          }
+        },
+        {
+          "text": "Active",
+          "tag": "SPAN",
+          "color": "rgb(17, 94, 89)",
+          "bg": "rgba(20, 184, 166, 0.1)",
+          "fontSize": "10px",
+          "fontWeight": "700",
+          "rect": {
+            "x": 233,
+            "y": 850,
+            "w": 49,
+            "h": 21
+          }
+        },
+        {
+          "text": "Found",
+          "tag": "DIV",
+          "color": "rgb(30, 41, 59)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "rect": {
+            "x": 33,
+            "y": 1125,
+            "w": 290,
+            "h": 156
+          }
+        },
+        {
+          "text": "Found",
+          "tag": "DIV",
+          "color": "rgb(30, 41, 59)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "rect": {
+            "x": 45,
+            "y": 1137,
+            "w": 266,
+            "h": 144
+          }
+        },
+        {
+          "text": "Found",
+          "tag": "SPAN",
+          "color": "rgb(17, 94, 89)",
+          "bg": "rgba(240, 253, 250, 0.95)",
+          "fontSize": "10px",
+          "fontWeight": "700",
+          "rect": {
+            "x": 55,
+            "y": 1147,
+            "w": 69,
+            "h": 25
+          }
+        },
+        {
+          "text": "Found",
+          "tag": "SPAN",
+          "color": "rgb(17, 94, 89)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "fontSize": "10px",
+          "fontWeight": "700",
+          "rect": {
+            "x": 82,
+            "y": 1152,
+            "w": 31,
+            "h": 15
+          }
+        },
+        {
+          "text": "Found",
+          "tag": "DIV",
+          "color": "rgb(30, 41, 59)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "rect": {
+            "x": 341,
+            "y": 1125,
+            "w": 290,
+            "h": 156
+          }
+        },
+        {
+          "text": "Found",
+          "tag": "DIV",
+          "color": "rgb(30, 41, 59)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "rect": {
+            "x": 353,
+            "y": 1137,
+            "w": 266,
+            "h": 144
+          }
+        },
+        {
+          "text": "Found",
+          "tag": "SPAN",
+          "color": "rgb(17, 94, 89)",
+          "bg": "rgba(240, 253, 250, 0.95)",
+          "fontSize": "10px",
+          "fontWeight": "700",
+          "rect": {
+            "x": 363,
+            "y": 1147,
+            "w": 69,
+            "h": 25
+          }
+        },
+        {
+          "text": "Found",
+          "tag": "SPAN",
+          "color": "rgb(17, 94, 89)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "fontSize": "10px",
+          "fontWeight": "700",
+          "rect": {
+            "x": 390,
+            "y": 1152,
+            "w": 31,
+            "h": 15
+          }
+        }
+      ]
+    }
+  }
+}
