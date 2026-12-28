@@ -1,0 +1,141 @@
+PROJECT HANAP - PRE-DEPLOYMENT AUDIT SUMMARY (LAB 1.3)
+================================================================================
+Generated: 2026-12-28
+Repository: https://github.com/veirubyte/projecthanap_ptappdev
+Baseline commit before Lab 1.3 fixes: 7740d83 (PR #89)
+Fix commit / PR: a3decd3 / ca9c90a (PR #90, main)
+Locked key versions (package-lock.json): mysql2@3.27.0, dotenv@18.0.10, semver@7.8.6, nodemon@3.1.14
+Note: All local machine paths redacted to [isolated test directory]. All cookie/session tokens and credentials redacted.
+
+================================================================================
+1. GIT HISTORY SECRET SCAN (git log -p)
+================================================================================
+Commits scanned: 230
+Scan timestamp (UTC): 2026-12-28T11:28:15.179Z
+Added-line key=value matches inspected: 200
+Tracked secret env files in git history (.env, .env.local, .env.production, .env.test): NONE FOUND (never committed)
+
+Findings review summary:
+- Real hardcoded API keys, tokens, private keys, or live DB passwords: 0 found across 230 commits.
+- Flagged Postgres/MySQL URIs (11 raw diff occurrences across 4e0c31c, 2159f8e):
+  All are documentation placeholders ([YOUR-PASSWORD], [PASS]) in .env.example / README.md,
+  or runtime template expressions (${process.env.DB_PASSWORD || ''}) in config/db.js.
+- Flagged .env.example SESSION_SECRET (introduced in 4e0c31c, fixed in PR #90 / 67fcbdc):
+  Was a non-production human-readable placeholder ending in _2026 (not a real secret).
+  Cleared to blank (SESSION_SECRET=) in .env.example by PR #90.
+- Flagged historical controllers/authController.js literals (commits 020fa47, 909139f, 9695847):
+  Early mock starter credentials from before the DB-backed bcrypt refactor (59b3598).
+  Values redacted; confirmed REMOVED at HEAD (0 matches).
+- Code expressions (51 env refs, 61 JS var/type expressions, 22 non-secret code assignments):
+  False positives (e.g., req.session.csrfToken, dataset.csrfToken, crypto.randomBytes(32), typeof password).
+- Test fixture matches (47 matches under tests/):
+  Isolated local loopback test fixture strings only.
+
+VERDICT: PASS (0 real secrets, 0 committed .env* files across 230 commits).
+
+================================================================================
+2. DEPENDENCY VULNERABILITY AUDIT (npm audit)
+================================================================================
+Commit audited: a3decd3 (merged into main as ca9c90a via PR #90)
+Timestamp (UTC): 2026-12-28T11:32:52.834Z
+
+--- Command: npm audit --audit-level=high (exit 0) ---
+# npm audit report
+
+minimatch  7.0.0 - 11.0.7
+Severity: moderate
+minimatch has potential denial of service via globparts amplification - https://github.com/advisories/GHSA-g3hv-75wg-m249
+minimatch: minimatch.escape() output matches more or less than the literal input - https://github.com/advisories/GHSA-c859-jr93-m5j4
+fix available via `npm audit fix --force`
+Will install nodemon@3.1.11, which is a breaking change
+node_modules/minimatch
+  nodemon  >=3.1.12
+  Depends on vulnerable versions of minimatch
+  node_modules/nodemon
+
+2 moderate severity vulnerabilities (devDependencies only: nodemon -> minimatch)
+0 high severity vulnerabilities
+0 critical severity vulnerabilities
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+--- Command: npm audit --omit=dev --audit-level=high (exit 0) ---
+found 0 vulnerabilities
+
+VERDICT: PASS (0 high, 0 critical in full tree; 0 vulnerabilities in production runtime tree).
+
+================================================================================
+3. PRODUCTION-ONLY INSTALL CHECK (npm ci --omit=dev && npm start)
+================================================================================
+Node: v24.18.0 | npm: 11.16.0
+Database target (AFTER check): 127.0.0.1:3350 / campus_system_test (remote DB URLs cleared)
+
+--- BEFORE FIX (commit 7740d83, main) ---
+Timestamp (UTC): 2026-12-28T11:29:39.6039444Z
+Step 1: npm ci --omit=dev -> EXIT 0 (added 153 packages, 1 high severity vulnerability)
+  Note: dotenv was incorrectly listed under devDependencies in package.json.
+Step 2: npm start (NODE_ENV=test, PORT=3027)
+  RESULT: CRASHED IMMEDIATELY ON STARTUP
+  Error: Cannot find module 'dotenv'
+  Require stack:
+    - [isolated test directory]/src/app.js
+    - [isolated test directory]/src/server.js
+    at Object.<anonymous> ([isolated test directory]/src/app.js:22:1)
+  code: MODULE_NOT_FOUND
+
+--- AFTER FIX (commit a3decd3, merged as ca9c90a / PR #90) ---
+Timestamp (UTC): 2026-12-28T11:33:10.676Z
+Fix applied: moved dotenv@18.0.10 to runtime dependencies; updated mysql2 to 3.27.0.
+Step 1: npm ci --omit=dev -> EXIT 0 (16403ms)
+  added 153 packages, and audited 154 packages in 16s
+  found 0 vulnerabilities
+Step 2: npm start (node server.js, NODE_ENV=test, PORT=3027)
+  [HANAP] Server active on http://localhost:3027
+  [HANAP] Environment: test
+Step 3: GET http://127.0.0.1:3027/health
+  HTTP/1.1 200 OK
+  Content-Type: application/json; charset=utf-8
+  Set-Cookie: connect.sid=<REDACTED_SID>; Path=/; Expires=Mon, 04 Jan 2027 11:33:10 GMT; HttpOnly; SameSite=Lax
+  {"status":"ok"}
+
+VERDICT: PASS (before: crashed missing dotenv; after: exit 0, HTTP 200 {"status":"ok"}).
+
+================================================================================
+4. SESSION RESTART PERSISTENCE CHECK (MariaDB 10.4.32 + Node server)
+================================================================================
+Timestamp (UTC): 2026-12-28T11:30:46.292Z
+Commit: 7740d83 (main)
+DB Target: 127.0.0.1:3350 / campus_system_test (remote DB URLs cleared)
+Server Port: 3027 (NODE_ENV=test, consistent ephemeral SESSION_SECRET=<REDACTED_64_HEX>)
+
+Step 1: Seed campus_system_test via tests/setup/reset-test-db.js -> initial session_count = 0
+Step 2: Start Instance 1 -> GET /health -> HTTP 200 {"status":"ok"}
+Step 3: Fetch /login CSRF token -> POST /login as s1@my.cspc.edu.ph -> HTTP 302 Location: /dashboard
+        Set-Cookie (redacted): connect.sid=<REDACTED_SID>; Path=/; HttpOnly; SameSite=Lax
+        GET /dashboard (pre-restart) -> HTTP 200, contains "Ana Reyes": true
+Step 4: SQL: SELECT COUNT(*) AS session_count FROM user_sessions; -> 2
+        sid_sha256_prefix: dac7d5293245, d3fede9895ea (both expiring 2027-01-04 19:30:49)
+Step 5: Stop Instance 1 -> port 3027 CONFIRMED CLOSED
+Step 6: Start Instance 2 -> GET /health -> HTTP 200 {"status":"ok"}
+        GET /dashboard (exact same cookie, post-restart) -> HTTP 200 ("Dashboard - Project HANAP CSPC", contains "Ana Reyes": true)
+        GET /dashboard (NO cookie, Instance 2) -> HTTP 302 Location: /login?auth_required=1&next=%2Fdashboard
+
+VERDICT: PASS (session persisted in user_sessions across full Node process stop/restart).
+
+================================================================================
+5. CONSECUTIVE AUTOMATED TEST RUNS (commit a3decd3, mysql2@3.27.0 + dotenv@18.0.10)
+================================================================================
+Working directory: [isolated test directory] (remote DB URLs cleared)
+Command: npm test -- --reporter=verbose (run twice consecutively)
+Full logs saved in: docs/testing/test-run.txt (both runs) and docs/testing/vitest-output.log (Run 2)
+
+Run 1: Test Files 3 passed (3) | Tests 66 passed (66) | Start at 19:33:29 | Duration 10.99s | Exit 0
+Run 2: Test Files 3 passed (3) | Tests 66 passed (66) | Start at 19:33:41 | Duration 9.70s  | Exit 0
+
+Breakdown:
+- tests/validation.test.js: 27 passed
+- tests/routes.test.js: 37 passed
+- tests/photoUpload.test.js: 2 passed
+
+VERDICT: PASS (66/66 passed twice consecutively after runtime dependency fixes).

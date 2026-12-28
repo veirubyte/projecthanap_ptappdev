@@ -1,28 +1,22 @@
-# Automated Test Suite Double Run - 9f8bb1c (merged as PR #87 / b1ae0b2)
+# Automated Test Suite Double Run - a3decd3 (merged as PR #90 / ca9c90a)
 # Date: 2026-12-28
 # Environment: Node v24.18.0 | MariaDB 10.4.32-MariaDB (127.0.0.1, campus_system_test)
+# Dependencies locked: mysql2@3.27.0, dotenv@18.0.10, semver@7.8.6, nodemon@3.1.14
 # Working directory: [isolated test directory] (remote DB URL env vars cleared)
 # Command: npm test -- --reporter=verbose (run twice consecutively; independent DB reset via globalSetup)
 # Suite breakdown: 3 test files, 66 tests (27 tests/validation.test.js + 37 tests/routes.test.js + 2 tests/photoUpload.test.js)
-# Run 1: Test Files 3 passed (3) | Tests 66 passed (66) | Start at 18:47:53 | Duration 7.29s | Exit 0
-# Run 2: Test Files 3 passed (3) | Tests 66 passed (66) | Start at 18:48:01 | Duration 7.37s | Exit 0
-# Tested commit: 9f8bb1c17c2c777cf4736ba952033ceed923bc9a (merged into main via PR #87 as b1ae0b2)
+# Run 1: Test Files 3 passed (3) | Tests 66 passed (66) | Start at 19:33:29 | Duration 10.99s | Exit 0
+# Run 2: Test Files 3 passed (3) | Tests 66 passed (66) | Start at 19:33:41 | Duration 9.70s | Exit 0
+# Tested commit: a3decd3 (merged into main via PR #90 as ca9c90a)
 # Previous 61-test 550875e archive preserved verbatim at: docs/testing/test-run-550875e.txt
 
 ================================================================================
-RUN 1 of 2 (Start at 18:47:53 | Duration 7.29s | Exit 0)
+RUN 1 of 2 (Start at 19:33:29 | Duration 10.99s | Exit 0)
 ================================================================================
-
 > projecthanap-campus-system@1.0.0 test
 > vitest run --reporter=verbose
 
-node.exe : ◇ injected env (2) from .env.test
-At line:1 char:1
-+ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
-+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (◇ injected env (2) from .env.test:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
-
+◇ injected env (0) from .env.test
 
  RUN  v5.1.2 [isolated test directory]
 
@@ -30,52 +24,51 @@ stderr | tests/routes.test.js
 ◇ injected env (0) from .env.test
 ◇ injected env (0) from .env.test
 
- ✓ tests/routes.test.js > TC-100 unknown API and JSON requests return a neutral 404 while browser pages stay HTML 80ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-095 invalid institutional sign-ins have identical status and feedback 168ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > GET /health returns exact 200 { status: "ok" } 5ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded s1@my.cspc.edu.ph (institution) signs in and gets exact 200 on /dashboard 115ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded s2@my.cspc.edu.ph (institution) signs in and gets exact 200 on /dashboard 95ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded staff1@cspc.edu.ph (institution) signs in and gets exact 200 on /dashboard 98ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded admin1@cspc.edu.ph (institution) signs in and gets exact 200 on /admin/dashboard 106ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded guest1@cspc.edu.ph (guest) signs in and gets exact 200 on /dashboard 94ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-018 signed-in student sees protected dashboard content 92ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-084 signed-in student GET /admin/dashboard returns exact 403 with no admin data 79ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-066 signed-in admin GET /admin/dashboard returns exact 200 89ms
- ✓ tests/routes.test.js > TC-101 dashboard keeps empty chats and breaks latest-message ties by ID 8ms
- ✓ tests/routes.test.js > Item report PRG & validation routes (TC-028, TC-030, M1) > TC-028 valid POST /items/report returns exact 303 to /dashboard, persists exactly 1 report, and guards duplicate refresh 100ms
- ✓ tests/routes.test.js > Item report PRG & validation routes (TC-028, TC-030, M1) > TC-030 invalid POST /items/report with only item_name blank returns exact 422, retains safe values, and inserts zero rows 100ms
- ✓ tests/routes.test.js > Item report PRG & validation routes (TC-028, TC-030, M1) > M1 POST /items/:id/claim with empty proof returns exact 422 via shared validateClaim and inserts zero rows 119ms
- ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > TC-085 fresh anonymous agent GET /dashboard returns exact 302 to /login with no protected content 5ms
- ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > Missing CSRF on POST /items/report returns exact 403 and keeps session intact 99ms
- ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > Missing CSRF on POST /login returns exact 403 13ms
- ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > TC-042/M2 participant can read seeded private claim/chat 101 containing unique private markers 170ms
- ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > TC-042/M2 unrelated student s3 is denied seeded private claim/chat 101 with zero marker leak 72ms
- ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > TC-042 student s1 cannot delete user 2 item 12 and row survives in DB 87ms
- ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 confirmHandover rejects when both checkboxes omitted with exact 422 and zero writes 94ms
- ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 confirmHandover rejects when verify_item_match omitted with exact 422 and zero writes 95ms
- ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 confirmHandover rejects when verify_ownership omitted with exact 422 and zero writes 91ms
- ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 confirmHandover rejects found security_desk item without physical custody receipt (exact 422, zero writes) 95ms
- ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 eligible admin with both confirmations releases claim 102 once; repeat confirm leaves DB unchanged 98ms
- ✓ tests/routes.test.js > DEF-006 / TC-103 Role-appropriate handover ticket prefixes > DEF-006 / TC-103 shows Ticket #G- for guest1 and Ticket #S- (never #G-) for s1 on handover queue and detail views 108ms
-stderr | tests/routes.test.js > H-02 Oversized upload rejection and cleanup > H-02 rejects >5 MB photo upload with
-clean error, zero DB inserts, and cleans up temp files
+ ✓ tests/routes.test.js > TC-100 unknown API and JSON requests return a neutral 404 while browser pages stay HTML 170ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-095 invalid institutional sign-ins have identical status and feedback 255ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > GET /health returns exact 200 { status: "ok" } 10ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded s1@my.cspc.edu.ph (institution) signs in and gets exact 200 on /dashboard 197ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded s2@my.cspc.edu.ph (institution) signs in and gets exact 200 on /dashboard 134ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded staff1@cspc.edu.ph (institution) signs in and gets exact 200 on /dashboard 121ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded admin1@cspc.edu.ph (institution) signs in and gets exact 200 on /admin/dashboard 135ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded guest1@cspc.edu.ph (guest) signs in and gets exact 200 on /dashboard 124ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-018 signed-in student sees protected dashboard content 110ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-084 signed-in student GET /admin/dashboard returns exact 403 with no admin data 91ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-066 signed-in admin GET /admin/dashboard returns exact 200 111ms
+ ✓ tests/routes.test.js > TC-101 dashboard keeps empty chats and breaks latest-message ties by ID 13ms
+ ✓ tests/routes.test.js > Item report PRG & validation routes (TC-028, TC-030, M1) > TC-028 valid POST /items/report returns exact 303 to /dashboard, persists exactly 1 report, and guards duplicate refresh 135ms
+ ✓ tests/routes.test.js > Item report PRG & validation routes (TC-028, TC-030, M1) > TC-030 invalid POST /items/report with only item_name blank returns exact 422, retains safe values, and inserts zero rows 172ms
+ ✓ tests/routes.test.js > Item report PRG & validation routes (TC-028, TC-030, M1) > M1 POST /items/:id/claim with empty proof returns exact 422 via shared validateClaim and inserts zero rows 354ms
+ ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > TC-085 fresh anonymous agent GET /dashboard returns exact 302 to /login with no protected content 10ms
+ ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > Missing CSRF on POST /items/report returns exact 403 and keeps session intact 157ms
+ ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > Missing CSRF on POST /login returns exact 403 25ms
+ ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > TC-042/M2 participant can read seeded private claim/chat 101 containing unique private markers 266ms
+ ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > TC-042/M2 unrelated student s3 is denied seeded private claim/chat 101 with zero marker leak 120ms
+ ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > TC-042 student s1 cannot delete user 2 item 12 and row survives in DB 173ms
+ ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 confirmHandover rejects when both checkboxes omitted with exact 422 and zero writes 159ms
+ ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 confirmHandover rejects when verify_item_match omitted with exact 422 and zero writes 155ms
+ ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 confirmHandover rejects when verify_ownership omitted with exact 422 and zero writes 143ms
+ ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 confirmHandover rejects found security_desk item without physical custody receipt (exact 422, zero writes) 156ms
+ ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 eligible admin with both confirmations releases claim 102 once; repeat confirm leaves DB unchanged 164ms
+ ✓ tests/routes.test.js > DEF-006 / TC-103 Role-appropriate handover ticket prefixes > DEF-006 / TC-103 shows Ticket #G- for guest1 and Ticket #S- (never #G-) for s1 on handover queue and detail views 153ms
+stderr | tests/routes.test.js > H-02 Oversized upload rejection and cleanup > H-02 rejects >5 MB photo upload with clean error, zero DB inserts, and cleans up temp files
 Failed to upload report photo: {
   code: 'LIMIT_FILE_SIZE',
   mimeType: undefined,
   message: 'File too large'
 }
 
- ✓ tests/routes.test.js > H-02 Oversized upload rejection and cleanup > H-02 rejects >5 MB photo upload with clean error, zero DB inserts, and cleans up temp files 130ms
- ✓ tests/routes.test.js > H-03 POST-only CSRF-protected logout > H-03 GET /logout returns exact 405 keeping session intact; missing-CSRF POST returns 403 keeping session intact; valid POST logs out 151ms
- ✓ tests/routes.test.js > H-04 Atomic handover confirm vs reject and rollback > H-04 concurrent confirm vs reject yields exactly one winner in MySQL 175ms
- ✓ tests/routes.test.js > H-04 Atomic handover confirm vs reject and rollback > H-04 rolls back claim, item, and message writes when audit log write fails inside transaction 104ms
- ✓ tests/routes.test.js > H-05 Stale claim status protection and approved->escalated->handover path > H-05 fresh escalation succeeds and stale expected_status update is rejected without overwriting newer status 99ms
- ✓ tests/routes.test.js > H-05 Stale claim status protection and approved->escalated->handover path > H-05 approved -> escalated -> handover path completes cleanly while preserving claimed item state 196ms
- ✓ tests/routes.test.js > H-06 Expired assistant session handling (external AI stubbed) > H-06 unauthenticated/expired POST /api/assistant/chat returns exact 401 AUTH_REQUIRED with loginUrl without calling AI 101ms
- ✓ tests/routes.test.js > H-11 1/4/5 hashed ownership answers persistence and non-leakage > H-11 stores 1 hashed answer(s) without truncation and never leaks plaintext answers 143ms
- ✓ tests/routes.test.js > H-11 1/4/5 hashed ownership answers persistence and non-leakage > H-11 stores 4 hashed answer(s) without truncation and never leaks plaintext answers 131ms
- ✓ tests/routes.test.js > H-11 1/4/5 hashed ownership answers persistence and non-leakage > H-11 stores 5 hashed answer(s) without truncation and never leaks plaintext answers 335ms
- ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > TC-028/029 accepts complete valid report input 2ms
+ ✓ tests/routes.test.js > H-02 Oversized upload rejection and cleanup > H-02 rejects >5 MB photo upload with clean error, zero DB inserts, and cleans up temp files 185ms
+ ✓ tests/routes.test.js > H-03 POST-only CSRF-protected logout > H-03 GET /logout returns exact 405 keeping session intact; missing-CSRF POST returns 403 keeping session intact; valid POST logs out 344ms
+ ✓ tests/routes.test.js > H-04 Atomic handover confirm vs reject and rollback > H-04 concurrent confirm vs reject yields exactly one winner in MySQL 322ms
+ ✓ tests/routes.test.js > H-04 Atomic handover confirm vs reject and rollback > H-04 rolls back claim, item, and message writes when audit log write fails inside transaction 130ms
+ ✓ tests/routes.test.js > H-05 Stale claim status protection and approved->escalated->handover path > H-05 fresh escalation succeeds and stale expected_status update is rejected without overwriting newer status 147ms
+ ✓ tests/routes.test.js > H-05 Stale claim status protection and approved->escalated->handover path > H-05 approved -> escalated -> handover path completes cleanly while preserving claimed item state 264ms
+ ✓ tests/routes.test.js > H-06 Expired assistant session handling (external AI stubbed) > H-06 unauthenticated/expired POST /api/assistant/chat returns exact 401 AUTH_REQUIRED with loginUrl without calling AI 130ms
+ ✓ tests/routes.test.js > H-11 1/4/5 hashed ownership answers persistence and non-leakage > H-11 stores 1 hashed answer(s) without truncation and never leaks plaintext answers 149ms
+ ✓ tests/routes.test.js > H-11 1/4/5 hashed ownership answers persistence and non-leakage > H-11 stores 4 hashed answer(s) without truncation and never leaks plaintext answers 186ms
+ ✓ tests/routes.test.js > H-11 1/4/5 hashed ownership answers persistence and non-leakage > H-11 stores 5 hashed answer(s) without truncation and never leaks plaintext answers 484ms
+ ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > TC-028/029 accepts complete valid report input 3ms
  ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > rejects an invalid report_type with the exact enum error 1ms
  ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > TC-030 rejects an empty item_name with the exact required-fields message 0ms
  ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > TC-030 rejects whitespace-only required fields (item_name, location, description) 0ms
@@ -85,7 +78,7 @@ Failed to upload report photo: {
  ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > rejects non-string invalid types for required report fields instead of coercing them 0ms
  ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > defaults unknown or non-string categories safely to Other and exports allowed categories 0ms
  ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > TC-032 enforces paired ownership challenge fields, max 5 pairs, and 500-char limit 1ms
- ✓ tests/validation.test.js > TC-035/036 validateClaim proof boundaries (M1 shared validator) > TC-035/036 proof length 0 chars (min-1) is rejected 0ms
+ ✓ tests/validation.test.js > TC-035/036 validateClaim proof boundaries (M1 shared validator) > TC-035/036 proof length 0 chars (min-1) is rejected 1ms
  ✓ tests/validation.test.js > TC-035/036 validateClaim proof boundaries (M1 shared validator) > TC-035/036 proof length 1 char (exact min) is accepted 0ms
  ✓ tests/validation.test.js > TC-035/036 validateClaim proof boundaries (M1 shared validator) > TC-035/036 proof length 500 chars (exact max) is accepted 0ms
  ✓ tests/validation.test.js > TC-035/036 validateClaim proof boundaries (M1 shared validator) > TC-035/036 proof length 501 chars (max+1) is rejected 0ms
@@ -94,37 +87,29 @@ Failed to upload report photo: {
  ✓ tests/validation.test.js > TC-035/036 validateClaim proof boundaries (M1 shared validator) > trims outer spaces and preserves Unicode ñ and apostrophes in claim proof 0ms
  ✓ tests/validation.test.js > TC-035/036 validateClaim proof boundaries (M1 shared validator) > counts trimmed length so 500 chars with outer spaces pass while 501 trimmed chars fail 0ms
  ✓ tests/validation.test.js > TC-035/036 validateClaim proof boundaries (M1 shared validator) > TC-032 requires every verification question to be answered and <= 500 chars 0ms
- ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 hashes and round-trips 1 ownership answer(s) without truncation or plaintext leakage 96ms
- ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 hashes and round-trips 4 ownership answer(s) without truncation or plaintext leakage 136ms
- ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 hashes and round-trips 5 ownership answer(s) without truncation or plaintext leakage 207ms
- ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 enforces 75% multi-question threshold boundaries against hashed answers 329ms
- ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 normalizes case, punctuation, whitespace, NFC/NFD ñ, and apostrophes without folding diacritics 155ms
- ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 handles empty, null, whitespace-only, and punctuation-only answers without logging secrets 31ms
- ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 preserves legacy plaintext fallback matching until records are migrated 0ms
- ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 preserves existing hash verbatim when hashing a mixed answer array on edit 31ms
- ✓ tests/photoUpload.test.js > TC-090 retains the form after a proxy 413 and only posts again on explicit retry 5ms
+ ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 hashes and round-trips 1 ownership answer(s) without truncation or plaintext leakage 119ms
+ ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 hashes and round-trips 4 ownership answer(s) without truncation or plaintext leakage 168ms
+ ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 hashes and round-trips 5 ownership answer(s) without truncation or plaintext leakage 268ms
+ ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 enforces 75% multi-question threshold boundaries against hashed answers 451ms
+ ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 normalizes case, punctuation, whitespace, NFC/NFD ñ, and apostrophes without folding diacritics 231ms
+ ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 handles empty, null, whitespace-only, and punctuation-only answers without logging secrets 42ms
+ ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 preserves legacy plaintext fallback matching until records are migrated 1ms
+ ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 preserves existing hash verbatim when hashing a mixed answer array on edit 37ms
+ ✓ tests/photoUpload.test.js > TC-090 retains the form after a proxy 413 and only posts again on explicit retry 6ms
  ✓ tests/photoUpload.test.js > TC-031 displays a redirected upload error without discarding the form 1ms
 
  Test Files  3 passed (3)
       Tests  66 passed (66)
-   Start at  18:47:53
-   Duration  7.29s (tests 86%, import 13%, worker 1%)
-
+   Start at  19:33:29
+   Duration  10.99s (tests 88%, import 11%, transform 1%, worker 1%)
 
 ================================================================================
-RUN 2 of 2 (Start at 18:48:01 | Duration 7.37s | Exit 0)
+RUN 2 of 2 (Start at 19:33:41 | Duration 9.70s | Exit 0)
 ================================================================================
-
 > projecthanap-campus-system@1.0.0 test
 > vitest run --reporter=verbose
 
-node.exe : ◇ injected env (2) from .env.test
-At line:1 char:1
-+ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
-+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (◇ injected env (2) from .env.test:String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
-
+◇ injected env (0) from .env.test
 
  RUN  v5.1.2 [isolated test directory]
 
@@ -132,82 +117,84 @@ stderr | tests/routes.test.js
 ◇ injected env (0) from .env.test
 ◇ injected env (0) from .env.test
 
- ✓ tests/routes.test.js > TC-100 unknown API and JSON requests return a neutral 404 while browser pages stay HTML 69ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-095 invalid institutional sign-ins have identical status and feedback 171ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > GET /health returns exact 200 { status: "ok" } 6ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded s1@my.cspc.edu.ph (institution) signs in and gets exact 200 on /dashboard 128ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded s2@my.cspc.edu.ph (institution) signs in and gets exact 200 on /dashboard 113ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded staff1@cspc.edu.ph (institution) signs in and gets exact 200 on /dashboard 95ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded admin1@cspc.edu.ph (institution) signs in and gets exact 200 on /admin/dashboard 105ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded guest1@cspc.edu.ph (guest) signs in and gets exact 200 on /dashboard 88ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-018 signed-in student sees protected dashboard content 91ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-084 signed-in student GET /admin/dashboard returns exact 403 with no admin data 77ms
- ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-066 signed-in admin GET /admin/dashboard returns exact 200 88ms
- ✓ tests/routes.test.js > TC-101 dashboard keeps empty chats and breaks latest-message ties by ID 8ms
- ✓ tests/routes.test.js > Item report PRG & validation routes (TC-028, TC-030, M1) > TC-028 valid POST /items/report returns exact 303 to /dashboard, persists exactly 1 report, and guards duplicate refresh 101ms
- ✓ tests/routes.test.js > Item report PRG & validation routes (TC-028, TC-030, M1) > TC-030 invalid POST /items/report with only item_name blank returns exact 422, retains safe values, and inserts zero rows 112ms
- ✓ tests/routes.test.js > Item report PRG & validation routes (TC-028, TC-030, M1) > M1 POST /items/:id/claim with empty proof returns exact 422 via shared validateClaim and inserts zero rows 119ms
- ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > TC-085 fresh anonymous agent GET /dashboard returns exact 302 to /login with no protected content 5ms
- ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > Missing CSRF on POST /items/report returns exact 403 and keeps session intact 101ms
- ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > Missing CSRF on POST /login returns exact 403 12ms
- ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > TC-042/M2 participant can read seeded private claim/chat 101 containing unique private markers 172ms
- ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > TC-042/M2 unrelated student s3 is denied seeded private claim/chat 101 with zero marker leak 77ms
- ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > TC-042 student s1 cannot delete user 2 item 12 and row survives in DB 93ms
- ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 confirmHandover rejects when both checkboxes omitted with exact 422 and zero writes 102ms
- ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 confirmHandover rejects when verify_item_match omitted with exact 422 and zero writes 94ms
- ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 confirmHandover rejects when verify_ownership omitted with exact 422 and zero writes 93ms
- ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 confirmHandover rejects found security_desk item without physical custody receipt (exact 422, zero writes) 123ms
- ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 eligible admin with both confirmations releases claim 102 once; repeat confirm leaves DB unchanged 110ms
- ✓ tests/routes.test.js > DEF-006 / TC-103 Role-appropriate handover ticket prefixes > DEF-006 / TC-103 shows Ticket #G- for guest1 and Ticket #S- (never #G-) for s1 on handover queue and detail views 113ms
-stderr | tests/routes.test.js > H-02 Oversized upload rejection and cleanup > H-02 rejects >5 MB photo upload with
-clean error, zero DB inserts, and cleans up temp files
+ ✓ tests/routes.test.js > TC-100 unknown API and JSON requests return a neutral 404 while browser pages stay HTML 101ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-095 invalid institutional sign-ins have identical status and feedback 205ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > GET /health returns exact 200 { status: "ok" } 10ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded s1@my.cspc.edu.ph (institution) signs in and gets exact 200 on /dashboard 135ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded s2@my.cspc.edu.ph (institution) signs in and gets exact 200 on /dashboard 109ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded staff1@cspc.edu.ph (institution) signs in and gets exact 200 on /dashboard 102ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded admin1@cspc.edu.ph (institution) signs in and gets exact 200 on /admin/dashboard 123ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-004 seeded guest1@cspc.edu.ph (guest) signs in and gets exact 200 on /dashboard 107ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-018 signed-in student sees protected dashboard content 134ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-084 signed-in student GET /admin/dashboard returns exact 403 with no admin data 106ms
+ ✓ tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-066 signed-in admin GET /admin/dashboard returns exact 200 176ms
+ ✓ tests/routes.test.js > TC-101 dashboard keeps empty chats and breaks latest-message ties by ID 20ms
+ ✓ tests/routes.test.js > Item report PRG & validation routes (TC-028, TC-030, M1) > TC-028 valid POST /items/report returns exact 303 to /dashboard, persists exactly 1 report, and guards duplicate refresh 153ms
+ ✓ tests/routes.test.js > Item report PRG & validation routes (TC-028, TC-030, M1) > TC-030 invalid POST /items/report with only item_name blank returns exact 422, retains safe values, and inserts zero rows 133ms
+ ✓ tests/routes.test.js > Item report PRG & validation routes (TC-028, TC-030, M1) > M1 POST /items/:id/claim with empty proof returns exact 422 via shared validateClaim and inserts zero rows 187ms
+ ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > TC-085 fresh anonymous agent GET /dashboard returns exact 302 to /login with no protected content 9ms
+ ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > Missing CSRF on POST /items/report returns exact 403 and keeps session intact 171ms
+ ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > Missing CSRF on POST /login returns exact 403 31ms
+ ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > TC-042/M2 participant can read seeded private claim/chat 101 containing unique private markers 223ms
+ ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > TC-042/M2 unrelated student s3 is denied seeded private claim/chat 101 with zero marker leak 96ms
+ ✓ tests/routes.test.js > Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) > TC-042 student s1 cannot delete user 2 item 12 and row survives in DB 127ms
+ ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 confirmHandover rejects when both checkboxes omitted with exact 422 and zero writes 146ms
+ ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 confirmHandover rejects when verify_item_match omitted with exact 422 and zero writes 121ms
+ ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 confirmHandover rejects when verify_ownership omitted with exact 422 and zero writes 111ms
+ ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 confirmHandover rejects found security_desk item without physical custody receipt (exact 422, zero writes) 117ms
+ ✓ tests/routes.test.js > H-01 Custody handover verification enforcement > H-01 eligible admin with both confirmations releases claim 102 once; repeat confirm leaves DB unchanged 112ms
+ ✓ tests/routes.test.js > DEF-006 / TC-103 Role-appropriate handover ticket prefixes > DEF-006 / TC-103 shows Ticket #G- for guest1 and Ticket #S- (never #G-) for s1 on handover queue and detail views 133ms
+stderr | tests/routes.test.js > H-02 Oversized upload rejection and cleanup > H-02 rejects >5 MB photo upload with clean error, zero DB inserts, and cleans up temp files
 Failed to upload report photo: {
   code: 'LIMIT_FILE_SIZE',
   mimeType: undefined,
   message: 'File too large'
 }
 
- ✓ tests/routes.test.js > H-02 Oversized upload rejection and cleanup > H-02 rejects >5 MB photo upload with clean error, zero DB inserts, and cleans up temp files 127ms
- ✓ tests/routes.test.js > H-03 POST-only CSRF-protected logout > H-03 GET /logout returns exact 405 keeping session intact; missing-CSRF POST returns 403 keeping session intact; valid POST logs out 146ms
- ✓ tests/routes.test.js > H-04 Atomic handover confirm vs reject and rollback > H-04 concurrent confirm vs reject yields exactly one winner in MySQL 184ms
- ✓ tests/routes.test.js > H-04 Atomic handover confirm vs reject and rollback > H-04 rolls back claim, item, and message writes when audit log write fails inside transaction 94ms
- ✓ tests/routes.test.js > H-05 Stale claim status protection and approved->escalated->handover path > H-05 fresh escalation succeeds and stale expected_status update is rejected without overwriting newer status 98ms
- ✓ tests/routes.test.js > H-05 Stale claim status protection and approved->escalated->handover path > H-05 approved -> escalated -> handover path completes cleanly while preserving claimed item state 198ms
- ✓ tests/routes.test.js > H-06 Expired assistant session handling (external AI stubbed) > H-06 unauthenticated/expired POST /api/assistant/chat returns exact 401 AUTH_REQUIRED with loginUrl without calling AI 109ms
- ✓ tests/routes.test.js > H-11 1/4/5 hashed ownership answers persistence and non-leakage > H-11 stores 1 hashed answer(s) without truncation and never leaks plaintext answers 121ms
- ✓ tests/routes.test.js > H-11 1/4/5 hashed ownership answers persistence and non-leakage > H-11 stores 4 hashed answer(s) without truncation and never leaks plaintext answers 137ms
- ✓ tests/routes.test.js > H-11 1/4/5 hashed ownership answers persistence and non-leakage > H-11 stores 5 hashed answer(s) without truncation and never leaks plaintext answers 353ms
- ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > TC-028/029 accepts complete valid report input 2ms
+ ✓ tests/routes.test.js > H-02 Oversized upload rejection and cleanup > H-02 rejects >5 MB photo upload with clean error, zero DB inserts, and cleans up temp files 154ms
+ ✓ tests/routes.test.js > H-03 POST-only CSRF-protected logout > H-03 GET /logout returns exact 405 keeping session intact; missing-CSRF POST returns 403 keeping session intact; valid POST logs out 176ms
+ ✓ tests/routes.test.js > H-04 Atomic handover confirm vs reject and rollback > H-04 concurrent confirm vs reject yields exactly one winner in MySQL 202ms
+ ✓ tests/routes.test.js > H-04 Atomic handover confirm vs reject and rollback > H-04 rolls back claim, item, and message writes when audit log write fails inside transaction 105ms
+ ✓ tests/routes.test.js > H-05 Stale claim status protection and approved->escalated->handover path > H-05 fresh escalation succeeds and stale expected_status update is rejected without overwriting newer status 115ms
+ ✓ tests/routes.test.js > H-05 Stale claim status protection and approved->escalated->handover path > H-05 approved -> escalated -> handover path completes cleanly while preserving claimed item state 242ms
+ ✓ tests/routes.test.js > H-06 Expired assistant session handling (external AI stubbed) > H-06 unauthenticated/expired POST /api/assistant/chat returns exact 401 AUTH_REQUIRED with loginUrl without calling AI 126ms
+ ✓ tests/routes.test.js > H-11 1/4/5 hashed ownership answers persistence and non-leakage > H-11 stores 1 hashed answer(s) without truncation and never leaks plaintext answers 152ms
+ ✓ tests/routes.test.js > H-11 1/4/5 hashed ownership answers persistence and non-leakage > H-11 stores 4 hashed answer(s) without truncation and never leaks plaintext answers 169ms
+ ✓ tests/routes.test.js > H-11 1/4/5 hashed ownership answers persistence and non-leakage > H-11 stores 5 hashed answer(s) without truncation and never leaks plaintext answers 464ms
+ ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > TC-028/029 accepts complete valid report input 3ms
  ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > rejects an invalid report_type with the exact enum error 1ms
  ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > TC-030 rejects an empty item_name with the exact required-fields message 0ms
- ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > TC-030 rejects whitespace-only required fields (item_name, location, description) 0ms
- ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > TC-028/029 trims leading and trailing spaces before validation and persistence 0ms
+ ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > TC-030 rejects whitespace-only required fields (item_name, location, description) 1ms
+ ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > TC-028/029 trims leading and trailing spaces before validation and persistence 1ms
  ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > TC-028/029 preserves Unicode ñ, apostrophes (O'Brien), and trims outer spaces 0ms
- ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > handles missing, undefined, null, primitive, and array inputs without throwing 1ms
+ ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > handles missing, undefined, null, primitive, and array inputs without throwing 2ms
  ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > rejects non-string invalid types for required report fields instead of coercing them 0ms
  ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > defaults unknown or non-string categories safely to Other and exports allowed categories 0ms
  ✓ tests/validation.test.js > TC-028/029/030 validateItemReport (requirements-based unit tests) > TC-032 enforces paired ownership challenge fields, max 5 pairs, and 500-char limit 1ms
- ✓ tests/validation.test.js > TC-035/036 validateClaim proof boundaries (M1 shared validator) > TC-035/036 proof length 0 chars (min-1) is rejected 0ms
+ ✓ tests/validation.test.js > TC-035/036 validateClaim proof boundaries (M1 shared validator) > TC-035/036 proof length 0 chars (min-1) is rejected 1ms
  ✓ tests/validation.test.js > TC-035/036 validateClaim proof boundaries (M1 shared validator) > TC-035/036 proof length 1 char (exact min) is accepted 0ms
  ✓ tests/validation.test.js > TC-035/036 validateClaim proof boundaries (M1 shared validator) > TC-035/036 proof length 500 chars (exact max) is accepted 0ms
  ✓ tests/validation.test.js > TC-035/036 validateClaim proof boundaries (M1 shared validator) > TC-035/036 proof length 501 chars (max+1) is rejected 0ms
  ✓ tests/validation.test.js > TC-035/036 validateClaim proof boundaries (M1 shared validator) > TC-036 returns the exact lost-report error when lost-item proof is empty or spaces 0ms
- ✓ tests/validation.test.js > TC-035/036 validateClaim proof boundaries (M1 shared validator) > handles missing, null, undefined, and non-string claim proof inputs safely 1ms
+ ✓ tests/validation.test.js > TC-035/036 validateClaim proof boundaries (M1 shared validator) > handles missing, null, undefined, and non-string claim proof inputs safely 2ms
  ✓ tests/validation.test.js > TC-035/036 validateClaim proof boundaries (M1 shared validator) > trims outer spaces and preserves Unicode ñ and apostrophes in claim proof 0ms
  ✓ tests/validation.test.js > TC-035/036 validateClaim proof boundaries (M1 shared validator) > counts trimmed length so 500 chars with outer spaces pass while 501 trimmed chars fail 0ms
  ✓ tests/validation.test.js > TC-035/036 validateClaim proof boundaries (M1 shared validator) > TC-032 requires every verification question to be answered and <= 500 chars 0ms
- ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 hashes and round-trips 1 ownership answer(s) without truncation or plaintext leakage 118ms
- ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 hashes and round-trips 4 ownership answer(s) without truncation or plaintext leakage 128ms
- ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 hashes and round-trips 5 ownership answer(s) without truncation or plaintext leakage 206ms
- ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 enforces 75% multi-question threshold boundaries against hashed answers 326ms
- ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 normalizes case, punctuation, whitespace, NFC/NFD ñ, and apostrophes without folding diacritics 157ms
- ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 handles empty, null, whitespace-only, and punctuation-only answers without logging secrets 32ms
- ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 preserves legacy plaintext fallback matching until records are migrated 0ms
- ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 preserves existing hash verbatim when hashing a mixed answer array on edit 33ms
+ ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 hashes and round-trips 1 ownership answer(s) without truncation or plaintext leakage 130ms
+ ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 hashes and round-trips 4 ownership answer(s) without truncation or plaintext leakage 199ms
+ ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 hashes and round-trips 5 ownership answer(s) without truncation or plaintext leakage 328ms
+ ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 enforces 75% multi-question threshold boundaries against hashed answers 485ms
+ ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 normalizes case, punctuation, whitespace, NFC/NFD ñ, and apostrophes without folding diacritics 183ms
+ ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 handles empty, null, whitespace-only, and punctuation-only answers without logging secrets 39ms
+ ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 preserves legacy plaintext fallback matching until records are migrated 1ms
+ ✓ tests/validation.test.js > H-11 services/answerMatch.js round-trip and matching semantics > H-11 preserves existing hash verbatim when hashing a mixed answer array on edit 36ms
  ✓ tests/photoUpload.test.js > TC-090 retains the form after a proxy 413 and only posts again on explicit retry 5ms
  ✓ tests/photoUpload.test.js > TC-031 displays a redirected upload error without discarding the form 1ms
 
  Test Files  3 passed (3)
       Tests  66 passed (66)
-   Start at  18:48:01
-   Duration  7.37s (tests 88%, import 11%, worker 1%)
+   Start at  19:33:41
+   Duration  9.70s (tests 87%, import 12%, worker 1%)
+
+    Isolate  3 workers spawned · ~253ms startup each (spawn + environment, per file)
+             at least ~507ms faster with isolate: false — reuses workers across files instead of one per file

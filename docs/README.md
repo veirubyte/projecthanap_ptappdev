@@ -1,10 +1,27 @@
 # Lab Activity Deliverables Guide
 
-This README sits at `docs/README.md` so GitHub renders it automatically whenever you open the `docs/` folder. Use the tables below to jump straight to every required Markdown file, test log, JSON report, and screenshot folder for **Week 13**, **Final Laboratory 1.1**, and **Final Laboratory 1.2** (CCIT 106, Laboratory Task 5).
+This README sits at `docs/README.md` so GitHub renders it automatically whenever you open the `docs/` folder. Use the tables below to jump straight to every required Markdown file, test log, JSON report, and screenshot folder for **Week 13**, **Final Laboratory 1.1**, **Final Laboratory 1.2** (CCIT 106, Laboratory Task 5), and **Final Laboratory 1.3** (Laboratory Task 6).
 
 **Repository:** `https://github.com/veirubyte/projecthanap_ptappdev`
 
 **Main project overview:** [`../README.md`](../README.md)
+
+---
+
+## Final Laboratory 1.3: Deployment, Documentation, and Turnover (50 pts)
+
+| Deliverable | File / Folder | What it contains |
+|---|---|---|
+| Pre-deployment audit (5 pts) | [`deployment/audit.txt`](deployment/audit.txt) | Redacted 230-commit secret scan summary (0 real secrets, 0 committed `.env*`), `npm audit --audit-level=high` (`0 high, 0 critical`, 2 dev-only moderate) and `--omit=dev` (`0 vulnerabilities`), `npm ci --omit=dev && npm start` before (`7740d83` missing `dotenv`) vs after (`a3decd3` / PR #90 `ca9c90a`: `200 {"status":"ok"}`), session restart persistence (`user_sessions`), and consecutive `66/66` Vitest summaries. |
+| Post-deployment smoke test (5 pts) | [`deployment/smoke-test.md`](deployment/smoke-test.md) | Redacted live `curl` outputs (`GET /health` -> `200`, `GET /dashboard` -> `302`), 5 read-only live HTTPS browser checks linked to screenshots (noting the minor catalog thumbnail observation), and isolated `campus_system_test` mapping for mutating/authenticated checks. |
+| Live smoke screenshots | [`deployment/screenshots/`](deployment/screenshots/) | 5 PNGs (`smoke-01-landing.png` to `smoke-05-guest-claim.png`). |
+| System architecture (part of 4 pts) | [`architecture.md`](architecture.md) | Mermaid request-flow diagram (`Browser -> Express -> routes -> middleware -> controllers -> services / models -> DB`, plus `views` and `public`) and one concise paragraph per repository folder. |
+| Database schema reference (part of 4 pts) | [`schema.md`](schema.md) | Exact table-by-table documentation directly from [`../db/schema.sql`](../db/schema.sql) (12 tables, 80 columns) using `Table.column | Type | Purpose | Required | Retention`, plus PostgreSQL (`supabase_schema.sql`) parity notes. |
+| Deployment record & host check (part of 4 pts) | [`deployment/deployment-record.md`](deployment/deployment-record.md) | Lab 3 p. 3 Host Check table (Vercel + Supabase PostgreSQL), Deployment Record block (`ca9c90a`, PR #90, `https://projecthanap-campus-system.vercel.app`), and exact Vercel rollback steps. |
+| Operations and turnover guide (part of 4 pts) | [`deployment/turnover.md`](deployment/turnover.md) | Exact 6-section Lab 3 p. 5 template (`1. Accounts`, `2. Secrets`, `3. When it fails`, `4. Backups`, `5. Known issues` linking `README.md#15-known-limitations`, `6. Next steps`), zero secret values. |
+| Task-oriented end-user guide (5 pts) | [`deployment/user-guide.md`](deployment/user-guide.md) | Second-person, present-tense, gender-fair guide organized by task across all roles, naming exact UI buttons/links, reusing verified invented-data screenshots from [`evidence/`](evidence/), plus a troubleshooting table. |
+| Clean-clone test record (part of 3 pts) | [`deployment/clean-clone-test.md`](deployment/clean-clone-test.md) | Internal clean-clone rehearsal on `a3decd3` (`npm ci --omit=dev && npm start`, full `66/66` x2) plus the blank peer sign-off block pending independent group execution. |
+| Latest double test logs (PR #90 / `a3decd3`) | [`testing/test-run.txt`](testing/test-run.txt), [`testing/vitest-output.log`](testing/vitest-output.log) | Two consecutive verbose `66/66` Vitest runs on `a3decd3` (`mysql2@3.27.0`, `dotenv@18.0.10`), UTF-8 no-BOM, 0 ANSI, redacted paths. |
 
 ---
 
@@ -50,20 +67,21 @@ This README sits at `docs/README.md` so GitHub renders it automatically whenever
 
 ## Recap Questions (Google Docs)
 
-Per instructor direction, the written recap answers for **Lab 1.1** and **Lab 1.2** are stored separately as Google Docs in Jake's Google Drive folder (`Jake`) inside the shared project folder:
+Per instructor direction, the written recap answers for **Lab 1.1**, **Lab 1.2**, and **Lab 1.3** are stored separately as Google Docs in Jake's Google Drive folder (`Jake`) inside the shared project folder:
 
 - **`Lab 1.1 Recap`** (Answers 1 to 6 for Final Laboratory 1.1)
 - **`Lab 1.2 Recap`** (Answers 1 to 6 for Final Laboratory 1.2)
+- **`Lab 1.3 Recap`** (Recap answers for Final Laboratory 1.3)
 
 ---
 
 ## Other Reference Docs in `docs/`
 
-These files support the system itself and are not the primary Lab 1.1 / 1.2 grading checklists:
+These files support the system itself and are not the primary Lab 1.1 / 1.2 / 1.3 grading checklists:
 
 - [`REQUIREMENTS.md`](REQUIREMENTS.md): System requirements specification (`FR-*`, `NFR-*`).
 - [`HANAP_Security_Business_Rules.md`](HANAP_Security_Business_Rules.md): Security and business rule reference.
-- [`HANAP_User_Manual.md`](HANAP_User_Manual.md): End-user manual.
+- [`HANAP_User_Manual.md`](HANAP_User_Manual.md): Original team end-user manual (preserved).
 - [`DESIGN_THEME.md`](DESIGN_THEME.md): UI architecture and styling reference.
 - [`evidence.md`](evidence.md): Early blank inventory template superseded by [`testing/evidence.md`](testing/evidence.md).
 - [`testing/github-issue-drafts.md`](testing/github-issue-drafts.md) and [`testing/pr-split-plan.md`](testing/pr-split-plan.md): Internal planning notes from splitting PR #64.
