@@ -136,7 +136,8 @@ async function setup() {
         (24, 3, 'found', 'Graphing Calculator', 'Electronics', 'Held in campus vault', 'Main Gate Guardhouse', 'active', 'security_desk', CURRENT_TIMESTAMP, 4),
         (25, 1, 'found', 'Green Tumbler', 'Tumblers & Bottles', 'Turned in for custody verification', 'Main Gate Guardhouse', 'active', 'security_desk', CURRENT_TIMESTAMP, 4),
         (26, 1, 'found', 'USB-C Laptop Charger', 'Electronics', 'Turned in at security office', 'Main Gate Guardhouse', 'active', 'security_desk', CURRENT_TIMESTAMP, 4),
-        (27, 3, 'found', 'Pending Custody Umbrella', 'Other', 'Not yet received by Security Desk', 'Main Gate Guardhouse', 'active', 'security_desk', NULL, NULL)`
+        (27, 3, 'found', 'Pending Custody Umbrella', 'Other', 'Not yet received by Security Desk', 'Main Gate Guardhouse', 'active', 'security_desk', NULL, NULL),
+        (28, 3, 'found', 'Student Ticket Prefix Notebook', 'Books & Documents', 'DEF-006 student handover fixture', 'Main Gate Guardhouse', 'active', 'security_desk', CURRENT_TIMESTAMP, 4)`
     );
 
     // Seed isolated claims & chat messages so cross-account and handover tests never rely on prior tests.
@@ -148,7 +149,8 @@ async function setup() {
         (104, 24, 6, 'H04-ROLLBACK-PROOF: Yellow battery cover tape', 'escalated'),
         (105, 25, 2, 'H05-STALE-PROOF: Scratched base rim', 'pending'),
         (106, 26, 6, 'H05-ESCALATE-PATH-PROOF: Blue cable tie near plug', 'pending'),
-        (107, 27, 5, 'H01-UNRECEIVED-PROOF: Missing custody receipt test', 'escalated')`
+        (107, 27, 5, 'H01-UNRECEIVED-PROOF: Missing custody receipt test', 'escalated'),
+        (108, 28, 1, 'DEF-006-STUDENT-PROOF: Name written on inside cover', 'escalated')`
     );
 
     await conn.query(
@@ -159,7 +161,8 @@ async function setup() {
         (104, 104, 6, 'Handover rollback verification thread for claim #104.'),
         (105, 105, 2, 'Initial message for stale status update verification.'),
         (106, 106, 6, 'Initial message for approved-escalated-handover path.'),
-        (107, 107, 5, 'Pending physical receipt at Security Desk.')`
+        (107, 107, 5, 'Pending physical receipt at Security Desk.'),
+        (108, 108, 1, 'DEF-006 student handover ticket prefix verification.')`
     );
   } finally {
     await conn.end();
