@@ -9,7 +9,14 @@ const mfaModel = require('../models/mfaModel');
 const { getConnection } = require('../models/connectionModel');
 const DatabaseSessionStore = require('../config/sessionStore');
 const { isAdmin, isGuest, isInstitutionalEmail, validatePasswordStrength, isValidEmailSyntax } = require('../config/roles');
-const { ANSWER_MATCH_THRESHOLD, calculateAnswerMatch, parseChallenges, calculateMultiAnswerMatch } = require('../services/answerMatch');
+const {
+    ANSWER_MATCH_THRESHOLD,
+    parseChallenges,
+    calculateStoredMultiAnswerMatch,
+    hashChallengeAnswer,
+    hashChallengeAnswers,
+    serializeChallenges
+} = require('../services/answerMatch');
 const { issueCode, verifyCode } = require('../services/mfa');
 const { sendMfaEnabledNotice, verifyEmailTransport } = require('../services/email');
 const { flagStaleItems } = require('../services/lifecycle');
@@ -529,6 +536,7 @@ const createItemReport = async (req, res) => {
     }));
 
     try {
+        secretAnswer = await hashChallengeAnswers(secretAnswer);
         const outcome = await runDeduplicatedReportInsert({
             req,
             userId: req.session.user.id,
@@ -634,11 +642,17 @@ const showItemDetails = async (req, res) => {
         if (user && claims.length > 0) {
             existingClaim = claims[0];
             if (answerMatchScore === null && existingClaim.proof_details && expectedAnswers.length > 0) {
-                const matchResult = calculateMultiAnswerMatch(existingClaim.proof_details, expectedAnswers);
-                answerMatchScore = matchResult.score;
+                const storedScoreMatch = String(existingClaim.proof_details).match(/^\[Match Score:\s*(\d+)%\]/);
+                if (storedScoreMatch) {
+                    answerMatchScore = Number(storedScoreMatch[1]);
+                } else {
+                    const matchResult = await calculateStoredMultiAnswerMatch(existingClaim.proof_details, expectedAnswers);
+                    answerMatchScore = matchResult.score;
+                }
             }
         }
 
+        delete item.secret_answer;
         res.render('postDetail', {
             item,
             itemImages,
@@ -665,7 +679,7 @@ const showItemDetails = async (req, res) => {
  * POST /items/:id/match-preview
  * Live Match Preview Endpoint
  * 
- * Invokes calculateMultiAnswerMatch() in real time as the claimant types their ownership proof.
+ * Compares claimant input with the stored ownership-answer hashes.
  * Returns the confidence score (0-100%) and threshold status to drive the dynamic SVG
  * radial progression circle on the item detail view (views/pages/postDetail.ejs).
  */
@@ -703,7 +717,7 @@ const previewOwnershipMatch = async (req, res) => {
         }
 
         // Calculate confidence score via the Campus Match Engine
-        const matchResult = calculateMultiAnswerMatch(userAnswers, expectedAnswers);
+        const matchResult = await calculateStoredMultiAnswerMatch(userAnswers, expectedAnswers);
         return res.json({
             hasChallenge: true,
             score: matchResult.score,
@@ -795,7 +809,7 @@ const createClaim = async (req, res) => {
             return res.redirect(`/items/${itemId}?error=${encodeURIComponent('Your answer must be 500 characters or fewer.')}${matchReturnQuery}`);
         }
 
-        const matchResult = calculateMultiAnswerMatch(claimantAnswers, expectedAnswers);
+        const matchResult = await calculateStoredMultiAnswerMatch(claimantAnswers, expectedAnswers);
         // Strict threshold on Found items; Advisory score on Lost items so finders can still chat with the owner
         if (!isLostReport && matchResult.hasChallenge && !matchResult.meetsThreshold) {
             req.session.answerMatchResult = { itemId, score: matchResult.score };
@@ -803,27 +817,27 @@ const createClaim = async (req, res) => {
             return res.redirect(`/items/${itemId}?error=${encodeURIComponent(`Your answer scored ${matchResult.score}%. A match of at least ${ANSWER_MATCH_THRESHOLD}% is required to file this claim.`)}${matchReturnQuery}`);
         }
 
-        // Format proof details for storage
+        // Separate private challenge responses from intentionally shareable proof_details and chat messages (H-11)
+        const claimHeading = isLostReport
+            ? `Found Item Claim Filed${matchResult.hasChallenge ? ` (Match Score: ${matchResult.score}%)` : ''}`
+            : `Ownership Claim Filed${matchResult.hasChallenge ? ` (Match Score: ${matchResult.score}%)` : ''}`;
         let proofDetailsToSave = '';
-        if (questions.length > 1) {
-            proofDetailsToSave = questions.map((q, idx) => `Q${idx + 1}: ${q}\nA: ${claimantAnswers[idx] || ''}`).join('\n\n');
+        let initialChatMessage = '';
+        if (matchResult.hasChallenge) {
+            const questionCount = questions.length;
+            proofDetailsToSave = `[Match Score: ${matchResult.score}%] Private verification challenge submitted (${questionCount} question${questionCount === 1 ? '' : 's'}; answers withheld from shared proof and chat).`;
+            initialChatMessage = `${claimHeading}:\nPrivate verification challenge answers were evaluated and withheld from chat.`;
         } else {
             proofDetailsToSave = claimantAnswers[0] || '';
-        }
-
-        if (matchResult.hasChallenge) {
-            proofDetailsToSave = `[Match Score: ${matchResult.score}%] ${proofDetailsToSave}`;
+            initialChatMessage = `${claimHeading}:\n"${proofDetailsToSave}"`;
         }
 
         // Insert into claims
         const [claimResult] = await claimModel.createClaimQuery2([itemId, req.session.user.id, proofDetailsToSave], []);
         const claimId = claimResult.insertId;
 
-        // Automatically start the communication thread in claim_messages
-        const claimHeading = isLostReport
-            ? `Found Item Claim Filed${matchResult.hasChallenge ? ` (Match Score: ${matchResult.score}%)` : ''}`
-            : `Ownership Claim Filed${matchResult.hasChallenge ? ` (Match Score: ${matchResult.score}%)` : ''}`;
-        await claimModel.createClaimQuery3([claimId, req.session.user.id, `${claimHeading}:\n"${proofDetailsToSave}"`], []);
+        // Automatically start the communication thread in claim_messages without leaking private answers
+        await claimModel.createClaimQuery3([claimId, req.session.user.id, initialChatMessage], []);
 
         req.session.answerMatchResult = { itemId, score: matchResult.score };
         invalidateUnreadCache([item.user_id, req.session.user.id], { includeAdmins: true });
@@ -1148,9 +1162,11 @@ const showEditItemForm = async (req, res) => {
         for (let i = 0; i < maxPairs; i++) {
             challengePairs.push({
                 question: challengeQuestions[i] || '',
-                answer: challengeAnswers[i] || ''
+                answer: '',
+                hasStoredAnswer: Boolean(challengeAnswers[i])
             });
         }
+        delete item.secret_answer;
         res.render('editReport', {
             item,
             itemImages,
@@ -1187,11 +1203,29 @@ const updateItemReport = async (req, res) => {
         return res.redirect(`/items/${itemId}/edit?error=${encodeURIComponent('Please provide an item title, campus location, and description.')}`);
     }
 
+    let item;
+    try {
+        const [rows] = await itemReportModel.updateItemReport([itemId], []);
+        if (rows.length === 0) {
+            await removeUploadedFiles(uploadedFiles);
+            return res.redirect(isAdmin(user) ? '/admin/reports?error=Report not found.' : '/dashboard?error=Report not found.');
+        }
+        item = rows[0];
+        if (!isAdmin(user) && item.user_id !== user.id) {
+            await removeUploadedFiles(uploadedFiles);
+            return res.redirect(`/items/${itemId}?error=Unauthorized to edit this report.`);
+        }
+    } catch (err) {
+        console.error('Error loading report before edit:', err);
+        await removeUploadedFiles(uploadedFiles);
+        return res.redirect(`/items/${itemId}/edit?error=Failed to load report.`);
+    }
+
     const verificationPairs = extractVerificationPairs(req.body);
-    const hasIncompletePair = verificationPairs.some((p) => !p.question || !p.answer);
+    const hasIncompletePair = verificationPairs.some((p) => !p.question);
     if (hasIncompletePair) {
         await removeUploadedFiles(uploadedFiles);
-        return res.redirect(`/items/${itemId}/edit?error=${encodeURIComponent('Enter both the ownership question and its private correct answer, or leave both blank.')}`);
+        return res.redirect(`/items/${itemId}/edit?error=${encodeURIComponent('Enter an ownership question and its private correct answer, or leave both blank. A saved answer may be left blank to keep it.')}`);
     }
     if (verificationPairs.length > 5) {
         await removeUploadedFiles(uploadedFiles);
@@ -1203,15 +1237,33 @@ const updateItemReport = async (req, res) => {
         return res.redirect(`/items/${itemId}/edit?error=${encodeURIComponent('The ownership question and answer must each be 500 characters or fewer.')}`);
     }
 
-    let secretChallenge = null;
-    let secretAnswer = null;
-    if (verificationPairs.length === 1) {
-        secretChallenge = verificationPairs[0].question;
-        secretAnswer = verificationPairs[0].answer;
-    } else if (verificationPairs.length > 1) {
-        secretChallenge = JSON.stringify(verificationPairs.map((p) => p.question));
-        secretAnswer = JSON.stringify(verificationPairs.map((p) => p.answer));
+    const existingChallenges = parseChallenges(item.secret_challenge);
+    const existingAnswers = parseChallenges(item.secret_answer);
+    const usedExistingAnswers = new Set();
+    const storedAnswers = [];
+    try {
+        for (const pair of verificationPairs) {
+            let answer = pair.answer;
+            if (!answer) {
+                const existingIndex = existingChallenges.findIndex((question, index) => (
+                    question === pair.question && !usedExistingAnswers.has(index) && existingAnswers[index]
+                ));
+                if (existingIndex < 0) {
+                    await removeUploadedFiles(uploadedFiles);
+                    return res.redirect(`/items/${itemId}/edit?error=${encodeURIComponent('Enter a private correct answer for each new ownership question.')}`);
+                }
+                usedExistingAnswers.add(existingIndex);
+                answer = existingAnswers[existingIndex];
+            }
+            storedAnswers.push(await hashChallengeAnswer(answer));
+        }
+    } catch (err) {
+        console.error('Failed to hash ownership challenge answers:', err);
+        await removeUploadedFiles(uploadedFiles);
+        return res.redirect(`/items/${itemId}/edit?error=Failed to secure ownership answers.`);
     }
+    const secretChallenge = serializeChallenges(verificationPairs.map((pair) => pair.question));
+    const secretAnswer = serializeChallenges(storedAnswers);
 
     const imagePaths = uploadedFiles.map((file) => ({
         path: `/uploads/${file.filename}`,
@@ -1219,18 +1271,6 @@ const updateItemReport = async (req, res) => {
     }));
 
     try {
-        const [rows] = await itemReportModel.updateItemReport([itemId], []);
-        if (rows.length === 0) {
-            await removeUploadedFiles(uploadedFiles);
-            return res.redirect(isAdmin(user) ? '/admin/reports?error=Report not found.' : '/dashboard?error=Report not found.');
-        }
-        const item = rows[0];
-
-        if (!isAdmin(user) && item.user_id !== user.id) {
-            await removeUploadedFiles(uploadedFiles);
-            return res.redirect(`/items/${itemId}?error=Unauthorized to edit this report.`);
-        }
-
         const [existingImages] = await itemReportModel.showItemReportImages([itemId], []);
         const rawRemoveIds = req.body.remove_image_ids;
         const requestedRemoveIds = (Array.isArray(rawRemoveIds) ? rawRemoveIds : (rawRemoveIds ? [rawRemoveIds] : []))
@@ -1258,12 +1298,6 @@ const updateItemReport = async (req, res) => {
             && !item.custody_received_at
         ) ? requestedCustody : null;
 
-        const existingChallenges = parseChallenges(item.secret_challenge);
-        const existingAnswers = parseChallenges(item.secret_answer);
-        const existingPairs = Array.from({ length: Math.max(existingChallenges.length, existingAnswers.length) }, (_, index) => ({
-            question: existingChallenges[index] || '',
-            answer: existingAnswers[index] || ''
-        }));
         const normalizeReportText = (value) => (typeof value === 'string' ? value.replace(/\r\n?/g, '\n').trim() : '');
         const hasChanges = (
             itemName !== normalizeReportText(item.item_name)
@@ -1271,7 +1305,8 @@ const updateItemReport = async (req, res) => {
             || description !== normalizeReportText(item.description)
             || finalStatus !== normalizeReportText(item.status || 'active')
             || location !== normalizeReportText(item.location_found_lost)
-            || JSON.stringify(verificationPairs) !== JSON.stringify(existingPairs)
+            || secretChallenge !== (item.secret_challenge || null)
+            || secretAnswer !== (item.secret_answer || null)
             || (custodyMode !== null && custodyMode !== item.custody_mode)
             || validRemoveIds.length > 0
             || uploadedFiles.length > 0
@@ -2102,6 +2137,7 @@ const createAdminItemReport = async (req, res) => {
     }));
 
     try {
+        secretAnswer = await hashChallengeAnswers(secretAnswer);
         const outcome = await runDeduplicatedReportInsert({
             req,
             userId: user.id,

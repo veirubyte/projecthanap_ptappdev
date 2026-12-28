@@ -118,6 +118,32 @@ async function autoMigrate() {
       const [itemReportCols] = await connection.query('DESCRIBE item_reports');
       const itemReportColNames = itemReportCols.map(c => c.Field);
 
+      // Widen secret_challenge and secret_answer to TEXT before storing serialized hashes
+      // (5 serialized scrypt hashes = 581 chars, exceeding VARCHAR(500)).
+      const adequateTextTypes = new Set(['text', 'mediumtext', 'longtext']);
+      for (const colName of ['secret_challenge', 'secret_answer']) {
+        const col = itemReportCols.find((c) => c.Field === colName);
+        if (!col) continue;
+        const baseType = String(col.Type || '').trim().toLowerCase().split(/[\s(]/)[0];
+        if (!adequateTextTypes.has(baseType)) {
+          console.log(`[MIGRATION] Widening ${colName} (${col.Type}) to TEXT in item_reports...`);
+          await connection.query(`ALTER TABLE \`item_reports\` MODIFY COLUMN \`${colName}\` TEXT NULL`);
+        }
+      }
+
+      // Ensure MySQL status ENUMs match supabase_schema.sql parity (include 'returned')
+      const itemStatusCol = itemReportCols.find((c) => c.Field === 'status');
+      if (itemStatusCol && /^enum\(/i.test(String(itemStatusCol.Type || '')) && !/'returned'/i.test(String(itemStatusCol.Type))) {
+        console.log("[MIGRATION] Adding 'returned' to item_reports.status ENUM...");
+        await connection.query("ALTER TABLE `item_reports` MODIFY COLUMN `status` enum('active','claimed','returned','archived','pending_review') DEFAULT 'active'");
+      }
+      const [claimCols] = await connection.query('DESCRIBE claims');
+      const claimStatusCol = claimCols.find((c) => c.Field === 'status');
+      if (claimStatusCol && /^enum\(/i.test(String(claimStatusCol.Type || '')) && !/'returned'/i.test(String(claimStatusCol.Type))) {
+        console.log("[MIGRATION] Adding 'returned' to claims.status ENUM...");
+        await connection.query("ALTER TABLE `claims` MODIFY COLUMN `status` enum('pending','approved','rejected','escalated','returned') DEFAULT 'pending'");
+      }
+
       if (!itemReportColNames.includes('custody_received_at')) {
         console.log('[MIGRATION] Adding custody_received_at to item_reports...');
         await connection.query('ALTER TABLE `item_reports` ADD COLUMN `custody_received_at` timestamp NULL DEFAULT NULL AFTER `secret_answer`');
