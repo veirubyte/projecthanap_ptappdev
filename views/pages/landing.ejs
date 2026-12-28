@@ -268,7 +268,7 @@
         
         <!-- Floating Beacon / Optical Lens Orb -->
         <div class="flex items-center justify-center mb-6 sm:mb-8">
-          <a href="/login" aria-label="Enter Project HANAP Portal via central sensor" class="group relative w-28 h-28 sm:w-36 sm:h-36 rounded-full backdrop-blur-2xl bg-gradient-to-tr from-white/90 via-white/60 to-blue-100/50 shadow-xl border border-blue-200/60 flex items-center justify-center cursor-pointer transition-all duration-700 hover:scale-105 active:scale-95 focus:outline-none" id="lens-trigger">
+          <a href="/login" aria-label="Enter Project HANAP Portal via central sensor" class="group relative w-28 h-28 sm:w-36 sm:h-36 rounded-full backdrop-blur-2xl bg-gradient-to-tr from-white/90 via-white/60 to-blue-100/50 shadow-xl border border-blue-200/60 flex items-center justify-center cursor-pointer transition-all duration-700 hover:scale-105 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 focus-visible:ring-2 focus-visible:ring-blue-600" id="lens-trigger">
             <div class="absolute inset-0 rounded-full bg-gradient-to-b from-white/90 via-transparent to-[#09436b]/10 opacity-70 pointer-events-none"></div>
             <!-- Reticle Ticks -->
             <div class="absolute top-2 w-1.5 h-1.5 rounded-full bg-[#0058be] shadow-sm"></div>
@@ -279,7 +279,7 @@
             <div class="absolute inset-x-4 top-1/2 h-[1px] bg-gradient-to-r from-transparent via-[#09436b]/20 to-transparent pointer-events-none"></div>
             <div class="absolute inset-y-4 left-1/2 w-[1px] bg-gradient-to-b from-transparent via-[#09436b]/20 to-transparent pointer-events-none"></div>
             <!-- Inner Concentric Orbit Core -->
-            <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white/70 backdrop-blur-md shadow-inner flex items-center justify-center relative overflow-hidden group-hover:scale-105 transition-transform duration-500">
+            <div aria-hidden="true" class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white/70 backdrop-blur-md shadow-inner flex items-center justify-center relative overflow-hidden group-hover:scale-105 transition-transform duration-500">
               <div class="absolute inset-0 rounded-full bg-gradient-to-tr from-[#0058be]/10 via-transparent to-[#09436b]/15 animate-spin landing-orbit"></div>
               <div class="relative z-10 flex flex-col items-center justify-center text-[#09436b] group-hover:text-[#0058be] transition-colors duration-300">
                 <div class="relative flex items-center justify-center">

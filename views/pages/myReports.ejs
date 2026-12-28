@@ -90,7 +90,7 @@
                     </span>
                   </div>
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase <%= (r.status === 'claimed' || r.status === 'returned') ? 'bg-slate-100 text-slate-700' : 'bg-emerald-50 text-emerald-800' %>">
-                    <%= r.status %>
+                    <%= r.status === 'pending_review' ? 'Pending Review' : r.status %>
                   </span>
                 </div>
 
@@ -135,7 +135,7 @@
                     <% if (typeof csrfToken !== 'undefined' && csrfToken) { %>
                       <input type="hidden" name="_csrf" value="<%= csrfToken %>"/>
                     <% } %>
-                    <button type="submit" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 transition" title="Delete report">
+                    <button type="submit" class="p-1 rounded-lg text-slate-400 hover:text-rose-600 transition" title="Delete report" aria-label="Delete report">
                       <span class="material-symbols-outlined text-base">delete</span>
                     </button>
                   </form>

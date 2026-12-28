@@ -61,7 +61,7 @@
           
           <!-- Left: Back Button + Thumbnail + Verified Meta -->
           <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
-            <a class="w-9 h-9 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-primary dark:text-slate-300 dark:hover:text-sky-300 hover:bg-white/80 dark:hover:bg-slate-800 border border-slate-200/50 dark:border-slate-700 transition-all shrink-0" href="<%= safeUserIsAdmin ? '/admin/dashboard' : '/claims' %>" title="<%= safeUserIsAdmin ? 'Back to admin dashboard' : 'Back to claims' %>">
+            <a class="w-9 h-9 rounded-xl flex items-center justify-center text-on-surface-variant hover:text-primary dark:text-slate-300 dark:hover:text-sky-300 hover:bg-white/80 dark:hover:bg-slate-800 border border-slate-200/50 dark:border-slate-700 transition-all shrink-0" href="<%= safeUserIsAdmin ? '/admin/dashboard' : '/claims' %>" title="<%= safeUserIsAdmin ? 'Back to admin dashboard' : 'Back to claims' %>" aria-label="<%= safeUserIsAdmin ? 'Back to admin dashboard' : 'Back to claims' %>">
               <span class="material-symbols-outlined text-[20px]">arrow_back</span>
             </a>
             <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-tr from-sky-50 to-blue-100/80 dark:from-slate-800 dark:to-slate-700 border border-blue-200/70 dark:border-slate-600 flex items-center justify-center shrink-0 shadow-xs text-primary dark:text-sky-300 overflow-hidden">
@@ -73,9 +73,9 @@
             </div>
             <div class="flex flex-col min-w-0 flex-1">
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-[15px] sm:text-[17px] text-on-surface font-bold max-w-[160px] sm:max-w-xs md:max-w-md truncate leading-tight tracking-tight">
+                <h1 class="text-[15px] sm:text-[17px] text-on-surface font-bold max-w-[160px] sm:max-w-xs md:max-w-md truncate leading-tight tracking-tight">
                   <%= claim.item_name %>
-                </span>
+                </h1>
                 <% if (claim.status === 'returned') { %>
                   <span data-claim-status="returned" class="claim-status-badge inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 border border-emerald-400/40 shadow-[0_0_12px_rgba(16,185,129,0.25)] text-[11px] font-semibold leading-none">
                     <span class="material-symbols-outlined text-[13px] font-bold">check_circle</span>
@@ -302,6 +302,7 @@
             </button>
 
             <!-- Input 'Type a message...' -->
+            <label for="messageInput" class="sr-only">Message</label>
             <input 
               autocomplete="off" 
               class="flex-1 bg-transparent border-0 text-slate-800 placeholder:text-slate-400 text-xs sm:text-sm focus:ring-0 focus:outline-none px-2 py-1" 
@@ -330,7 +331,7 @@
         <span class="font-semibold text-primary dark:text-sky-300">Project HANAP</span>
         <span>— Camarines Sur Polytechnic Colleges</span>
       </div>
-      <div class="text-[12px] text-slate-400">© 2026 CSPC Student Council &amp; IT Services</div>
+      <div class="text-[12px] text-slate-600 dark:text-slate-300">© 2026 CSPC Student Council &amp; IT Services</div>
     </div>
   </footer>
 

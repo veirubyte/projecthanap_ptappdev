@@ -176,8 +176,9 @@ async function ensureStaleItemsSwept() {
 function tokenizeMatchText(value) {
     if (typeof value !== 'string') return [];
     return value
+        .normalize('NFKC')
         .toLowerCase()
-        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
         .split(/\s+/)
         .filter((token) => token.length >= 3);
 }

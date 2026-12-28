@@ -102,6 +102,8 @@
     <!-- Main Dashboard Content Area -->
     <div class="min-w-0 flex-1 w-full flex flex-col gap-6">
 
+    <h1 class="sr-only">Security Admin Dashboard</h1>
+
     <!-- 4 Glowing Admin Glass Bento KPI Tiles (from ZIP 1) -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       
@@ -135,7 +137,7 @@
           <span class="material-symbols-outlined text-[17px] sm:text-[19px] text-error/70 dark:text-rose-400/80 group-hover:text-error dark:group-hover:text-rose-300 transition-colors">warning</span>
         </div>
         <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-error dark:text-rose-400"><%= safeDisputes %></div>
-        <div class="text-[10px] sm:text-[11px] font-semibold text-on-surface-variant mt-1 uppercase tracking-wider truncate">Frozen Dispute</div>
+        <div class="text-[10px] sm:text-[11px] font-semibold text-on-surface-variant mt-1 uppercase tracking-wider truncate">Disputed Claims</div>
       </div>
 
       <!-- Tile 4: Overdue Archive -->
@@ -153,19 +155,19 @@
     <section class="bg-white/70 backdrop-blur-2xl border border-white/80 rounded-2xl overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.02]">
       <!-- Tabs Bar -->
       <div class="flex flex-wrap sm:flex-nowrap items-center border-b border-white/80 dark:border-slate-700/70 px-3 sm:px-6 pt-3.5 gap-x-3 gap-y-1 sm:gap-6 bg-white/40 overflow-x-auto whitespace-nowrap hanap-hide-scrollbar" role="tablist" aria-label="Security dashboard tabs">
-        <button id="tab-btn-posted" data-tab="posted" class="shrink-0 pb-3 text-xs font-medium text-on-surface-variant hover:text-on-surface dark:!text-slate-300 dark:hover:!text-white transition-colors flex items-center gap-1.5 cursor-pointer" type="button" aria-selected="false">
+        <button id="tab-btn-posted" data-tab="posted" role="tab" class="shrink-0 pb-3 text-xs font-medium text-on-surface-variant hover:text-on-surface dark:!text-slate-300 dark:hover:!text-white transition-colors flex items-center gap-1.5 cursor-pointer" type="button" aria-selected="false">
           <span>Posted Items</span>
           <span class="px-1.5 py-0.2 bg-slate-200/60 text-on-surface-variant dark:bg-slate-700/80 dark:!text-slate-200 text-[10px] rounded-full font-semibold"><%= safePostedItems.length %></span>
         </button>
-        <button id="tab-btn-guest" data-tab="guest" class="shrink-0 pb-3 text-xs font-bold text-primary dark:text-sky-300 border-b-2 border-primary dark:border-sky-400 -mb-px flex items-center gap-1.5 cursor-pointer" type="button" aria-selected="true">
+        <button id="tab-btn-guest" data-tab="guest" role="tab" class="shrink-0 pb-3 text-xs font-bold text-primary dark:text-sky-300 border-b-2 border-primary dark:border-sky-400 -mb-px flex items-center gap-1.5 cursor-pointer" type="button" aria-selected="true">
           <span>Guest Claims</span>
           <span class="px-1.5 py-0.2 bg-primary/10 text-primary dark:bg-sky-900/60 dark:!text-sky-200 text-[10px] rounded-full font-semibold"><%= safeGuestList.length %></span>
         </button>
-        <button id="tab-btn-disputes" data-tab="disputes" class="shrink-0 pb-3 text-xs font-medium text-on-surface-variant hover:text-on-surface dark:!text-slate-300 dark:hover:!text-white transition-colors flex items-center gap-1.5 cursor-pointer" type="button" aria-selected="false">
+        <button id="tab-btn-disputes" data-tab="disputes" role="tab" class="shrink-0 pb-3 text-xs font-medium text-on-surface-variant hover:text-on-surface dark:!text-slate-300 dark:hover:!text-white transition-colors flex items-center gap-1.5 cursor-pointer" type="button" aria-selected="false">
           <span>Disputes</span>
           <span class="px-1.5 py-0.2 bg-slate-200/60 text-on-surface-variant dark:bg-slate-700/80 dark:!text-slate-200 text-[10px] rounded-full font-semibold"><%= safeDisputeList.length %></span>
         </button>
-        <button id="tab-btn-surrendered" data-tab="surrendered" class="shrink-0 pb-3 text-xs font-medium text-on-surface-variant hover:text-on-surface dark:!text-slate-300 dark:hover:!text-white transition-colors flex items-center gap-1.5 cursor-pointer" type="button" aria-selected="false">
+        <button id="tab-btn-surrendered" data-tab="surrendered" role="tab" class="shrink-0 pb-3 text-xs font-medium text-on-surface-variant hover:text-on-surface dark:!text-slate-300 dark:hover:!text-white transition-colors flex items-center gap-1.5 cursor-pointer" type="button" aria-selected="false">
           <span>Surrendered</span>
           <span class="px-1.5 py-0.2 bg-slate-200/60 text-on-surface-variant dark:bg-slate-700/80 dark:!text-slate-200 text-[10px] rounded-full font-semibold"><%= safeVaultedList.length %></span>
         </button>
@@ -194,7 +196,7 @@
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="font-bold text-sm text-on-surface truncate"><%= item.item_name %></span>
                     <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full <%= item.report_type === 'found' ? 'bg-teal-100 text-teal-800 dark:bg-teal-950/70 dark:text-teal-200 dark:border dark:border-teal-800/60' : 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-200 dark:border dark:border-rose-800/60' %>"><%= item.report_type %></span>
-                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:!text-slate-300 capitalize"><%= item.status %></span>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:!text-slate-300 capitalize"><%= item.status === 'pending_review' ? 'Pending Review' : item.status %></span>
                   </div>
                   <div class="text-xs text-on-surface-variant mt-1"><%= item.location_found_lost %> · Reported by <%= item.reporter_name %></div>
                 </div>
@@ -238,7 +240,8 @@
                 </div>
               </div>
               <a class="shrink-0 self-end sm:self-center inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-gradient-to-r from-primary to-secondary hover:from-primary-container hover:to-secondary-container text-white text-xs font-semibold rounded-lg shadow-sm shadow-primary/25 hover:shadow transition-all" href="/admin/handover/<%= c.id %>">
-                <span>Handover -&gt;</span>
+                <span>Open Handover</span>
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
               </a>
             </div>
           <% }) %>
@@ -342,14 +345,18 @@
           <p class="text-xs text-on-surface-variant mt-1">Add the same details and private ownership check used for campus found-item reports.</p>
           <p class="text-[11px] text-on-surface-variant mt-1">The ownership question and answer are optional, but provide both together. The answer stays private and is used to verify claimant responses.</p>
         </div>
-        <input class="w-full h-10 px-3.5 text-xs bg-white/60 border border-white/80 rounded-xl text-on-surface placeholder:text-on-surface-variant/70 dark:placeholder:text-slate-400 focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all" name="item_name" placeholder="Item name" maxlength="100" required type="text"/>
-        <select class="w-full h-10 px-3.5 text-xs bg-white/60 border border-white/80 rounded-xl text-on-surface focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all" name="category" required>
+        <label class="sr-only" for="adminLogItemName">Item name</label>
+        <input id="adminLogItemName" class="w-full h-10 px-3.5 text-xs bg-white/60 border border-white/80 rounded-xl text-on-surface placeholder:text-on-surface-variant/70 dark:placeholder:text-slate-400 focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all" name="item_name" placeholder="Item name" maxlength="100" required type="text"/>
+        <label class="sr-only" for="adminLogCategory">Category</label>
+        <select id="adminLogCategory" class="w-full h-10 px-3.5 text-xs bg-white/60 border border-white/80 rounded-xl text-on-surface focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all" name="category" required>
           <% (typeof categories !== 'undefined' ? categories : ['Electronics', 'Keys & Lanyards', 'IDs & Cards', 'Bags & Wallets', 'Tumblers & Bottles', 'Books & Documents', 'Clothing & Accessories', 'Other']).forEach(category => { %>
             <option value="<%= category %>"><%= category %></option>
           <% }) %>
         </select>
-        <input class="w-full h-10 px-3.5 text-xs bg-white/60 border border-white/80 rounded-xl text-on-surface placeholder:text-on-surface-variant/70 dark:placeholder:text-slate-400 focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all" name="location_found_lost" placeholder="Location found" maxlength="255" required type="text"/>
-        <textarea class="w-full min-h-20 px-3.5 py-2.5 text-xs bg-white/60 border border-white/80 rounded-xl text-on-surface placeholder:text-on-surface-variant/70 dark:placeholder:text-slate-400 focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all sm:col-span-2 lg:col-span-3" name="description" placeholder="Description, distinguishing marks, and other details" required></textarea>
+        <label class="sr-only" for="adminLogLocation">Location found</label>
+        <input id="adminLogLocation" class="w-full h-10 px-3.5 text-xs bg-white/60 border border-white/80 rounded-xl text-on-surface placeholder:text-on-surface-variant/70 dark:placeholder:text-slate-400 focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all" name="location_found_lost" placeholder="Location found" maxlength="255" required type="text"/>
+        <label class="sr-only" for="adminLogDescription">Description</label>
+        <textarea id="adminLogDescription" class="w-full min-h-20 px-3.5 py-2.5 text-xs bg-white/60 border border-white/80 rounded-xl text-on-surface placeholder:text-on-surface-variant/70 dark:placeholder:text-slate-400 focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all sm:col-span-2 lg:col-span-3" name="description" placeholder="Description, distinguishing marks, and other details" required></textarea>
         <label class="flex flex-col gap-1.5 text-xs font-semibold text-on-surface-variant">
           Photos (up to 6, 5 MB max each)
           <input id="adminPhotoInput" class="w-full text-xs font-normal" accept="image/jpeg,image/png,image/webp" name="photos" type="file" multiple/>
@@ -387,7 +394,7 @@
         <span class="font-semibold text-primary dark:text-sky-300">Project HANAP</span>
         <span>— Camarines Sur Polytechnic Colleges Security Administration</span>
       </div>
-      <div class="text-[12px] text-slate-400">© 2026 CSPC Campus Care &amp; Security Network</div>
+      <div class="text-[12px] text-slate-600 dark:text-slate-300">© 2026 CSPC Campus Care &amp; Security Network</div>
     </div>
   </footer>
 

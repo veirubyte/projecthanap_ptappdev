@@ -246,11 +246,11 @@
 
             <!-- Segmented Category Pill Toggle -->
             <div class="inline-flex p-1 bg-slate-100/90 backdrop-blur-md rounded-full border border-slate-200/70 shadow-inner shrink-0 self-start sm:self-auto" role="tablist" aria-label="Login Category">
-              <button class="px-4 py-1.5 text-xs font-semibold rounded-full transition-all cursor-pointer flex items-center gap-1.5 <%= (typeof category !== 'undefined' && category === 'guest') ? 'text-slate-500 hover:text-slate-900' : 'bg-white text-[#2B5B84] shadow-sm' %>" id="tab-institution" data-login-category="institution" type="button" role="tab" aria-selected="<%= (typeof category === 'undefined' || category !== 'guest') %>">
+              <button class="px-4 py-1.5 text-xs font-semibold rounded-full transition-all cursor-pointer flex items-center gap-1.5 <%= (typeof category !== 'undefined' && category === 'guest') ? 'text-slate-700 hover:text-slate-900' : 'bg-white text-[#2B5B84] shadow-sm' %>" id="tab-institution" data-login-category="institution" type="button" role="tab" aria-selected="<%= (typeof category === 'undefined' || category !== 'guest') %>">
                 <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
                 <span>Institution</span>
               </button>
-              <button class="px-4 py-1.5 text-xs font-semibold rounded-full transition-all cursor-pointer flex items-center gap-1.5 <%= (typeof category !== 'undefined' && category === 'guest') ? 'bg-white text-[#2B5B84] shadow-sm' : 'text-slate-500 hover:text-slate-900' %>" id="tab-guest" data-login-category="guest" type="button" role="tab" aria-selected="<%= (typeof category !== 'undefined' && category === 'guest') %>">
+              <button class="px-4 py-1.5 text-xs font-semibold rounded-full transition-all cursor-pointer flex items-center gap-1.5 <%= (typeof category !== 'undefined' && category === 'guest') ? 'bg-white text-[#2B5B84] shadow-sm' : 'text-slate-700 hover:text-slate-900' %>" id="tab-guest" data-login-category="guest" type="button" role="tab" aria-selected="<%= (typeof category !== 'undefined' && category === 'guest') %>">
                 <i data-lucide="user" class="w-3.5 h-3.5"></i>
                 <span>Guest</span>
               </button>
@@ -392,7 +392,7 @@
                 formnovalidate 
                 class="w-full py-2 text-xs font-bold text-[#2B5B84] hover:text-[#0058be] hover:underline disabled:text-slate-400 disabled:no-underline cursor-pointer transition flex items-center justify-center gap-1.5">
                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                <span id="mfaResendLabel">Didn't receive the code? Resend authentication</span>
+                <span id="mfaResendLabel">Didn't receive the code? Resend verification code</span>
               </button>
             </form>
             <p class="text-center text-[11px] text-slate-500" id="mfaCountdown" data-cooldown-seconds="<%= typeof mfaCooldownSeconds === 'number' ? mfaCooldownSeconds : 0 %>" aria-live="polite"></p>
@@ -484,7 +484,7 @@
           <div class="pt-1">
             <div class="relative flex items-center justify-center">
               <span class="absolute inset-x-0 border-t border-slate-200"></span>
-              <span class="relative bg-white/80 px-3 text-[11px] font-medium text-slate-400">OR CONTINUE WITH</span>
+              <span class="relative bg-white/80 px-3 text-[11px] font-medium text-slate-600">OR CONTINUE WITH</span>
             </div>
             <a
               id="googleLoginButton"
@@ -551,7 +551,7 @@
       if (cat === 'institution') {
         tabInst.className = 'px-4 py-1.5 text-xs font-semibold rounded-full bg-white text-[#2B5B84] shadow-sm transition-all cursor-pointer';
         tabInst.setAttribute('aria-selected', 'true');
-        tabGuest.className = 'px-4 py-1.5 text-xs font-semibold rounded-full text-slate-500 hover:text-slate-900 transition-all cursor-pointer';
+        tabGuest.className = 'px-4 py-1.5 text-xs font-semibold rounded-full text-slate-700 hover:text-slate-900 transition-all cursor-pointer flex items-center gap-1.5';
         tabGuest.setAttribute('aria-selected', 'false');
 
         heading.textContent = 'Institutional Login';
@@ -564,7 +564,7 @@
       } else {
         tabGuest.className = 'px-4 py-1.5 text-xs font-semibold rounded-full bg-white text-[#2B5B84] shadow-sm transition-all cursor-pointer';
         tabGuest.setAttribute('aria-selected', 'true');
-        tabInst.className = 'px-4 py-1.5 text-xs font-semibold rounded-full text-slate-500 hover:text-slate-900 transition-all cursor-pointer';
+        tabInst.className = 'px-4 py-1.5 text-xs font-semibold rounded-full text-slate-700 hover:text-slate-900 transition-all cursor-pointer flex items-center gap-1.5';
         tabInst.setAttribute('aria-selected', 'false');
 
         heading.textContent = 'Guest Login';
@@ -813,7 +813,7 @@
       let secondsRemaining = Number.isFinite(cooldownSeconds) ? Math.max(0, cooldownSeconds) : 0;
       const updateMfaCountdown = () => {
         resendButton.disabled = secondsRemaining > 0;
-        resendLabel.textContent = "Didn't receive the code? Resend authentication";
+        resendLabel.textContent = "Didn't receive the code? Resend verification code";
         mfaCountdown.textContent = secondsRemaining > 0
           ? `You can request another code in ${secondsRemaining} seconds.`
           : 'You can request another code now.';

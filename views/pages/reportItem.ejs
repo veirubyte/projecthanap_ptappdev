@@ -68,13 +68,13 @@
             <% } else { %>
               <div
                 class="inline-flex p-1 sm:p-1.5 bg-white/80 backdrop-blur-xl border border-white/90 rounded-full mb-3 shadow-[0_8px_20px_rgba(0,0,0,0.04),inset_0_1px_2px_rgba(255,255,255,0.8)] max-w-full overflow-x-auto hanap-hide-scrollbar"
-                id="reportModeToggle" role="tablist">
-                <button type="button" id="tabLostBtn" onclick="switchReportType('lost')"
+                id="reportModeToggle" role="tablist" aria-label="Report type">
+                <button type="button" role="tab" aria-selected="<%= typeof initialType === 'undefined' || initialType !== 'found' %>" id="tabLostBtn" onclick="switchReportType('lost')"
                   class="px-3.5 sm:px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap <%= (typeof initialType === 'undefined' || initialType !== 'found') ? 'bg-gradient-to-r from-rose-600 to-rose-700 text-white shadow-[0_4px_14px_rgba(225,29,72,0.35)]' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50' %>">
                   <i data-lucide="search" class="w-3.5 h-3.5"></i>
                   <span>I Lost Something</span>
                 </button>
-                <button type="button" id="tabFoundBtn" onclick="switchReportType('found')"
+                <button type="button" role="tab" aria-selected="<%= typeof initialType !== 'undefined' && initialType === 'found' %>" id="tabFoundBtn" onclick="switchReportType('found')"
                   class="px-3.5 sm:px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap <%= (typeof initialType !== 'undefined' && initialType === 'found') ? 'bg-gradient-to-r from-[#2B5B84] to-[#1E40AF] text-white shadow-[0_4px_14px_rgba(43,91,132,0.35)]' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50' %>">
                   <i data-lucide="package-search" class="w-3.5 h-3.5"></i>
                   <span>I Found Something</span>
@@ -85,7 +85,7 @@
                   <%= (user && user.role==='guest' ) ? 'Report a Lost Item' : ((typeof initialType !=='undefined' &&
                     initialType==='found' ) ? 'Report a Found Item' : 'Report a Lost Item' ) %>
                 </h1>
-                <p class="text-xs text-slate-500 mt-1 max-w-md" id="formSubheading">
+                <p class="text-xs text-slate-600 mt-1 max-w-md" id="formSubheading">
                   <%= (user && user.role==='guest' )
                     ? 'Describe your missing belonging accurately to facilitate campus matching and security identification.'
                     : ((typeof initialType !=='undefined' && initialType==='found' )
@@ -254,13 +254,13 @@
                     </div>
                     <input
                       class="ownership-challenge-input w-full h-11 px-3.5 rounded-xl border border-slate-200/90 bg-white text-slate-900 text-sm focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 outline-none transition-all shadow-2xs"
-                      id="verificationChallenge_0" name="secret_challenges[]"
+                      id="verificationChallenge_0" name="secret_challenges[]" aria-label="Ownership question 1"
                       placeholder="e.g. What specific pin, keychain, or sticker is attached to it?" maxlength="500"
                       type="text" />
                     <div class="relative flex items-center">
                       <input
                         class="ownership-answer-input w-full h-11 pl-3.5 pr-11 rounded-xl border border-slate-200/90 bg-white text-slate-900 text-sm focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 outline-none transition-all shadow-2xs"
-                        id="verificationAnswer_0" name="secret_answers[]"
+                        id="verificationAnswer_0" name="secret_answers[]" aria-label="Private answer for question 1"
                         placeholder="Private correct answer (never shown to claimants)" maxlength="500" type="password"
                         autocomplete="off" />
                       <button type="button"
@@ -855,13 +855,13 @@
           </div>
           <input
             class="ownership-challenge-input w-full h-11 px-3.5 rounded-xl border border-slate-200/90 bg-white text-slate-900 text-sm focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 outline-none transition-all shadow-2xs"
-            name="secret_challenges[]"
+            name="secret_challenges[]" aria-label="Ownership question ${currentCount + 1}"
             placeholder="e.g. What specific pin, keychain, or sticker is attached to it?" maxlength="500"
             type="text" />
           <div class="relative flex items-center">
             <input
               class="ownership-answer-input w-full h-11 pl-3.5 pr-11 rounded-xl border border-slate-200/90 bg-white text-slate-900 text-sm focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 outline-none transition-all shadow-2xs"
-              name="secret_answers[]"
+              name="secret_answers[]" aria-label="Private answer for question ${currentCount + 1}"
               placeholder="Private correct answer (never shown to claimants)" maxlength="500" type="password"
               autocomplete="off" />
             <button type="button" class="toggle-answer-btn absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-500/30 transition-colors z-10" aria-label="Toggle answer visibility">
@@ -1024,13 +1024,25 @@
           reportForm.action = `/items/report?type=${type === 'found' ? 'found' : 'lost'}`;
         }
         if (type === 'lost') {
-          if (lostBtn) lostBtn.className = "px-3.5 sm:px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap bg-gradient-to-r from-rose-600 to-rose-700 text-white shadow-[0_4px_14px_rgba(225,29,72,0.35)]";
-          if (foundBtn) foundBtn.className = "px-3.5 sm:px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900 hover:bg-white/50";
+          if (lostBtn) {
+            lostBtn.className = "px-3.5 sm:px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap bg-gradient-to-r from-rose-600 to-rose-700 text-white shadow-[0_4px_14px_rgba(225,29,72,0.35)]";
+            lostBtn.setAttribute('aria-selected', 'true');
+          }
+          if (foundBtn) {
+            foundBtn.className = "px-3.5 sm:px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900 hover:bg-white/50";
+            foundBtn.setAttribute('aria-selected', 'false');
+          }
           heading.textContent = "Report a Lost Item";
           subheading.textContent = "Describe your lost item accurately to allow automated smart matching across campus.";
         } else {
-          if (foundBtn) foundBtn.className = "px-3.5 sm:px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap bg-gradient-to-r from-[#2B5B84] to-[#1E40AF] text-white shadow-[0_4px_14px_rgba(43,91,132,0.35)]";
-          if (lostBtn) lostBtn.className = "px-3.5 sm:px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900 hover:bg-white/50";
+          if (foundBtn) {
+            foundBtn.className = "px-3.5 sm:px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap bg-gradient-to-r from-[#2B5B84] to-[#1E40AF] text-white shadow-[0_4px_14px_rgba(43,91,132,0.35)]";
+            foundBtn.setAttribute('aria-selected', 'true');
+          }
+          if (lostBtn) {
+            lostBtn.className = "px-3.5 sm:px-6 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap text-slate-600 hover:text-slate-900 hover:bg-white/50";
+            lostBtn.setAttribute('aria-selected', 'false');
+          }
           heading.textContent = "Report a Found Item";
           subheading.textContent = "Provide clear details and custody preferences so the rightful owner can verify it.";
         }
