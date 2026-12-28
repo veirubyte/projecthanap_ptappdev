@@ -144,6 +144,10 @@ async function getClaimItemId(params, values = [], connection = db) {
     return connection.execute('SELECT item_id FROM claims WHERE id = ?', params);
 }
 
+async function lockClaimForStatusUpdate(params, values = [], connection = db) {
+    return connection.execute('SELECT * FROM claims WHERE id = ? FOR UPDATE', params);
+}
+
 async function findOtherWinningClaim(params, values = [], connection = db) {
     return connection.execute(
         "SELECT id FROM claims WHERE item_id = ? AND id <> ? AND status IN ('approved', 'returned') LIMIT 1 FOR UPDATE",
@@ -152,7 +156,17 @@ async function findOtherWinningClaim(params, values = [], connection = db) {
 }
 
 async function updateClaimStatusQuery2(params, values = [], connection = db) {
-    return connection.execute('UPDATE claims SET status = ? WHERE id = ?', params);
+    return connection.execute(
+        'UPDATE claims SET status = ? WHERE id = ? AND status = ?',
+        params
+    );
+}
+
+async function escalateClaimStatus(params, values = [], connection = db) {
+    return connection.execute(
+        "UPDATE claims SET status = 'escalated' WHERE id = ? AND status = ?",
+        params
+    );
 }
 
 async function updateClaimStatusQuery3(params, values = [], connection = db) {
@@ -473,9 +487,11 @@ module.exports = {
     sendClaimMessageQuery2,
     getActorRole,
     getClaimItemId,
+    lockClaimForStatusUpdate,
     findOtherWinningClaim,
     updateClaimStatus,
     updateClaimStatusQuery2,
+    escalateClaimStatus,
     updateClaimStatusQuery3,
     updateClaimStatusQuery4,
     updateClaimStatusQuery5,
