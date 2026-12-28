@@ -1,0 +1,12 @@
+Tested build 0a68412
+TC-101 | H-13 | 2026-12-28 | MariaDB 10.4.32 | Node v24.18.0
+Isolated local test database. New fixtures beyond seed: 500 claims (250 made, 250 received), 500 reports, 1000 image rows, 5000 chat messages.
+Two warm-ups, then 20 timed serial iterations. Alternating measurement order. Milliseconds, median (lower), p95 (nearest rank), maximum.
+list = /claims data queries together and primary-image assertions. baseline and revised = recent chats on dashboard, before and after H-13. route = complete GET /claims via Supertest including HTML and session.
+list  9.28  15.45  16.64
+baseline  25.21  32.12  40.49
+revised  24.97  30.84  31.83
+route  42.79  48.98  52.18
+HTTP 200 and expected first/last test reports verified. Both dashboard queries returned the same two latest messages.
+Acceptance: SRS NFR-03 local 200 ms database target applied to p95 of list and revised, not to remote web latency. No production timing inferred.
+Result: PASS

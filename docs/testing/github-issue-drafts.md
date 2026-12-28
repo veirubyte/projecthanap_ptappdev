@@ -1,5 +1,7 @@
 # GitHub Issue Drafts — Deferred, Open, and Staging-Only Items
 
+> Historical drafts. See [current triage](triage.md) for the results of PRs #80 through #84 before filing any issue.
+
 Copy-paste-ready issue drafts covering every deferred, partial, or open finding remaining after PRs `#65`–`#75` merged into `main` (`550875e1b3241378184bdc25c9491a176ad576bc`). None of these issues are filed automatically by agents.
 
 ---

@@ -1,0 +1,9 @@
+Tested build 0a68412
+TC-090 | 2026-12-28T09:56:26.926Z | Microsoft Edge | https://projecthanap-campus-system.vercel.app
+Public photoUploadHelper.js matched the tested source at 0a68412 (line endings normalized).
+Isolated form on the public origin, with the deployed submitWithPhotos helper. Anonymous browser, no account, no CSRF token or real user data.
+One multipart POST /items/report?type=lost with a synthetic 5,242,881-byte file to exercise the proxy response directly.
+Observed HTTP 413. No navigation. The draft title remained and focus moved to the error.
+Message: The upload is too large. Remove a photo or select smaller images. Your entries are still here.
+This check isolates hosted rejection handling. Full signed-in create, edit and retry were verified only on the local test system.
+Result: PASS

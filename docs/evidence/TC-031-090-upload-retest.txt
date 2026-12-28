@@ -1,0 +1,9 @@
+Tested build 0a68412
+HANAP | Edge headless | 28 Dec 2026 | local MariaDB campus_system_test | real CSRF and cookies
+5,242,881-byte JPEG rejected in the browser before any multipart POST. The title was retained.
+A direct multipart POST with the same file size received HTTP 413 at a local 4,500,000-byte proxy before Express.
+Lowered the local proxy limit to 512 bytes to force rejection of a valid compressed upload. The original form stayed open, title and description intact, with no inserts.
+Restoring the limit and explicitly retrying inserted exactly one report. No automatic retry occurred.
+Editing the report under the lower limit preserved the revised title, kept the database unchanged and re-enabled Save. Explicit retry succeeded after restoring the limit.
+Local proxy only. No hosted session or production records used.
+Result: PASS

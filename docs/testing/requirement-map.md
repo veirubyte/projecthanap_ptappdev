@@ -58,7 +58,7 @@ Project HANAP, Group 1, 19 September 2026, pp. 6–11. Numbers in the right colu
 | NFR-03 | CSRF & HTTP Header Hardening | 91 (logout only) |
 | NFR-04 | Brute-Force & Abuse Rate Limiting | No direct rate-limit test |
 | NFR-05 | Personal Data Privacy | 44, 54, 64, 99 |
-| NFR-06 | Performance & Real-Time Responsiveness | 35, 101 (no timing proof) |
+| NFR-06 | Performance & Real-Time Responsiveness | 35, 101 (local database benchmark only) |
 | NFR-07 | Transactional Data Integrity | 92–93 |
 | NFR-08 | Responsive UI & Theme Accessibility | 03, 21, 66, 97, 102 |
 | NFR-09 | Upload Safety & Storage Constraints | 31, 90 |
@@ -66,7 +66,7 @@ Project HANAP, Group 1, 19 September 2026, pp. 6–11. Numbers in the right colu
 
 ## AI assistance and verification
 
-The [development disclosure](../../README.md#16-ai-assistance-disclosure) describes the work by topic. The following local index uses that disclosure. The original log numbers were unavailable. The embedded assistant is a product feature and has its own tests.
+The [development disclosure](../../README.md#16-ai-assistance-disclosure) describes the work by topic. The following local index uses that disclosure. AI-01 through AI-04 are retrospective topic references because the original numbers were unavailable. AI-05 through AI-08 record the Codex-assisted changes and checks on 28 December 2026. The embedded assistant is a product feature and has its own tests.
 
 | Local ID | Disclosed work | Independent acceptance check | Evidence |
 |---|---|---|---|
@@ -74,5 +74,9 @@ The [development disclosure](../../README.md#16-ai-assistance-disclosure) descri
 | AI-02 | Asynchronous database queries | TC-028 and TC-045. A saved report appears in My Reports and a claim decision reaches the claimant. TC-092 also checks rollback. | [Report](../evidence/TC-028-student-my-reports.png), [notification](../evidence/TC-045-student-notified.png), [H-04 tests](lab11-retest.txt) |
 | AI-03 | Ownership matching | TC-035 and TC-036. Three correct answers out of four reach the 75% threshold. Two of four fall below it. | [Preview](../evidence/TC-035-student-ownership-preview.png) and [H-11 threshold test](lab11-retest.txt) |
 | AI-04 | Scaffolding | TC-084 and TC-085. A student cannot open the admin page and an anonymous user cannot open the dashboard. | [Denied](../evidence/TC-084-student-admin-denied.png) and [login](../evidence/TC-085-Dashboard-sign-in-required.jpg) |
+| AI-05 | Upload recovery, PR #80 | TC-031 and TC-090. Reject excess size, preserve draft values on 413 and save only on explicit retry. | [Local create and edit](../evidence/TC-031-090-upload-retest.txt), [Hosted 413](../evidence/TC-090-hosted.txt) |
+| AI-06 | Authentication and API feedback, PRs #81 and #82 | TC-005, TC-095 and TC-100. Compare status, login alerts, access and response format. | [Run 1](../evidence/lab11-final-run1.txt) |
+| AI-07 | Latest message lookup, PR #84 | TC-101. Check tied timestamps, empty chats and the local 200 ms target. | [Benchmark](../evidence/TC-101-performance.txt), [Run 1](../evidence/lab11-final-run1.txt) |
+| AI-08 | Keyboard focus, PR #83 | TC-102. Confirm tab order, Escape, accessible names and return focus. | [Edge keyboard check](../evidence/TC-102-keyboard-retest.txt) |
 
 Automated test design is checked by the [mutation exercise](mutation-check.md). Documentation changes are outside runtime feature coverage. The topic mappings above do not establish authorship of individual lines.

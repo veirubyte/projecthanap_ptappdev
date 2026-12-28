@@ -2,10 +2,11 @@
 
 | ID | Cross-reference | Title | Severity | Priority | Status | Assigned |
 |---|---|---|---|---|---|---|
-| DEF-013 | H-12 / TC-100 | Unrelated JSON errors give match-check advice | Minor | P3 | Deferred | Development Team |
+| DEF-014 | H-07 / TC-095 | Sign-in errors disclosed institutional account existence | Major | P2 | Fixed in #81. Unknown institutional email and wrong password returned the same 401 alert. | Development Team |
+| DEF-013 | H-12 / TC-100 | Unrelated JSON errors give match-check advice | Minor | P3 | Fixed in #82. Missing API routes use neutral JSON. Browser 404 pages remain HTML. | Development Team |
 | DEF-012 | H-05 / TC-093 | Stale escalation can overwrite a newer claim decision | Major | P1 | Fixed (b934d5b) | Development Team |
 | DEF-011 | H-03 / TC-091 | Logout changes the session through GET | Major | P1 | Fixed (abdffeb) | Development Team |
-| DEF-010 | H-14 / TC-102 | Keyboard focus after closing the account menu or match dialog | Minor | P3 | Deferred (full keyboard and assistive technology review) | Development Team |
+| DEF-010 | H-14 / TC-102 | Keyboard focus after closing the account menu or match dialog | Minor | P3 | Fixed in #83. Edge verified named controls, keyboard focus, Escape, modal tab cycling and disclosure state. | Development Team |
 | DEF-009 | H-11 / TC-099 | Ownership challenge answers stored in readable form | Critical | P1 | Fixed (626ae2d) | Development Team |
 | DEF-008 | H-04 / TC-092 | Handover updates can leave inconsistent records | Critical | P1 | Fixed (de418ae) | Development Team |
 | DEF-007 | H-01 / TC-089 | Custody release accepted without verification | Critical | P1 | Fixed (ee7a400) | Development Team |
@@ -14,7 +15,7 @@
 | DEF-004 | H-09 / TC-066, TC-097 | Admin navigation bar clips `Audit Logs` button | Minor | P3 | Fixed (90b312b). Audits fit at 390, 1024, 1280 and 1440 px. [Edge](../evidence/TC-033-066-086-102-browser-retest.txt) | Development Team |
 | DEF-003 | H-08 / TC-033, TC-096 | Match-preview return clears report draft | Minor | P3 | Fixed (90b312b). Five draft fields and one photo restored. Report count stayed at 12. [Edge](../evidence/TC-033-066-086-102-browser-retest.txt) | Development Team |
 | DEF-002 | H-06 / TC-063, TC-094 | Assistant shows CSRF error after session expires | Major | P2 | **Fixed (`eb69da6`, PR `#72`)** — post-merge local retest `550875e` (`61/61`) | Development Team |
-| DEF-001 | H-02 / TC-031, TC-090 | Oversized photo upload interrupts submission and loses form data | Major | P2 *(H-02 triage: P1)* | **Open — local fix PR `#71` (`3fb73b2`), retested at `550875e`; upstream Vercel `413` staging check pending** | Development Team |
+| DEF-001 | H-02 / TC-031, TC-090 | Oversized photo upload interrupts submission and loses form data | Major | P2 *(H-02 triage: P1)* | Fixed in #80. Hosted HTTP 413 retained the title and focused the error. Local signed-in create and edit recovered on retry. | Development Team |
 
 Records appear newest first by log ID. DEF-001 through DEF-006 retain the [original log](https://docs.google.com/spreadsheets/d/14PT0FMeLz5Ri9kBN1aQ8jOTzSkR2y6WiFH3ZRod9Bx0/edit?gid=2#gid=2) numbering. DEF-007 through DEF-012 document earlier findings from [triage](triage.md) and [test cases](test-cases.md). The original pull requests used H identifiers. SRS refers to the [approved specification](../REQUIREMENTS.md) and QA to the [workbook traceability list](https://docs.google.com/spreadsheets/d/14PT0FMeLz5Ri9kBN1aQ8jOTzSkR2y6WiFH3ZRod9Bx0/edit?gid=410245246#gid=410245246).
 
@@ -22,7 +23,26 @@ The [local regression log](test-run.txt) archived on 2026-12-28 records 61 of 61
 
 > **Evidence folder reconciliation (Option A applied):** PR #64 (`82e339b`) originally stored **70** screenshot files under plural `docs/evidences/`; Option A renamed it via `git mv` to Lab 1.1's required singular `docs/evidence/` (all 70 files preserved, zero deleted). Every link below points to an actual tracked file in `../evidence/` so there are **zero broken links**. See [test-cases.md](test-cases.md#evidence-directory-reconciliation) for details.
 
-- **H-07 / TC-095 (Major/P2) — Institutional login account enumeration:** **Deferred** outside 16.0 h window; high-priority pre-production blocker (draft Issue 1 in [github-issue-drafts.md](github-issue-drafts.md)).
+## DEF-014 — Different login errors disclosed institutional accounts
+
+- **Found by** H-07 review of 90b312b. Janel and Mherl recorded TC-095 on 27 December 2026. The original observation conflicted with the controller.
+- **Test case and requirement** TC-095, H-07, QA NFR-01 and SRS FR-02.
+- **Environment** Isolated MariaDB on Windows, Node 24 and Supertest.
+
+### Steps to reproduce
+
+1. In the local fixture database, use separate sessions and fresh CSRF tokens for the two institutional logins in [TC-095](../../tests/routes.test.js).
+2. Submit a wrong password for the seeded and absent addresses. Compare the status and alert, then request the dashboard in both sessions.
+
+**Expected** Both attempts produce the same generic 401 response and leave the dashboard protected.
+
+**Actual** The [original controller](https://github.com/veirubyte/projecthanap_ptappdev/blob/90b312b/controllers/authController.js) returned 404 and an account-specific message for the absent address. Wrong passwords returned 401.
+
+- **Severity** Major. The response revealed whether an institutional address had an account.
+- **Priority** P2. The 2.5-hour estimate exceeded the remaining 0.5 hour in the original plan.
+- **Assigned** Development Team.
+- **Status** Fixed in PR #81 (23b6247).
+- **Retest** Passed on 0a68412, 28 December 2026. Both alerts matched and both dashboard requests redirected. [Run 1](../evidence/lab11-final-run1.txt).
 
 ## DEF-013 — Misleading JSON 404 message
 
@@ -43,8 +63,8 @@ The [local regression log](test-run.txt) archived on 2026-12-28 records 61 of 61
 - **Severity** Minor. The status is correct but the advice misdirects users.
 - **Priority** P3. Custody and data integrity fixes take priority.
 - **Assigned** Development Team.
-- **Status** Deferred under H-12. Use a general message in the fallback and keep match-specific advice on the match route.
-- **Evidence and retest** [Handler results](../evidence/TC-100-json-fallback.txt). No fix or full HTTP retest is recorded.
+- **Status** Fixed in #82. Missing API routes use neutral JSON. Browser 404 pages remain HTML.
+- **Evidence and retest** [Original failure](../evidence/TC-100-json-fallback.txt). Passed full HTTP dispatch on 0a68412. [Run 1](../evidence/lab11-final-run1.txt).
 
 ## DEF-012 — Stale escalation can overwrite a newer claim decision
 
@@ -134,8 +154,8 @@ Escape closes the active control and returns focus to its trigger. Keyboard user
 - **Traces to:** TC-102, H-14, SRS-NFR-05, QA-NFR-06.
 - **Evidence:** [Dropdown](../evidence/TC-102-student-keyboard-dropdown-escape.png), [Tab order](../evidence/TC-102a-Keyboard-Tab.jpg), [Match dialog](../evidence/TC-102b-Keyboard-match-dialog.jpg).
 - **Assigned:** Development Team
-- **Status:** Deferred (full keyboard and assistive technology review)
-- **Retest:** On 2026-12-28 at a929a84 the menu returned focus to its trigger. The match dialog closed but returned focus to BODY. See [Edge](../evidence/TC-033-066-086-102-browser-retest.txt) and [menu checks](../evidence/TC-096-098-menu-photo-retest.txt).
+- **Status** Fixed in #83. Edge verified named controls, keyboard focus, Escape, modal tab cycling and disclosure state.
+- **Retest:** On 2026-12-28 at a929a84 the menu returned focus to its trigger. The match dialog closed but returned focus to BODY. See [Edge](../evidence/TC-033-066-086-102-browser-retest.txt) and [menu checks](../evidence/TC-096-098-menu-photo-retest.txt). After PR #83 on 0a68412 the dialog returned focus to Submit & Match. [Edge keyboard check](../evidence/TC-102-keyboard-retest.txt). This covers keyboard and accessible roles only.
 
 ## DEF-009 — Ownership challenge answers stored in readable form
 
@@ -395,24 +415,24 @@ Uploads over 5 MB are rejected with a clear size-limit message, previously enter
 - **Traces to:** TC-031 (`F4.1-03`), TC-090 (`H-02`), SRS-FR-05, SRS-FR-07 (closest upload/intake reqs), SRS-NFR-03. QA-FR-07.
 - **Evidence:** [DEF-001-local-oversized-server-retest.png](../evidence/DEF-001-local-oversized-server-retest.png), [TC-031-student-oversized-5mb.png](../evidence/TC-031-student-oversized-5mb.png), [TC-031-student-unsupported-file.png](../evidence/TC-031-student-unsupported-file.png), [TC-031-Unsupported-file.jpg](../evidence/TC-031-Unsupported-file.jpg)
 - **Assigned:** Development Team
-- **Status:** **Open — local Express/Multer fix + draft recovery fixed in PR `#71` (`3fb73b2`) and retested on `main` `550875e` (`61/61`, exit `0`)**; **upstream Vercel/proxy `413` (~4.5 MB) still requires external staging verification** (Issue 2 draft in [github-issue-drafts.md](github-issue-drafts.md)).
-- **Retest:** Vitest passed locally on `550875e` (archived 2026-12-28) for clean oversized-file rejection, zero inserts and temporary file cleanup. Verify draft retention through the staging proxy. The [five local route checks](../evidence/TC-031-086-route-retest.txt) passed on a929a84.
+- **Status** Fixed in #80. Hosted HTTP 413 retained the title and focused the error. Local signed-in create and edit recovered on retry.
+- **Retest:** Vitest passed locally on `550875e` (archived 2026-12-28) for clean oversized-file rejection, zero inserts and temporary file cleanup. The [five local route checks](../evidence/TC-031-086-route-retest.txt) passed on a929a84. On 0a68412 an anonymous test form used the deployed helper against a real 413. Signed-in workflows used a controlled local proxy. [Hosted 413](../evidence/TC-090-hosted.txt) and [Local create and edit](../evidence/TC-031-090-upload-retest.txt).
 
 ## Defect counts
 
 | Measure | Count |
 |---|---:|
-| Total | 13 |
-| Fixed | 10 |
-| Open | 1 |
-| Deferred | 2 |
+| Total | 14 |
+| Fixed | 14 |
+| Open | 0 |
+| Deferred | 0 |
 | Critical | 3 |
-| Major | 4 |
+| Major | 5 |
 | Minor | 6 |
 | Trivial | 0 |
 | P1 | 5 |
-| P2 | 2 |
+| P2 | 3 |
 | P3 | 6 |
 | P4 | 0 |
 
-Counts use the defect log ratings. Engineering triage raises DEF-001 to P1 because an upstream HTTP 413 can still interrupt submission. Staging verification remains open.
+Counts use the manual defect ratings. Engineering triage raised DEF-001 to P1 because the initial upload failure lost draft data. H-13 was a performance investigation. The baseline met the measured target, so it has no additional defect ID.
