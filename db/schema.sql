@@ -89,7 +89,7 @@ CREATE TABLE `claims` (
   `item_id` int(11) NOT NULL,
   `claimant_id` int(11) NOT NULL,
   `proof_details` text NOT NULL,
-  `status` enum('pending','approved','rejected','escalated') DEFAULT 'pending',
+  `status` enum('pending','approved','rejected','escalated','returned') DEFAULT 'pending',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -148,11 +148,11 @@ CREATE TABLE `item_reports` (
   `description` text NOT NULL,
   `location_found_lost` varchar(150) NOT NULL,
   `image_path` varchar(255) DEFAULT NULL,
-  `status` enum('active','claimed','archived','pending_review') DEFAULT 'active',
+  `status` enum('active','claimed','returned','archived','pending_review') DEFAULT 'active',
   `date_reported` timestamp NOT NULL DEFAULT current_timestamp(),
-  `secret_challenge` varchar(500) DEFAULT NULL,
+  `secret_challenge` text NULL,
   `custody_mode` enum('peer_meetup','security_desk') DEFAULT 'peer_meetup',
-  `secret_answer` varchar(500) DEFAULT NULL,
+  `secret_answer` text NULL,
   `custody_received_at` timestamp NULL DEFAULT NULL,
   `custody_received_by` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

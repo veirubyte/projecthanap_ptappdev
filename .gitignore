@@ -21,6 +21,8 @@ Thumbs.db
 .idea/
 .vercel
 .env*
+!.env.example
+!.env.test.example
 
 # User uploads (preserve sample report image and directory)
 public/uploads/*

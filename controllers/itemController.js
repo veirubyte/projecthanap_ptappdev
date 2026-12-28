@@ -242,6 +242,25 @@ async function closeCompetingClaimsForItem(itemId, winningClaimId, actorId, reso
     )));
 }
 
+function isClaimEligibleForHandover(claim, item) {
+    if (!claim || !item) return false;
+    if (!['pending', 'escalated'].includes(claim.status)) return false;
+    return claim.status === 'escalated'
+        || item.custody_mode === 'security_desk'
+        || claim.claimant_role === 'guest';
+}
+
+function hasSupportedIdentityEvidence(claim) {
+    if (!claim) return false;
+    const hasProof = typeof claim.proof_details === 'string' && claim.proof_details.trim().length > 0;
+    const hasClaimantIdentity = Number.isInteger(Number(claim.claimant_id))
+        && Number(claim.claimant_id) > 0
+        && Boolean(String(claim.claimant_name || '').trim())
+        && Boolean(String(claim.claimant_email || '').trim())
+        && Boolean(String(claim.claimant_role || '').trim());
+    return hasProof && hasClaimantIdentity;
+}
+
 
 function extractVerificationPairs(body) {
     let rawChallenges = body.secret_challenges !== undefined ? body.secret_challenges : body.secret_challenge;
@@ -524,8 +543,9 @@ const previewReportMatches = async (req, res) => {
 };
 
 const createItemReport = async (req, res) => {
-    const reportType = (req.body && ['lost', 'found'].includes(req.body.report_type))
-        ? req.body.report_type
+    const body = req.body || {};
+    const reportType = (body && ['lost', 'found'].includes(body.report_type))
+        ? body.report_type
         : (req.query && ['lost', 'found'].includes(req.query.type) ? req.query.type : null);
     const reportFormUrl = `/items/new?type=${reportType || 'lost'}`;
     const uploadedFiles = req.files || [];
@@ -535,17 +555,13 @@ const createItemReport = async (req, res) => {
         await removeUploadedFiles(uploadedFiles);
         return res.redirect(`${reportFormUrl}&error=${encodeURIComponent('Guests are not authorized to report found items. Please surrender found belongings directly to Campus Security.')}`);
     }
-    if (!reportType) {
-        await removeUploadedFiles(uploadedFiles);
-        return res.redirect(`/items/new?type=lost&error=${encodeURIComponent('Choose whether you lost or found the item, then try again.')}`);
-    }
 
-    const itemName = typeof req.body.item_name === 'string' ? req.body.item_name.trim() : '';
-    const category = typeof req.body.category === 'string' ? req.body.category.trim() : 'Other';
-    const location = typeof req.body.location_found_lost === 'string' ? req.body.location_found_lost.trim() : '';
-    const description = typeof req.body.description === 'string' ? req.body.description.trim() : '';
-    const custodyMode = req.body.custody_mode === 'security_desk' ? 'security_desk' : 'peer_meetup';
-    const verificationPairs = extractVerificationPairs(req.body);
+    const itemName = typeof body.item_name === 'string' ? body.item_name.trim() : '';
+    const category = typeof body.category === 'string' ? body.category.trim() : 'Other';
+    const location = typeof body.location_found_lost === 'string' ? body.location_found_lost.trim() : '';
+    const description = typeof body.description === 'string' ? body.description.trim() : '';
+    const custodyMode = body.custody_mode === 'security_desk' ? 'security_desk' : 'peer_meetup';
+    const verificationPairs = extractVerificationPairs(body);
     const validation = validateItemReport({
         report_type: reportType,
         item_name: itemName,
@@ -556,7 +572,22 @@ const createItemReport = async (req, res) => {
     });
     if (!validation.valid) {
         await removeUploadedFiles(uploadedFiles);
-        return res.redirect(`${reportFormUrl}&error=${encodeURIComponent(validation.errors[0])}`);
+        const safeDraft = {
+            report_type: reportType || 'lost',
+            item_name: itemName,
+            category: CATEGORIES.includes(category) ? category : 'Other',
+            location_found_lost: location,
+            description,
+            custody_mode: custodyMode
+        };
+        return res.status(422).render('reportItem', {
+            user: req.session.user,
+            initialType: reportType || 'lost',
+            categories: CATEGORIES,
+            csrfToken: res.locals.csrfToken || '',
+            draft: safeDraft,
+            error: validation.errors[0]
+        });
     }
 
     let secretChallenge = null;
@@ -594,7 +625,7 @@ const createItemReport = async (req, res) => {
             await removeUploadedFiles(uploadedFiles);
         }
 
-        return res.redirect(`/dashboard?msg=${encodeURIComponent(`Successfully reported ${reportType} item: "${itemName}"`)}`);
+        return res.redirect(303, `/dashboard?msg=${encodeURIComponent(`Successfully reported ${reportType} item: "${itemName}"`)}`);
     } catch (err) {
         console.error('Failed to report item:', err);
         await removeUploadedFiles(uploadedFiles);
@@ -681,8 +712,13 @@ const showItemDetails = async (req, res) => {
         if (user && claims.length > 0) {
             existingClaim = claims[0];
             if (answerMatchScore === null && existingClaim.proof_details && expectedAnswers.length > 0) {
-                const matchResult = await calculateStoredMultiAnswerMatch(existingClaim.proof_details, expectedAnswers);
-                answerMatchScore = matchResult.score;
+                const storedScoreMatch = String(existingClaim.proof_details).match(/^\[Match Score:\s*(\d+)%\]/);
+                if (storedScoreMatch) {
+                    answerMatchScore = Number(storedScoreMatch[1]);
+                } else {
+                    const matchResult = await calculateStoredMultiAnswerMatch(existingClaim.proof_details, expectedAnswers);
+                    answerMatchScore = matchResult.score;
+                }
             }
         }
 
@@ -833,7 +869,34 @@ const createClaim = async (req, res) => {
             is_lost_report: isLostReport
         });
         if (!validation.valid) {
-            return res.redirect(`/items/${itemId}?error=${encodeURIComponent(validation.errors[0])}${matchReturnQuery}`);
+            const [storedImagesRes, similarRes] = await Promise.all([
+                itemReportModel.showItemReportImages([itemId], []),
+                itemReportModel.showItemDetailsQuery2([item.category, item.id], [])
+            ]);
+            const [storedImages] = storedImagesRes;
+            const [similar] = similarRes;
+            const itemImages = storedImages.length
+                ? storedImages
+                : (item.primary_image_path ? [{ image_path: item.primary_image_path, is_primary: 1, sort_order: 0 }] : []);
+            const safeItem = { ...item };
+            delete safeItem.secret_answer;
+            return res.status(422).render('postDetail', {
+                item: safeItem,
+                itemImages,
+                user: req.session.user,
+                existingClaim: null,
+                challenges: questions,
+                hasConfiguredChallenge: questions.length > 0 && expectedAnswers.length > 0,
+                answerMatchScore: null,
+                answerMatchThreshold: ANSWER_MATCH_THRESHOLD,
+                similar,
+                fromReportMatches: fromReportMatch && Boolean(reportReturnType),
+                reportReturnType: reportReturnType || 'lost',
+                timeAgo,
+                csrfToken: res.locals.csrfToken || '',
+                msg: null,
+                error: validation.errors[0]
+            });
         }
 
         const matchResult = await calculateStoredMultiAnswerMatch(claimantAnswers, expectedAnswers);
@@ -844,27 +907,27 @@ const createClaim = async (req, res) => {
             return res.redirect(`/items/${itemId}?error=${encodeURIComponent(`Your answer scored ${matchResult.score}%. A match of at least ${ANSWER_MATCH_THRESHOLD}% is required to file this claim.`)}${matchReturnQuery}`);
         }
 
-        // Format proof details for storage
+        // Separate private challenge responses from intentionally shareable proof_details and chat messages (H-11)
+        const claimHeading = isLostReport
+            ? `Found Item Claim Filed${matchResult.hasChallenge ? ` (Match Score: ${matchResult.score}%)` : ''}`
+            : `Ownership Claim Filed${matchResult.hasChallenge ? ` (Match Score: ${matchResult.score}%)` : ''}`;
         let proofDetailsToSave = '';
-        if (questions.length > 1) {
-            proofDetailsToSave = questions.map((q, idx) => `Q${idx + 1}: ${q}\nA: ${claimantAnswers[idx] || ''}`).join('\n\n');
+        let initialChatMessage = '';
+        if (matchResult.hasChallenge) {
+            const questionCount = questions.length;
+            proofDetailsToSave = `[Match Score: ${matchResult.score}%] Private verification challenge submitted (${questionCount} question${questionCount === 1 ? '' : 's'}; answers withheld from shared proof and chat).`;
+            initialChatMessage = `${claimHeading}:\nPrivate verification challenge answers were evaluated and withheld from chat.`;
         } else {
             proofDetailsToSave = claimantAnswers[0] || '';
-        }
-
-        if (matchResult.hasChallenge) {
-            proofDetailsToSave = `[Match Score: ${matchResult.score}%] ${proofDetailsToSave}`;
+            initialChatMessage = `${claimHeading}:\n"${proofDetailsToSave}"`;
         }
 
         // Insert into claims
         const [claimResult] = await claimModel.createClaimQuery2([itemId, req.session.user.id, proofDetailsToSave], []);
         const claimId = claimResult.insertId;
 
-        // Automatically start the communication thread in claim_messages
-        const claimHeading = isLostReport
-            ? `Found Item Claim Filed${matchResult.hasChallenge ? ` (Match Score: ${matchResult.score}%)` : ''}`
-            : `Ownership Claim Filed${matchResult.hasChallenge ? ` (Match Score: ${matchResult.score}%)` : ''}`;
-        await claimModel.createClaimQuery3([claimId, req.session.user.id, `${claimHeading}:\n"${proofDetailsToSave}"`], []);
+        // Automatically start the communication thread in claim_messages without leaking private answers
+        await claimModel.createClaimQuery3([claimId, req.session.user.id, initialChatMessage], []);
 
         req.session.answerMatchResult = { itemId, score: matchResult.score };
         invalidateUnreadCache([item.user_id, req.session.user.id], { includeAdmins: true });
@@ -1008,46 +1071,104 @@ const updateClaimStatus = async (req, res) => {
     if (!Number.isSafeInteger(claimId) || claimId < 1) {
         return res.redirect('/claims');
     }
-    const action = req.body.action; // 'approved' or 'rejected'
-
+    const action = req.body && req.body.action;
     if (!['approved', 'rejected', 'escalated', 'returned'].includes(action)) {
         return res.redirect(`/claims/${claimId}`);
     }
 
+    const expectedStatus = typeof req.body?.expected_status === 'string' && req.body.expected_status.trim()
+        ? req.body.expected_status.trim()
+        : null;
+    const user = req.session.user;
+
     try {
-        const [claimRows] = await claimModel.updateClaimStatus([claimId], []);
-        if (claimRows.length === 0) return res.redirect('/claims');
-        const claim = claimRows[0];
-
-        if (['rejected', 'returned'].includes(claim.status)) {
-            return res.redirect(`/claims/${claimId}?error=${encodeURIComponent(`Closed claims (${claim.status}) cannot be modified.`)}`);
-        }
-
-        if (action === 'escalated' && !['pending', 'approved'].includes(claim.status)) {
-            return res.redirect(`/claims/${claimId}?error=${encodeURIComponent('This claim cannot be escalated from its current status.')}`);
-        }
-
-        const user = req.session.user;
-        const userIsAdmin = isAdmin(user);
-        const userIsReporter = claim.reporter_id === user.id;
-        const userIsClaimant = claim.claimant_id === user.id;
-
-        if (action === 'escalated') {
-            if (!userIsAdmin && !userIsReporter && !userIsClaimant) {
-                return res.redirect(`/claims/${claimId}?error=Unauthorized to escalate this claim.`);
+        const result = await withDatabaseTransaction(async (connection) => {
+            const [itemIdRows] = await claimModel.getClaimItemId([claimId], [], connection);
+            if (!itemIdRows || itemIdRows.length === 0) {
+                return { outcome: 'not_found' };
             }
-        } else if (!userIsAdmin && !userIsReporter) {
-            return res.redirect(`/claims/${claimId}?error=Only the finder or an admin can resolve this claim.`);
-        }
 
-        if (!userIsAdmin && ['approved', 'returned'].includes(action) && claim.custody_mode === 'security_desk' && claim.report_type === 'found') {
-            return res.redirect(`/claims/${claimId}?error=${encodeURIComponent('This item is under Security Desk custody and can only be released by an administrator.')}`);
-        }
+            // Lock item_reports before claims to avoid deadlocks with confirmHandover/rejectHandover
+            const [itemRows] = await itemReportModel.lockItemForHandover([itemIdRows[0].item_id], [], connection);
+            if (!itemRows || itemRows.length === 0) {
+                return { outcome: 'not_found' };
+            }
+            const item = itemRows[0];
 
-        if (action === 'escalated') {
-            const escalated = await withDatabaseTransaction(async (connection) => {
-                const [statusUpdate] = await claimModel.escalateClaimStatus([claimId], [], connection);
-                if (!statusUpdate || Number(statusUpdate.affectedRows) !== 1) return false;
+            const [claimRows] = await claimModel.lockClaimForStatusUpdate([claimId], [], connection);
+            if (!claimRows || claimRows.length === 0) {
+                return { outcome: 'not_found' };
+            }
+            const claim = claimRows[0];
+            const lockedStatus = claim.status;
+
+            if (expectedStatus && lockedStatus !== expectedStatus) {
+                return {
+                    outcome: 'error',
+                    message: 'This claim has already changed. Refresh the page and try again.'
+                };
+            }
+
+            if (['rejected', 'returned'].includes(lockedStatus)) {
+                return {
+                    outcome: 'error',
+                    message: `Closed claims (${lockedStatus}) cannot be modified.`
+                };
+            }
+
+            const allowedSourceStatuses = {
+                escalated: ['pending', 'approved'],
+                approved: ['pending', 'escalated'],
+                rejected: ['pending', 'escalated'],
+                returned: ['pending', 'approved', 'escalated']
+            };
+            if (!allowedSourceStatuses[action].includes(lockedStatus)) {
+                return {
+                    outcome: 'error',
+                    message: action === 'escalated'
+                        ? 'This claim cannot be escalated from its current status.'
+                        : 'This claim cannot be updated from its current status.'
+                };
+            }
+
+            const [actorRoleRows] = await claimModel.getActorRole([user.id], [], connection);
+            if (!actorRoleRows || actorRoleRows.length === 0) {
+                return { outcome: 'error', message: 'Unauthorized to update this claim.' };
+            }
+            const userIsAdmin = actorRoleRows[0].role_code === 'admin';
+            const userIsReporter = item.user_id === user.id;
+            const userIsClaimant = claim.claimant_id === user.id;
+
+            if (action === 'escalated') {
+                if (!userIsAdmin && !userIsReporter && !userIsClaimant) {
+                    return { outcome: 'error', message: 'Unauthorized to escalate this claim.' };
+                }
+            } else if (!userIsAdmin && !userIsReporter) {
+                return { outcome: 'error', message: 'Only the finder or an admin can resolve this claim.' };
+            }
+
+            if (!userIsAdmin && ['approved', 'returned'].includes(action) && item.custody_mode === 'security_desk' && item.report_type === 'found') {
+                return {
+                    outcome: 'error',
+                    message: 'This item is under Security Desk custody and can only be released by an administrator.'
+                };
+            }
+
+            const [otherWinners] = await claimModel.findOtherWinningClaim([item.id, claimId], [], connection);
+            const hasOtherWinner = Array.isArray(otherWinners) && otherWinners.length > 0;
+
+            if (action === 'escalated') {
+                const itemValidForEscalation = lockedStatus === 'pending'
+                    ? item.status === 'active'
+                    : ['active', 'claimed'].includes(item.status);
+                if (!itemValidForEscalation || hasOtherWinner) {
+                    return { outcome: 'error', message: 'This claim has already changed and cannot be escalated.' };
+                }
+
+                const [statusUpdate] = await claimModel.escalateClaimStatus([claimId, lockedStatus], [], connection);
+                if (!statusUpdate || Number(statusUpdate.affectedRows) !== 1) {
+                    return { outcome: 'error', message: 'This claim has already changed and cannot be escalated.' };
+                }
 
                 await claimModel.updateClaimStatusQuery5(
                     [claimId, user.id, '[SECURITY ESCALATION] Claim has been escalated to Campus Security Desk for manual verification and custody handover.'],
@@ -1056,45 +1177,69 @@ const updateClaimStatus = async (req, res) => {
                 );
                 if (userIsAdmin) {
                     await auditLogModel.logAudit(
-                        [user.id, `Admin marked claim #${claimId} (${claim.item_name}) as escalated`, req.ip],
+                        [user.id, `Admin marked claim #${claimId} (${item.item_name}) as escalated`, req.ip],
                         [],
                         connection
                     );
                 }
-                return true;
-            });
-
-            if (!escalated) {
-                return res.redirect(`/claims/${claimId}?error=${encodeURIComponent('This claim has already changed and cannot be escalated.')}`);
+                return { outcome: 'ok' };
             }
-            invalidateAllUnreadCache();
-            return res.redirect(`/claims/${claimId}?msg=${encodeURIComponent('Claim has been updated: escalated.')}`);
+
+            if (action === 'approved') {
+                if (item.status !== 'active' || hasOtherWinner) {
+                    return { outcome: 'error', message: 'This item is no longer available for approval.' };
+                }
+                const [statusUpdate] = await claimModel.updateClaimStatusQuery2([action, claimId, lockedStatus], [], connection);
+                if (!statusUpdate || Number(statusUpdate.affectedRows) !== 1) {
+                    return { outcome: 'error', message: 'This claim has already changed. Refresh the page and try again.' };
+                }
+                const [itemUpdate] = await itemReportModel.updateClaimStatus([item.id], [], connection);
+                if (!itemUpdate || Number(itemUpdate.affectedRows) !== 1) {
+                    throw new Error(`Item ${item.id} is no longer active for claim approval.`);
+                }
+                await claimModel.updateClaimStatusQuery3([claimId, user.id, `[SYSTEM] Claim marked as APPROVED. The item "${item.item_name}" has been marked as claimed/reunited.`], [], connection);
+                await closeCompetingClaimsForItem(item.id, claimId, user.id, 'approved', connection);
+            } else if (action === 'returned') {
+                if (!['active', 'claimed'].includes(item.status) || hasOtherWinner) {
+                    return { outcome: 'error', message: 'This item is no longer eligible to be marked returned.' };
+                }
+                const [statusUpdate] = await claimModel.updateClaimStatusQuery2([action, claimId, lockedStatus], [], connection);
+                if (!statusUpdate || Number(statusUpdate.affectedRows) !== 1) {
+                    return { outcome: 'error', message: 'This claim has already changed. Refresh the page and try again.' };
+                }
+                const [itemUpdate] = await itemReportModel.updateClaimStatusQuery2([item.id], [], connection);
+                if (!itemUpdate || Number(itemUpdate.affectedRows) !== 1) {
+                    throw new Error(`Item ${item.id} cannot be marked returned from status ${item.status}.`);
+                }
+                await claimModel.updateClaimStatusQuery4([claimId, user.id, `[SYSTEM] Item marked as RETURNED. The item "${item.item_name}" has been handed back and closed as returned.`], [], connection);
+                await closeCompetingClaimsForItem(item.id, claimId, user.id, 'marked returned', connection);
+            } else {
+                const [statusUpdate] = await claimModel.updateClaimStatusQuery2([action, claimId, lockedStatus], [], connection);
+                if (!statusUpdate || Number(statusUpdate.affectedRows) !== 1) {
+                    return { outcome: 'error', message: 'This claim has already changed. Refresh the page and try again.' };
+                }
+                await claimModel.updateClaimStatusQuery6([claimId, user.id, `[SYSTEM] Claim marked as REJECTED.`], [], connection);
+            }
+
+            if (userIsAdmin) {
+                await auditLogModel.logAudit(
+                    [user.id, `Admin marked claim #${claimId} (${item.item_name}) as ${action}`, req.ip],
+                    [],
+                    connection
+                );
+            }
+
+            return { outcome: 'ok' };
+        });
+
+        if (result.outcome === 'not_found') {
+            return res.redirect('/claims');
         }
-
-        await claimModel.updateClaimStatusQuery2([action, claimId], []);
-
-        if (action === 'approved') {
-            await itemReportModel.updateClaimStatus([claim.item_id], []);
-            await claimModel.updateClaimStatusQuery3([claimId, user.id, `[SYSTEM] Claim marked as APPROVED. The item "${claim.item_name}" has been marked as claimed/reunited.`], []);
-            await closeCompetingClaimsForItem(claim.item_id, claimId, user.id, 'approved');
-        } else if (action === 'returned') {
-            await itemReportModel.updateClaimStatusQuery2([claim.item_id], []);
-            await claimModel.updateClaimStatusQuery4([claimId, user.id, `[SYSTEM] Item marked as RETURNED. The item "${claim.item_name}" has been handed back and closed as returned.`], []);
-            await closeCompetingClaimsForItem(claim.item_id, claimId, user.id, 'marked returned');
-        } else {
-            await claimModel.updateClaimStatusQuery6([claimId, user.id, `[SYSTEM] Claim marked as REJECTED.`], []);
+        if (result.outcome !== 'ok') {
+            return res.redirect(`/claims/${claimId}?error=${encodeURIComponent(result.message)}`);
         }
 
         invalidateAllUnreadCache();
-
-        if (userIsAdmin) {
-            await logAudit(
-                user.id,
-                `Admin marked claim #${claimId} (${claim.item_name}) as ${action}`,
-                req.ip
-            );
-        }
-
         return res.redirect(`/claims/${claimId}?msg=${encodeURIComponent(`Claim has been updated: ${action}.`)}`);
     } catch (err) {
         console.error('Error updating claim status:', err);
@@ -1894,28 +2039,35 @@ const showHandoverClaim = async (req, res) => {
 
 const confirmHandover = async (req, res) => {
     const user = req.session.user;
+    if (!isAdmin(user)) {
+        return showForbiddenPage(req, res);
+    }
     const claimId = parseInt(req.params.claimId, 10);
     if (!Number.isSafeInteger(claimId) || claimId < 1) {
         return res.redirect('/admin/handover?error=Invalid claim ID.');
     }
+
+    const renderVerificationError = async (errorMessage) => {
+        const [claimRows] = await claimModel.showHandoverClaim([claimId], []);
+        if (claimRows.length === 0) {
+            return res.redirect(`/admin/handover?error=${encodeURIComponent('This handover is already complete, ineligible, or is no longer pending.')}`);
+        }
+        return res.status(422).render('custodyHandover', {
+            user,
+            claim: claimRows[0],
+            pendingHandovers: [],
+            csrfToken: res.locals.csrfToken || '',
+            msg: null,
+            error: errorMessage
+        });
+    };
 
     const verificationBody = req.body || {};
     const verificationComplete = verificationBody.verify_item_match === 'confirmed'
         && verificationBody.verify_ownership === 'confirmed';
     if (!verificationComplete) {
         try {
-            const [claimRows] = await claimModel.showHandoverClaim([claimId], []);
-            if (claimRows.length === 0) {
-                return res.redirect(`/admin/dashboard?error=${encodeURIComponent('This handover is already complete or is no longer pending.')}`);
-            }
-            return res.status(422).render('custodyHandover', {
-                user,
-                claim: claimRows[0],
-                pendingHandovers: [],
-                csrfToken: res.locals.csrfToken || '',
-                msg: null,
-                error: 'Identity and custody verification evidence is required before confirming handover.'
-            });
+            return await renderVerificationError('Identity and custody verification evidence is required before confirming handover.');
         } catch (err) {
             console.error('Error validating handover verification:', err);
             return res.redirect(`/admin/handover/${claimId}?error=Failed to verify handover requirements.`);
@@ -1923,17 +2075,72 @@ const confirmHandover = async (req, res) => {
     }
 
     try {
-        const completed = await withDatabaseTransaction(async (connection) => {
+        const outcome = await withDatabaseTransaction(async (connection) => {
+            const [actorRoleRows] = await claimModel.getActorRole([user.id], [], connection);
+            if (!actorRoleRows || actorRoleRows.length === 0 || actorRoleRows[0].role_code !== 'admin') {
+                return { ok: false, reason: 'forbidden' };
+            }
+
+            const [itemIdRows] = await claimModel.getClaimItemId([claimId], [], connection);
+            if (!itemIdRows || itemIdRows.length === 0) {
+                return { ok: false, reason: 'not_found' };
+            }
+
+            // Lock item_reports before claims to guarantee consistent lock order and prevent deadlocks
+            const [itemRows] = await itemReportModel.lockItemForHandover([itemIdRows[0].item_id], [], connection);
+            if (!itemRows || itemRows.length === 0) {
+                return { ok: false, reason: 'not_found' };
+            }
+            const item = itemRows[0];
+
             const [claimRows] = await claimModel.confirmHandover([claimId], [], connection);
-            if (claimRows.length === 0) return false;
+            if (claimRows.length === 0) {
+                return { ok: false, reason: 'not_pending' };
+            }
             const claim = claimRows[0];
 
-            const [claimUpdate] = await claimModel.confirmHandoverQuery2([claimId], [], connection);
-            if (!claimUpdate || Number(claimUpdate.affectedRows) !== 1) return false;
+            if (!isClaimEligibleForHandover(claim, item)) {
+                return { ok: false, reason: 'ineligible' };
+            }
 
-            const [itemUpdate] = await itemReportModel.confirmHandover([claim.item_id], [], connection);
-            if (!itemUpdate || Number(itemUpdate.affectedRows) !== 1) {
-                throw new Error(`Item ${claim.item_id} is no longer active for custody handover.`);
+            const [otherWinners] = await claimModel.findOtherWinningClaim([item.id, claimId], [], connection);
+            if (Array.isArray(otherWinners) && otherWinners.length > 0) {
+                return { ok: false, reason: 'already_released' };
+            }
+
+            const itemEligible = claim.status === 'pending'
+                ? item.status === 'active'
+                : (claim.status === 'escalated' && ['active', 'claimed'].includes(item.status));
+            if (!itemEligible) {
+                return { ok: false, reason: 'item_ineligible' };
+            }
+
+            if (item.report_type === 'found' && item.custody_mode === 'security_desk' && !item.custody_received_at) {
+                return {
+                    ok: false,
+                    reason: 'missing_evidence',
+                    error: 'Physical custody receipt at the Security Desk is required before confirming handover.'
+                };
+            }
+
+            if (!hasSupportedIdentityEvidence(claim)) {
+                return {
+                    ok: false,
+                    reason: 'missing_evidence',
+                    error: 'Identity and custody verification evidence is required before confirming handover.'
+                };
+            }
+
+            const [claimUpdate] = await claimModel.confirmHandoverQuery2([claimId, claim.status], [], connection);
+            if (!claimUpdate || Number(claimUpdate.affectedRows) !== 1) {
+                return { ok: false, reason: 'not_pending' };
+            }
+
+            if (item.status === 'active') {
+                const [itemUpdate] = await itemReportModel.confirmHandover([item.id], [], connection);
+                if (!itemUpdate || Number(itemUpdate.affectedRows) !== 1) {
+                    throw new Error(`Item ${item.id} is no longer active for custody handover.`);
+                }
             }
 
             await claimModel.confirmHandoverQuery3(
@@ -1941,17 +2148,23 @@ const confirmHandover = async (req, res) => {
                 [],
                 connection
             );
-            await closeCompetingClaimsForItem(claim.item_id, claimId, user.id, 'released by Campus Security', connection);
+            await closeCompetingClaimsForItem(item.id, claimId, user.id, 'released by Campus Security', connection);
             await auditLogModel.logAudit(
                 [user.id, `Officer confirmed physical custody release for claim #${claimId}`, req.ip],
                 [],
                 connection
             );
-            return true;
+            return { ok: true };
         });
 
-        if (!completed) {
-            return res.redirect(`/admin/dashboard?error=${encodeURIComponent('This handover is already complete or is no longer pending.')}`);
+        if (!outcome.ok) {
+            if (outcome.reason === 'forbidden') {
+                return showForbiddenPage(req, res);
+            }
+            if (outcome.reason === 'missing_evidence') {
+                return await renderVerificationError(outcome.error);
+            }
+            return res.redirect(`/admin/handover?error=${encodeURIComponent('This handover is already complete, ineligible, or is no longer pending.')}`);
         }
         invalidateAllUnreadCache();
 
@@ -1964,17 +2177,46 @@ const confirmHandover = async (req, res) => {
 
 const rejectHandover = async (req, res) => {
     const user = req.session.user;
+    if (!isAdmin(user)) {
+        return showForbiddenPage(req, res);
+    }
     const claimId = parseInt(req.params.claimId, 10);
     if (!Number.isSafeInteger(claimId) || claimId < 1) {
         return res.redirect('/admin/handover?error=Invalid claim ID.');
     }
     try {
-        const rejected = await withDatabaseTransaction(async (connection) => {
-            const [claimRows] = await claimModel.confirmHandover([claimId], [], connection);
-            if (claimRows.length === 0) return false;
+        const outcome = await withDatabaseTransaction(async (connection) => {
+            const [actorRoleRows] = await claimModel.getActorRole([user.id], [], connection);
+            if (!actorRoleRows || actorRoleRows.length === 0 || actorRoleRows[0].role_code !== 'admin') {
+                return { ok: false, reason: 'forbidden' };
+            }
 
-            const [claimUpdate] = await claimModel.rejectHandover([claimId], [], connection);
-            if (!claimUpdate || Number(claimUpdate.affectedRows) !== 1) return false;
+            const [itemIdRows] = await claimModel.getClaimItemId([claimId], [], connection);
+            if (!itemIdRows || itemIdRows.length === 0) {
+                return { ok: false, reason: 'not_found' };
+            }
+
+            // Lock item_reports before claims to keep lock ordering identical to confirmHandover
+            const [itemRows] = await itemReportModel.lockItemForHandover([itemIdRows[0].item_id], [], connection);
+            if (!itemRows || itemRows.length === 0) {
+                return { ok: false, reason: 'not_found' };
+            }
+            const item = itemRows[0];
+
+            const [claimRows] = await claimModel.confirmHandover([claimId], [], connection);
+            if (claimRows.length === 0) {
+                return { ok: false, reason: 'not_pending' };
+            }
+            const claim = claimRows[0];
+
+            if (!isClaimEligibleForHandover(claim, item)) {
+                return { ok: false, reason: 'ineligible' };
+            }
+
+            const [claimUpdate] = await claimModel.rejectHandover([claimId, claim.status], [], connection);
+            if (!claimUpdate || Number(claimUpdate.affectedRows) !== 1) {
+                return { ok: false, reason: 'not_pending' };
+            }
 
             await claimModel.rejectHandoverQuery2(
                 [claimId, user.id, `[SECURITY LOG] Officer ${user.full_name} rejected physical custody release.`],
@@ -1986,10 +2228,13 @@ const rejectHandover = async (req, res) => {
                 [],
                 connection
             );
-            return true;
+            return { ok: true };
         });
-        if (!rejected) {
-            return res.redirect(`/admin/handover?error=${encodeURIComponent('This claim has already been completed or is no longer pending.')}`);
+        if (!outcome.ok) {
+            if (outcome.reason === 'forbidden') {
+                return showForbiddenPage(req, res);
+            }
+            return res.redirect(`/admin/handover?error=${encodeURIComponent('This claim has already been completed, is ineligible, or is no longer pending.')}`);
         }
 
         invalidateAllUnreadCache();

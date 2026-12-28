@@ -12,6 +12,16 @@ const envFile = process.env.NODE_ENV === 'test' ? '.env.test' : '.env';
 require('dotenv').config({ path: path.join(__dirname, '..', envFile) });
 
 if (process.env.NODE_ENV === 'test') {
+  const remoteUrlVars = ['DATABASE_URL', 'SUPABASE_DB_URL', 'POSTGRES_URL', 'SUPABASE_DATABASE_URL'];
+  const configuredRemoteUrl = remoteUrlVars.find((name) => String(process.env[name] || '').trim().length > 0);
+  if (configuredRemoteUrl) {
+    throw new Error(`Refusing to use ${configuredRemoteUrl} in test mode; tests must target local MySQL campus_system_test only.`);
+  }
+  const allowedTestHosts = new Set(['127.0.0.1', 'localhost', '::1']);
+  const configuredHost = String(process.env.DB_HOST || '').trim().toLowerCase();
+  if (!allowedTestHosts.has(configuredHost)) {
+    throw new Error(`Refusing to connect to DB_HOST "${process.env.DB_HOST || ''}" in test mode. Expected 127.0.0.1, localhost, or ::1.`);
+  }
   if (process.env.DB_NAME !== 'campus_system_test') {
     throw new Error(`Refusing to connect to "${process.env.DB_NAME}" in test mode. Expected campus_system_test.`);
   }
@@ -237,7 +247,9 @@ if (isPostgres) {
     }
   }
 
-  testMySqlConnection();
+  if (process.env.NODE_ENV !== 'test') {
+    testMySqlConnection();
+  }
 }
 
 module.exports = poolInstance;

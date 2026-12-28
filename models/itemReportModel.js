@@ -193,12 +193,22 @@ async function createClaim(params, values = [], connection = db) {
     return connection.execute(`SELECT r.*, ${primaryImageSelect} FROM item_reports r WHERE r.id = ?`, params);
 }
 
+async function lockItemForHandover(params, values = [], connection = db) {
+    return connection.execute(
+        `SELECT id, user_id, item_name, report_type, custody_mode, status, custody_received_at, custody_received_by
+         FROM item_reports
+         WHERE id = ?
+         FOR UPDATE`,
+        params
+    );
+}
+
 async function updateClaimStatus(params, values = [], connection = db) {
-    return connection.execute("UPDATE item_reports SET status = 'claimed' WHERE id = ?", params);
+    return connection.execute("UPDATE item_reports SET status = 'claimed' WHERE id = ? AND status = 'active'", params);
 }
 
 async function updateClaimStatusQuery2(params, values = [], connection = db) {
-    return connection.execute("UPDATE item_reports SET status = 'returned' WHERE id = ?", params);
+    return connection.execute("UPDATE item_reports SET status = 'returned' WHERE id = ? AND status IN ('active', 'claimed')", params);
 }
 
 async function listMyReports(params, values = [], connection = db) {
@@ -477,6 +487,7 @@ module.exports = {
     showItemDetailsQuery2,
     previewOwnershipMatch,
     createClaim,
+    lockItemForHandover,
     updateClaimStatus,
     updateClaimStatusQuery2,
     listMyReports,

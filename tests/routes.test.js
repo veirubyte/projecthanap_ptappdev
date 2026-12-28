@@ -94,6 +94,17 @@ describe('TC-042/066 route access control', () => {
     console.log(`anonymous user tried to open /dashboard; response status: ${res.status}`);
   });
 
+  it('TC-CSRF authenticated protected POST without a token is rejected', async () => {
+    const agent = await loginAs('s1@my.cspc.edu.ph');
+    const res = await agent
+      .post('/items/not-a-number/match-preview')
+      .set('Accept', 'application/json')
+      .send({});
+
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe('Invalid or missing CSRF token.');
+  });
+
   it('TC-042 student cannot delete another user report', async () => {
     const agent = await loginAs('s1@my.cspc.edu.ph');
     const csrf = await csrfFrom(agent, '/my-reports');

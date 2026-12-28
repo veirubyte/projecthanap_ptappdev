@@ -131,9 +131,9 @@ CREATE TABLE `item_reports` (
   `image_path` varchar(255) DEFAULT NULL,
   `status` enum('active','claimed','returned','archived','pending_review') DEFAULT 'active',
   `date_reported` timestamp NOT NULL DEFAULT current_timestamp(),
-  `secret_challenge` varchar(500) DEFAULT NULL,
+  `secret_challenge` text NULL,
   `custody_mode` enum('peer_meetup','security_desk') DEFAULT 'peer_meetup',
-  `secret_answer` varchar(500) DEFAULT NULL,
+  `secret_answer` text NULL,
   `custody_received_at` timestamp NULL DEFAULT NULL,
   `custody_received_by` int(11) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

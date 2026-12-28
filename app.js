@@ -18,7 +18,8 @@ const helmet = require('helmet');
 const compression = require('compression');
 
 const crypto = require('crypto');
-require('dotenv').config({ path: path.join(__dirname, '.env') });
+const envFile = process.env.NODE_ENV === 'test' ? '.env.test' : '.env';
+require('dotenv').config({ path: path.join(__dirname, envFile) });
 
 function getRequiredSessionSecret() {
     const configuredSecret = String(process.env.SESSION_SECRET || '').trim();
@@ -166,9 +167,8 @@ app.use(reportUploadBeforeCsrf);
 // CSRF token injector
 app.use(csrfTokenInjector);
 
-// Global CSRF check with auth exemptions
+// Global CSRF check with auth exemptions (login now requires CSRF)
 const CSRF_EXEMPT = new Set([
-    '/login', 
     '/register', 
     '/forgot-password',
     '/forgot-password/request',
@@ -178,14 +178,15 @@ const CSRF_EXEMPT = new Set([
 ]);
 app.use((req, res, next) => {
     if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
-    if (req.method === 'POST' && ['/api/assistant/chat', '/assistant/chat'].includes(req.path) && !req.session?.user) {
+    const normalizedPath = req.path.length > 1 ? req.path.replace(/\/+$/, '') : req.path;
+    if (req.method === 'POST' && ['/api/assistant/chat', '/assistant/chat'].includes(normalizedPath) && !req.session?.user) {
         return res.status(401).json({
             error: 'Please sign in to use the HANAP assistant.',
             code: 'AUTH_REQUIRED',
             loginUrl: '/login?auth_required=1'
         });
     }
-    if (CSRF_EXEMPT.has(req.path)) return next();
+    if (CSRF_EXEMPT.has(normalizedPath)) return next();
     return csrfProtection(req, res, next);
 });
 

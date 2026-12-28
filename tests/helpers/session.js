@@ -29,20 +29,27 @@ function getCookieHeader(cookieStore) {
     .join('; ');
 }
 
-// Reads the hidden _csrf value out of any page that contains a form.
-async function csrfFrom(agent, path) {
-  const res = await agent.get(path);
+function createAgent() {
+  return request.agent(app);
+}
+
+// Reads the real hidden _csrf value out of any form page without disabling CSRF.
+async function csrfFrom(agent, targetPath) {
+  const res = await agent.get(targetPath);
   const token = extractCsrfToken(res.text);
-  if (!token) throw new Error(`No _csrf field found on ${path} (status ${res.status})`);
+  if (!token) throw new Error(`No _csrf field found on ${targetPath} (status ${res.status})`);
   return token;
 }
 
-// Returns a Supertest agent (keeps cookies) that is already logged in.
+// Returns one Supertest agent (preserving cookies) signed in via real /login CSRF token.
 async function loginAs(email, password = 'test-password', category = 'institution') {
-  const agent = request.agent(app);
+  const agent = createAgent();
   const _csrf = await csrfFrom(agent, '/login');
-  const res = await agent.post('/login').type('form').send({ _csrf, email, password, category });
-  if (![302, 303].includes(res.status)) {
+  const res = await agent
+    .post('/login')
+    .type('form')
+    .send({ _csrf, email, password, category });
+  if (res.status !== 302 && res.status !== 303) {
     throw new Error(`Login failed for ${email} (status ${res.status})`);
   }
   return agent;
@@ -52,6 +59,7 @@ module.exports = {
   extractCsrfToken,
   saveCookies,
   getCookieHeader,
+  createAgent,
   csrfFrom,
   loginAs
 };
