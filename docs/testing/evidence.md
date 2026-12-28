@@ -5,19 +5,19 @@
 | Field | Value |
 |---|---|
 | Project | Project HANAP — CCIT 106 |
-| Main repo baseline (untouched) | `main` at `90b312bcc4dbc6f71cca49c91b85c6cd40d588b5` (Merge PR #60 `fix/final-qa-combined`) |
-| PR #64 base commit | `82e339b61bbd5b880c2daa1cb4a28bd1990f62e6` |
-| Disposable integration stack | `scratch/swarm-verify/integrated` (`daba53a`, 0 merge conflicts; `npm ci` exit `0`, 238 packages) |
-| Test database | MariaDB `10.4.32` at `127.0.0.1:3328` (`STRICT_TRANS_TABLES`), DB `campus_system_test`, scoped user `hanap_tester@127.0.0.1` *(shut down cleanly after run; Phase 2 PID `3600`, follow-up PID `7876`)* |
+| Main repo revision verified | `main` at `3f5f52cac4f164c02c810f1ba349ff69c16444f9` (Merge PR `#85` — Lab 1.1 six targeted retests & defect reconciliation) |
+| PR #64 historical base commit | `82e339b61bbd5b880c2daa1cb4a28bd1990f62e6` (closed as superseded by split PRs `#65`–`#75`) |
+| Isolated verification environment | `git archive 3f5f52c` in `[isolated test directory]` (`npm ci`, remote DB URL env vars cleared); Node `v24.18.0`, npm `11.16.0` |
+| Test database | MariaDB `10.4.32-MariaDB` at `127.0.0.1:3348` (`STRICT_TRANS_TABLES`), DB `campus_system_test`, scoped user `hanap_tester@127.0.0.1` *(shut down cleanly after run)* |
 | Date | 2026-12-28 |
-| Verified by | `@db-verifier` (Phase 1 baseline + Phase 2 integration/DB/race/CDP/mutation runs) |
+| Verified by | Automated isolated runner (baseline double run, mutations `M1`–`M3`, `/health` probe, CSS check) + read-only rubric/Week 13/inspection auditor |
 
 > [!IMPORTANT]
-> **Post-merge `main` (`550875e`) update:** PRs `#65`–`#75` are all merged into `main` (`550875e1b3241378184bdc25c9491a176ad576bc`) and bundled PR `#64` is closed as superseded. The true post-merge retest directly on `git archive 550875e` passed **`Test Files 2 passed (2), Tests 61 passed (61)` (`11.72s`, exit `0`, Start `13:47:05`)** — captured verbatim in [test-run.txt](test-run.txt) and [vitest-output.log](vitest-output.log).
+> **Current `main` (`3f5f52c`) double-run verification:** Two consecutive verbose runs of `npm test -- --reporter=verbose` passed **`Test Files 3 passed (3), Tests 66 passed (66)`** (`27` `tests/validation.test.js` + `37` `tests/routes.test.js` + `2` `tests/photoUpload.test.js`): **Run 1** `7.31s` (wall `8323ms`, Start `18:19:19`, exit `0`) and **Run 2** `7.37s` (wall `8302ms`, Start `18:19:27`, exit `0`). Both runs are captured verbatim (UTF-8, no BOM, 0 ANSI, redacted path) in [test-run.txt](test-run.txt), with Run 2 in [vitest-output.log](vitest-output.log). The previous 61-test `550875e` run referenced by Lab 1.1 docs is preserved verbatim at [test-run-550875e.txt](test-run-550875e.txt).
 
-## Merged PRs on `main` (`550875e`)
+## Merged PRs on `main` (`3f5f52c`)
 
-| PR | Branch | Merge SHA | Summary |
+| PR | Branch / Scope | Merge SHA | Summary |
 |---:|---|---|---|
 | `#65` | `chore/app-server-validation` | `f58d804` | `server.js` split, `/health`, test-DB guard, `.env.test.example`, `lib/validation.js` |
 | `#66` | `fix/H-11-hash-ownership-answers` | `626ae2d` | `TEXT` widening, `'returned'` ENUM parity, `looksLikeCorruptedHashValue()`, answer withholding |
@@ -30,6 +30,15 @@
 | `#73` | `test/automated-suite-lab1.2` | `8fffe68` | Vitest/Supertest automated suite (27 unit + 33 route pre-`DEF-006`) |
 | `#74` | `docs/lab1.1-1.2-testing-evidence` | `ecb59eb` | Reconciled Lab 1.1 & 1.2 docs + 70 files in singular `docs/evidence/` |
 | `#75` | `fix/DEF-006-ticket-prefix` | `550875e` | Role-appropriate handover ticket prefixes (`#G-` guest-only, `#S-` student) + regression test (61st test) |
+| `#76` | `docs/post-merge-retest-and-walkthrough` | `a929a84` | Post-merge `550875e` retest, `DEF-006` evidence, walkthrough, and issue drafts |
+| `#78` | Lab 1.1 manual tests & triage | `bfd1059` | Reconciled Lab 1.1 manual cases, retests, and both triage exercises *(untouched)* |
+| `#79` | Lab 1.1 requirement evidence | `b8b68ff` | Five requirement checks and both Lab 1.1 main runs *(untouched)* |
+| `#80` | `DEF-001` draft recovery | `fc220b2` | Keep report drafts after oversized uploads + `tests/photoUpload.test.js` (2 unit tests) |
+| `#81` | `DEF-014` sign-in feedback | `8aaa8cb` | Consistent feedback for unsuccessful logins + 1 route test |
+| `#82` | `DEF-013` API JSON 404 | `40bd2bf` | Return JSON on missing API routes + 1 route test |
+| `#83` | `DEF-010` match menu focus | `2c761bf` | Keep match dialog focus inside and restore it on close |
+| `#84` | `H-13` latest claim message | `0a68412` | Select the latest claim message consistently + 1 route test |
+| `#85` | Lab 1.1 six targeted retests | `3f5f52c` | Recorded six targeted retests and reconciled defect outcomes *(untouched)* |
 
 ## Cherry-Picked Unmerged Branch SHAs (Historical Pre-Merge Trace, Base: `82e339b`)
 
@@ -54,21 +63,21 @@
 | 3.3 | Vitest test DB config | Verified locally (`dcb7f286`) | `vitest.config.js` loads `.env.test` exclusively, `include: ['tests/**/*.test.js']`, `fileParallelism: false`, `globalSetup: ['./tests/setup/reset-test-db.js']` |
 | 3.4 | Guarded reset & deterministic seed | Verified locally (`dcb7f286`) | Rejects remote URLs, postgres `DB_CLIENT`, non-loopback `DB_HOST`, or `DB_NAME !== 'campus_system_test'`, and checks `SELECT DATABASE() === 'campus_system_test'` before child-first drops; seeds `s1`, `s2`, `staff1`, `admin1`, `guest1`, `s3`, items `7`/`12`/`20–27`, claims `101–107` |
 | 4 | Login & CSRF helper | Verified locally (`dcb7f286`) | `tests/helpers/session.js` extracts real `_csrf` from `/login` and target forms; `/login` removed from `CSRF_EXEMPT` (`bc9b2033`), so missing-CSRF `POST /login` returns exact `403` |
-| 5 | Unit tests (10+ & 4-value boundaries) | Verified locally (`daba53a`) | `tests/validation.test.js`: **27 passing** (`validateItemReport` 10, `validateClaim` 9 with `0`/`1`/`500`/`501`, `services/answerMatch.js` 8 with 1/4/5 `hanap-scrypt-v1` lengths `113`/`465`/`581`) |
-| 6.1 | Route tests (6+ & exact statuses) | Verified locally (`daba53a`) | `tests/routes.test.js`: **33 passing**, zero loose multi-status arrays (`303` valid report, `422` blank `item_name` & empty claim proof, `302` anon, `403` student `/admin/dashboard`, `403` missing CSRF, `TC-042` isolated read + delete denial, plus all 7 `H-*` regressions) |
-| 6.2 | Route test DB pool cleanup | Verified locally (`dcb7f286`) | `db.end()` in `afterAll` — both Vitest runs exited cleanly without hanging (`6.80s`, `6.61s` after `daba53a`) |
-| 7.1 | Step 10 two verbose test runs | Verified locally (`daba53a`) | Post-`daba53a` Run 1: `2 passed (2)`, **`60 passed (60)`**, `6.80s`, exit `0` (`13:13:50`). Run 2: `2 passed (2)`, **`60 passed (60)`**, `6.61s`, exit `0` (`13:13:58`). *(Earlier pre-`daba53a` `9d588bd` runs also passed `60/60`: `6.90s`, `6.65s`; superseded PR #64 `docs/testing/vitest-output.log` held 30 tests.)* |
-| 7.2 | Reset DB log | Partial (PR #64 vs Phase 2) | Existing `docs/testing/reset-db.log` holds PR #64's 3-line summary (`RESET_EXIT_CODE=0`); refresh when merging PR 9/10 |
-| 7.3 | Mutation check (`M1`–`M3`) | Verified locally (`9d588bd`) | All 3 caught & reverted green — see [mutation-check.md](mutation-check.md) (`M1`: 4 failed/56 passed; `M2`: 1 failed/59 passed; `M3`: 1 failed/59 passed) |
-| 7.4 | Step 12 walkthrough script | Present (needs human rehearsal) | [step-12-walkthrough.md](step-12-walkthrough.md) — update its 30-test mutation references to 60-test results before oral walkthrough |
-| 7.5 | 35-min counterpart source inspection | **Human verification pending** | [campus-lost-found-inspection-report.md](campus-lost-found-inspection-report.md) exists (cites `Syph5000/campus-lost-and-found` @ `f8f25e1`), but author identity, reader/inspector/recorder/moderator names, and actual duration are unrecorded — see [lab1.2-handoff-checklist.md](lab1.2-handoff-checklist.md) |
-| 8 | Logs not ignored by `.gitignore` | Applied | `.env.test` ignored; `docs/testing/*.log` and `test-run.txt` are not ignored |
+| 5 | Unit tests (10+ & 4-value boundaries) | Verified (`3f5f52c`) | `tests/validation.test.js`: **27 passing** (`validateItemReport` 10, `validateClaim` 9 with `0`/`1`/`500`/`501`, `services/answerMatch.js` 8 with 1/4/5 `hanap-scrypt-v1` lengths `113`/`465`/`581`); plus `tests/photoUpload.test.js`: **2 passing** (`DEF-001`) |
+| 6.1 | Route tests (6+ & exact statuses) | Verified (`3f5f52c`) | `tests/routes.test.js`: **37 passing**, zero loose multi-status arrays (`303` valid report, `422` blank `item_name` & empty claim proof, `302` anon, `403` student `/admin/dashboard`, `403` missing CSRF, `TC-042` isolated read + delete denial, all 7 `H-*` regressions, plus `DEF-006`, `DEF-014`, `DEF-013`, `H-13`) |
+| 6.2 | Route test DB pool cleanup | Verified (`3f5f52c`) | `db.end()` in `afterAll` — both Vitest runs exited cleanly without hanging (`7.31s`, `7.37s`) |
+| 7.1 | Step 10 two verbose test runs | Verified (`3f5f52c`) | Run 1: `3 passed (3)`, **`66 passed (66)`**, `7.31s`, exit `0` (`18:19:19`). Run 2: `3 passed (3)`, **`66 passed (66)`**, `7.37s`, exit `0` (`18:19:27`). Recorded in [test-run.txt](test-run.txt) & [vitest-output.log](vitest-output.log). *(Historical 61-test `550875e` archive preserved at [test-run-550875e.txt](test-run-550875e.txt).)* |
+| 7.2 | Reset DB log | Partial | Existing `docs/testing/reset-db.log` holds PR #64's 3-line summary (`RESET_EXIT_CODE=0`); live reset verified cleanly via `globalSetup` during both `3f5f52c` runs |
+| 7.3 | Mutation check (`M1`–`M3`) | Verified (`3f5f52c`) | All 3 caught & reverted green `66/66` — see [mutation-check.md](mutation-check.md) (`M1`: `4 failed \| 62 passed`; `M2`: `1 failed \| 65 passed`; `M3`: `1 failed \| 65 passed`) with portable logs & red PNGs |
+| 7.4 | Step 12 walkthrough script | Present (needs human rehearsal) | [step-12-walkthrough.md](step-12-walkthrough.md) — updated to `3f5f52c` **66-test** suite & `M1`–`M3` 66-test mutation results |
+| 7.5 | 35-min counterpart source inspection | **Human verification pending** | Moved to exact path [inspection-report.md](inspection-report.md) (verbatim `IN-01..IN-05`, `f8f25e1`, `0/2/2/1`, `Accept after fixes`), with appended notes for unconfirmed checklist items `a, b, c, e, f, h`, live-session fields, and counterpart `IN-01..IN-08` tracker discrepancy. Open GitHub issues `#62` (`PH-01`) / `#63` (`PH-02`) are currently labeled **`enhancement`** (not `inspection`). |
+| 8 | Logs not ignored by `.gitignore` | Applied | `.env.test` ignored; `docs/testing/*.log` and `test-run.txt` are not ignored (`package.json` `engines` field still missing — flagged in [lab1.2-handoff-checklist.md](lab1.2-handoff-checklist.md)) |
 
 ## Phase 1 Baseline Failures vs. Phase 2 Integrated Verification
 
 | Area | Phase 1 Baseline (`82e339b`) | Phase 2 Integrated (`9d588bd`) | Status |
 |---|---|---|---|
-| Step 10 Vitest ×2 | `2 files, 30 tests` (loose arrays masked `302` vs `303`/`422`) | Post-`daba53a` Run 1: **`60/60` (`6.80s`, exit `0`)**; Run 2: **`60/60` (`6.61s`, exit `0`)** | Verified locally at `daba53a`, post-merge retest pending |
+| Step 10 Vitest ×2 | `2 files, 30 tests` (loose arrays masked `302` vs `303`/`422`) | `main` `3f5f52c` Run 1: **`66/66` (`7.31s`, exit `0`)**; Run 2: **`66/66` (`7.37s`, exit `0`)** | Verified at `3f5f52c` ([test-run.txt](test-run.txt)) |
 | Lab 1.2 `POST /items/report` | Valid `302` (not `303`); blank `item_name` `302` (not `422`) | Valid exact `303` `/dashboard`; blank `item_name` exact `422` + retained safe values, `0` inserts | Verified locally at `818e83c`/`9d588bd`, post-merge retest pending |
 | `/login` CSRF | `POST /login` w/o `_csrf` returned `302 /dashboard` (exempt) | `POST /login` w/o `_csrf` returns exact `403` | Verified locally at `15ab177`/`9d588bd`, post-merge retest pending |
 | `H-01` (`TC-089`) | Controls outside `<form>`; `peer_meetup` claim `#104` queue/detail mismatch (`false` vs `true`) | `form="confirmHandoverForm"`, unchecked `[false, false]`, `checkValidity()=false`, missing box/receipt exact `422` zero writes, queue/detail reconciled | Verified locally at `818e83c`/`9d588bd`, post-merge retest pending |
@@ -91,11 +100,22 @@
 3. **Legacy offline test drift:** `tests/test_google_oauth.js:459`, `tests/test_system_audit_fixes.js:493,798,858`, and `tests/test_overhaul_fixes.js` (`testHandoverCompletion()`) carry outdated pre-fix expectations (update in PR 9).
 4. **External/staging-only:** Upstream Vercel/proxy HTTP `413` (`DEF-001` / `H-02`), `api/` serverless import check, and `H-11` production backup/migration rehearsal.
 
-## Phase 2 Log & Screenshot Locations (Disposable Scratch / Brain Artifacts)
+## Week 13 Accessibility & Heuristic Evaluation Audit Status (2026-12-28)
 
-- **Logs (`C:\Users\Zien\.gemini\antigravity\brain\bab41da8-16bf-4598-8ef1-203608c4587f\scratch\swarm-verify\logs\`):**
-  `baseline-h11-leak.log`, `baseline-npm-ci.log`, `baseline-repro.log`, `baseline-vitest.log`, `integrated-npm-ci.log`, `integrated-vitest-run1.log`, `integrated-vitest-run2.log`, `integrated-migrations-parity.log`, `integrated-h04-h05-races.log`, `integrated-edge-cdp.log`, `integrated-edge-h06-h02.log`, `integrated-server-start.log`, `integrated-server-h06h02.log`, `integrated-v2-h04-h05-races.log`, `integrated-v2-vitest-run1.log`, `integrated-v2-vitest-run2.log`, `integrated-v2-migrations-parity.log`, `integrated-v3-automigrate-enum.log`, `mutation-m1.log`, `mutation-m1-reverted.log`, `mutation-m2.log`, `mutation-m2-reverted.log`, `mutation-m3.log`, `mutation-m3-reverted.log`, `mutation-v2-clean-check.log`, `mutation-summary.json`.
-- **Screenshots (`C:\Users\Zien\.gemini\antigravity\brain\7b105fd2-5ef3-492b-959b-15fa3f84f697\`):**
-  `phase2-edge-h01-handover.png`, `phase2-edge-h02-draft-recovery.png`, `phase2-edge-h06-expired-assistant.png`, `mutation-m1-output.png`, `mutation-m2-output.png`, `mutation-m3-output.png`.
-- **Post-merge `main` `550875e` log & screenshots:** `post-merge-main-550875e-npm-ci.log`, `post-merge-main-550875e-vitest.log` (saved in repo as [test-run.txt](test-run.txt) and [vitest-output.log](vitest-output.log)); `DEF-006-retest-fixed.png` and `DEF-006-retest-student-terminal.png` copied into `docs/evidence/` (now **72** files total in `docs/evidence/`).
-- **Note:** `docs/testing/test-run.txt` and `docs/testing/vitest-output.log` now hold the **post-merge `main` `550875e` 61/61** run (`11.72s`, exit `0`, `0` ANSI escapes). Earlier pre-merge 60-test runs (`integrated-v2-vitest-run1.log` `6.80s` & `run2.log` `6.61s` at `daba53a`) and mutation logs (`mutation-m{1,2,3}.log` at `9d588bd`) remain archived above and in `docs/testing/`.
+Read-only audit across the repository, local Downloads, and searched Google Drive folders found only partial Week 13 coverage:
+- **Found (partial):** `docs/evidence/TC-102-keyboard-retest.txt` (Edge headless, `0a68412`, 28 Dec 2026) and `TC-102*.png/.jpg` cover **keyboard + focus return** for `#userMenuDropdown` and `#reportMatchOverlay` (no spoken screen reader).
+- **Missing (not yet produced — do not invent):**
+  - 8 heuristic findings on counterpart's system
+  - Remaining manual accessibility tests (**200% zoom** and **greyscale**)
+  - Before/after automated report (Lighthouse or axe)
+  - Gender-fair and inclusive interface review
+- **CSS focus-outline scan (`3f5f52c`, read-only):** `public/css/style.css` has `0` `outline: none`/`0` rules. `public/css/assistant.css:232` sets `outline: 0;` on `.hanap-assistant__form input` (paired with `:focus-within` border + box-shadow ring at lines `223`–`226`). Seven Tailwind controls in `views/*.ejs` carry `focus:outline-none` without a `focus:ring`/`focus:border` class on the same line (`dashboard.ejs:584,593`, `forgotPassword.ejs:504,545`, `landing.ejs:271`, `register.ejs:287,305`) — verify visually or add explicit focus rings if needed.
+
+## Portable Evidence Locations (In-Repository)
+
+- **Current `main` `3f5f52c` automated test runs (66/66 ×2):** [test-run.txt](test-run.txt) (both consecutive runs, UTF-8, no BOM, 0 ANSI) and [vitest-output.log](vitest-output.log) (Run 2).
+- **Mutation check logs & red PNGs (`3f5f52c`, 66-test suite):** [mutation-m1.log](mutation-m1.log), [mutation-m1-reverted.log](mutation-m1-reverted.log), [mutation-m2.log](mutation-m2.log), [mutation-m2-reverted.log](mutation-m2-reverted.log), [mutation-m3.log](mutation-m3.log), [mutation-m3-reverted.log](mutation-m3-reverted.log), [mutation-m1-red.png](../testing-Lab1point2/screenshots/mutation-m1-red.png), [mutation-m2-red.png](../testing-Lab1point2/screenshots/mutation-m2-red.png), [mutation-m3-red.png](../testing-Lab1point2/screenshots/mutation-m3-red.png).
+- **Counterpart source inspection report (exact path):** [inspection-report.md](inspection-report.md).
+- **Preserved historical 61-test `550875e` archive & Lab 1.1 logs (untouched):** [test-run-550875e.txt](test-run-550875e.txt), `docs/testing/lab11-retest.txt`, `docs/evidence/lab11-final-run1.txt`, `docs/evidence/lab11-final-run2.txt`, `docs/evidence/lab11-main-run1.txt`, `docs/evidence/lab11-main-run2.txt`.
+- **Preserved historical 30-test mutation screenshots:** `docs/testing-Lab1point2/screenshots/` (`mutation-check m*.png`, `routes-test*.png`, `validation-test*.png`).
+- **DEF-006 screenshots & Lab 1.1 evidence folder:** `docs/evidence/DEF-006-retest-fixed.png`, `docs/evidence/DEF-006-retest-student-terminal.png` (alongside `DEF-006-nonguest-g-prefix.png`).
