@@ -41,6 +41,27 @@ class QAClient {
         }
     }
 
+    extractCsrfToken(html) {
+        if (!html) return null;
+        const match = html.match(/name="_csrf"[^>]*value="([^"]+)"/) ||
+                      html.match(/value="([^"]+)"[^>]*name="_csrf"/) ||
+                      html.match(/data-csrf="([^"]+)"/);
+        return match ? match[1] : null;
+    }
+
+    async postWithCsrf(path, body) {
+        const form = await this.request('GET', path);
+        const csrf = this.extractCsrfToken(form.body);
+        if (!csrf) throw new Error(`Could not find CSRF token in GET ${path}`);
+        return this.request('POST', path, { ...body, _csrf: csrf });
+    }
+
+    async postWithCsrfFromHtml(path, body, html) {
+        const csrf = this.extractCsrfToken(html);
+        if (!csrf) throw new Error(`Could not find CSRF token in ${path} response`);
+        return this.request('POST', path, { ...body, _csrf: csrf });
+    }
+
     request(method, path, body = null, headers = {}) {
         return new Promise((resolve, reject) => {
             const url = new URL(path, BASE_URL);
@@ -97,14 +118,6 @@ class QAClient {
             req.end();
         });
     }
-
-    extractCsrfToken(html) {
-        if (!html) return null;
-        const match = html.match(/name="_csrf"[^>]*value="([^"]+)"/) ||
-                      html.match(/value="([^"]+)"[^>]*name="_csrf"/) ||
-                      html.match(/data-csrf="([^"]+)"/);
-        return match ? match[1] : null;
-    }
 }
 
 async function runComprehensiveLifecycle() {
@@ -129,7 +142,7 @@ async function runComprehensiveLifecycle() {
         // --- PHASE 1: Registration & Provisioning ---
         console.log('\n--- Phase 1: User Registration & Provisioning ---');
         const student = new QAClient('StudentQA');
-        const regStudent = await student.request('POST', '/register', {
+        const regStudent = await student.postWithCsrf('/register', {
             category: 'institution',
             institutional_role: 'student',
             full_name: 'QA Institutional Tester',
@@ -142,7 +155,7 @@ async function runComprehensiveLifecycle() {
         record('Student Registration', studentRegSuccess, `Status ${regStudent.status} (Redirect: ${regStudent.location || 'none'})`);
 
         const guest = new QAClient('GuestQA');
-        const regGuest = await guest.request('POST', '/register', {
+        const regGuest = await guest.postWithCsrf('/register', {
             category: 'guest',
             full_name: 'QA Guest Claimant',
             email: 'qa.guest@gmail.com',
@@ -155,30 +168,30 @@ async function runComprehensiveLifecycle() {
 
         // --- PHASE 2: Authentication & Database Session Persistence ---
         console.log('\n--- Phase 2: Authentication & Persistent Database Sessions ---');
-        let studentLogin = await student.request('POST', '/login', {
+        let studentLogin = await student.postWithCsrf('/login', {
             category: 'institution',
             email: 'qa.tester@my.cspc.edu.ph',
             password: QA_TEST_PASSWORD
         });
         if (studentLogin.status === 200 && studentLogin.body.includes('mfaVerifyForm') && QA_MFA_CODE) {
-            studentLogin = await student.request('POST', '/login', {
+            studentLogin = await student.postWithCsrfFromHtml('/login', {
                 mfa_code: QA_MFA_CODE
-            });
+            }, studentLogin.body);
         }
         record('Student Login', studentLogin.status === 302 && studentLogin.location === '/dashboard', `Redirect: ${studentLogin.location}`);
 
         const studentDash = await student.request('GET', '/dashboard');
         record('Student Dashboard Authorization', studentDash.status === 200 && studentDash.body.includes('qa.tester@my.cspc.edu.ph'), 'Session verified in Supabase user_sessions');
 
-        let guestLogin = await guest.request('POST', '/login', {
+        let guestLogin = await guest.postWithCsrf('/login', {
             category: 'guest',
             email: 'qa.guest@gmail.com',
             password: QA_TEST_PASSWORD
         });
         if (guestLogin.status === 200 && guestLogin.body.includes('mfaVerifyForm') && QA_MFA_CODE) {
-            guestLogin = await guest.request('POST', '/login', {
+            guestLogin = await guest.postWithCsrfFromHtml('/login', {
                 mfa_code: QA_MFA_CODE
-            });
+            }, guestLogin.body);
         }
         record('Guest Login', guestLogin.status === 302 && guestLogin.location === '/dashboard', `Redirect: ${guestLogin.location}`);
 
@@ -186,7 +199,7 @@ async function runComprehensiveLifecycle() {
         record('Guest Dashboard Authorization', guestDash.status === 200 && guestDash.body.includes('QA Guest Claimant'), 'Session verified in Supabase user_sessions');
 
         const admin = new QAClient('AdminOfficer');
-        const adminLogin = await admin.request('POST', '/login', {
+        const adminLogin = await admin.postWithCsrf('/login', {
             category: 'institution',
             email: QA_ADMIN_EMAIL,
             password: QA_ADMIN_PASSWORD
