@@ -409,6 +409,7 @@
       const reportMatchCards = document.getElementById('reportMatchCards');
       const reportMatchError = document.getElementById('reportMatchError');
       const reportMatchClose = document.getElementById('reportMatchClose');
+      const reportMatchBack = document.getElementById('reportMatchBack');
       const reportMatchProceed = document.getElementById('reportMatchProceed');
       const reportMatchProceedLabel = document.getElementById('reportMatchProceedLabel');
       const reportMatchTitle = document.getElementById('reportMatchTitle');
@@ -751,7 +752,7 @@
       });
 
       reportMatchClose.addEventListener('click', closeReportMatchOverlay);
-      document.getElementById('reportMatchBack').addEventListener('click', closeReportMatchOverlay);
+      reportMatchBack.addEventListener('click', closeReportMatchOverlay);
 
       document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && !reportMatchOverlay.classList.contains('hidden')) {
@@ -931,6 +932,18 @@
             reportSubmitButton.querySelector('span').textContent = 'Posting report…';
             reportMatchProceedLabel.textContent = 'Posting report…';
             saveReportDraftSync();
+            if (photoInput.files.length && window.hanapPhotoHelper?.submitWithPhotos) {
+              e.preventDefault();
+              if (!await window.hanapPhotoHelper.submitWithPhotos(reportForm, photoUploadError)) {
+                reportSubmitting = false;
+                reportMatchPreviewPassed = false;
+                reportSubmitButton.disabled = false;
+                reportSubmitButton.querySelector('span').textContent = 'Submit & Match';
+                reportMatchProceed.disabled = false;
+                reportMatchBack.disabled = false;
+                reportMatchClose.disabled = false;
+              }
+            }
             return;
           }
           e.preventDefault();

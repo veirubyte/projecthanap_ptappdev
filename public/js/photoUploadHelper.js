@@ -254,6 +254,41 @@
     };
   }
 
+  // A proxy can reject the multipart body before Express can save a draft.
+  // Keep the original form alive until the server confirms navigation.
+  async function submitWithPhotos(form, errorEl) {
+    let message;
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        mode: 'same-origin',
+        body: new FormData(form)
+      });
+      if (response.status === 413) {
+        message = 'The upload is too large. Remove a photo or select smaller images. Your entries are still here.';
+      } else if (response.redirected) {
+        const next = new URL(response.url);
+        message = next.searchParams.get('error');
+        if (!message) {
+          global.location.assign(next.href);
+          return true;
+        }
+      } else if (response.status === 422) {
+        message = 'Check your report details and verification questions, then try again.';
+      } else if (response.status === 401 || response.status === 403) {
+        message = 'Your session may have expired. Sign in again before resubmitting.';
+      }
+    } catch {
+      // A lost response does not mean the server failed to save the report.
+    }
+    showError(errorEl, message || 'We could not confirm the upload. Check My Reports before trying again.');
+    if (errorEl) {
+      errorEl.tabIndex = -1;
+      errorEl.focus();
+    }
+    return false;
+  }
+
   global.hanapPhotoHelper = {
     MAX_REPORT_PHOTOS,
     MAX_SINGLE_FILE_BYTES,
@@ -261,6 +296,7 @@
     processFiles,
     assignFilesToInput,
     getTotalSize,
-    bindPhotoInput
+    bindPhotoInput,
+    submitWithPhotos
   };
 })(window);
