@@ -295,7 +295,7 @@
               </div>
 
               <!-- Radial Progression Gauge SVG -->
-              <div class="relative w-14 h-14 flex items-center justify-center shrink-0" role="img" aria-label="Ownership match progression score">
+              <div id="matchGauge" class="relative w-14 h-14 flex items-center justify-center shrink-0" role="img" aria-label="Ownership match score: <%= matchScoreForView === null ? 0 : matchScoreForView %>%">
                 <svg class="w-14 h-14 -rotate-90" viewBox="0 0 36 36">
                   <!-- Background Track -->
                   <path 
@@ -529,7 +529,7 @@
               </div>
 
               <!-- Constraint Alert Notification -->
-              <div id="constraintAlert" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-start gap-2">
+              <div id="constraintAlert" role="alert" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-start gap-2">
                 <span class="material-symbols-outlined text-rose-600 text-[16px] shrink-0 mt-0.5">error</span>
                 <span id="constraintAlertText">Your answer must reach at least <%= matchThresholdForView %>% match before submitting.</span>
               </div>
@@ -757,6 +757,8 @@
 
       function updateGauge(score) {
         currentScore = score;
+        const gaugeEl = document.getElementById('matchGauge');
+        if (gaugeEl) gaugeEl.setAttribute('aria-label', `Ownership match score: ${score}%`);
         if (percentEl) percentEl.textContent = score + '%';
         if (strokeEl) {
           strokeEl.setAttribute('stroke-dasharray', `${score}, 100`);
@@ -928,7 +930,7 @@
           }
 
           if (constraintAlert && constraintAlertText) {
-            constraintAlertText.textContent = `Verification Constraint: Your answer scored ${currentScore}%. A match score of at least ${threshold}% is required before submitting your claim. Please specify identifying details.`;
+            constraintAlertText.textContent = `Your answer scored ${currentScore}%. At least ${threshold}% is needed to submit a claim — try adding more identifying details.`;
             constraintAlert.classList.remove('hidden');
           }
           if (allClaimInputs[0]) allClaimInputs[0].focus();

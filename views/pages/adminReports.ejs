@@ -242,7 +242,7 @@
                     </td>
                     <td class="py-3.5 px-4" data-label="Status">
                       <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold <%= r.status === 'claimed' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-200 dark:border dark:border-emerald-800/60' : (r.status === 'archived' ? 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:!text-slate-200 dark:border dark:border-slate-700' : 'bg-blue-50 text-blue-800 border border-blue-200/50 dark:bg-sky-900/50 dark:text-sky-200 dark:border-sky-700/60') %> capitalize">
-                        <%= r.status %>
+                        <%= r.status === 'pending_review' ? 'Pending Review' : r.status %>
                       </span>
                     </td>
                     <td class="py-3.5 px-4 text-slate-600 text-right md:text-left break-words" data-label="Reporter">

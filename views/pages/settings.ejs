@@ -129,7 +129,7 @@
                               const activeTabBtnClass = 'tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-[#09436B] text-white shadow-xs cursor-pointer text-left';
                               const inactiveTabBtnClass = 'tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900 hover:bg-slate-100/70 cursor-pointer text-left';
                             %>
-                            <nav class="flex flex-col gap-1" id="settingsTabNav">
+                            <nav aria-label="Settings sections" class="flex flex-col gap-1" id="settingsTabNav">
                               <button type="button" data-tab="personal"
                                 class="<%= requestedTab === 'personal' ? activeTabBtnClass : inactiveTabBtnClass %>">
                                 <div class="flex items-center gap-2.5">
@@ -298,8 +298,8 @@
                                 <div
                                   class="p-4 rounded-2xl bg-rose-50/70 dark:bg-rose-950/50 border border-rose-200/60 dark:border-rose-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                   <div>
-                                    <h4 class="text-xs font-bold text-rose-900 dark:text-rose-200 uppercase tracking-wider">Danger Zone
-                                    </h4>
+                                    <h3 class="text-xs font-bold text-rose-900 dark:text-rose-200 uppercase tracking-wider">Danger Zone
+                                    </h3>
                                     <p class="text-xs text-rose-700 dark:text-rose-300">Deleting your account removes all active sessions
                                       and personal configurations.</p>
                                   </div>
@@ -524,7 +524,7 @@
                                     <span class="text-xs font-bold text-slate-800 block">Phone Number
                                       Auto-Masking</span>
                                     <span class="text-[11px] text-slate-500">Automatically hide personal phone numbers
-                                      (`09**-***-**09`) in claim chats until verified.</span>
+                                      (<code>09**-***-**09</code>) in claim chats until verified.</span>
                                   </div>
                                 </div>
                                 <span
@@ -541,8 +541,7 @@
                               class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700/70 pb-4">
                               <div>
                                 <h2 class="text-lg font-bold text-slate-900">Your Posts &amp; Reports</h2>
-                                <p class="text-xs text-slate-500">Full CRUD configuration for all your submitted lost
-                                  and found item reports.</p>
+                                <p class="text-xs text-slate-500">View, edit, update status, or delete your lost and found reports.</p>
                               </div>
                               <a href="/items/new?type=lost"
                                 class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#09436B] text-white text-xs font-bold hover:bg-[#2B5B84] transition shadow-xs">
@@ -586,7 +585,7 @@
                                                     </span>
                                                     <span
                                                       class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase <%= (item.status === 'claimed' || item.status === 'returned') ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300' : (item.status === 'pending_review' ? 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300' : 'bg-blue-100 dark:bg-sky-950/70 text-blue-800 dark:text-sky-300') %>">
-                                                      <%= item.status %>
+                                                      <%= item.status === 'pending_review' ? 'Pending Review' : item.status %>
                                                     </span>
                                                   </div>
                                                   <span
@@ -622,7 +621,7 @@
                                                   <% } %>
                                                     <button type="submit"
                                                       class="px-2.5 py-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-xs font-semibold transition cursor-pointer"
-                                                      title="Delete report">
+                                                      title="Delete report" aria-label="Delete report">
                                                       <span class="material-symbols-outlined text-[16px]">delete</span>
                                                     </button>
                                               </form>
@@ -674,7 +673,7 @@
                                       <span class="text-xs font-bold text-slate-800">Report Filed: "<%= r.item_name %>
                                           "</span>
                                       <span class="text-xs text-slate-500">Type: <%= r.report_type.toUpperCase() %> •
-                                          Location: <%= r.location_found_lost %> • Status: <%= r.status %></span>
+                                          Location: <%= r.location_found_lost %> • Status: <%= r.status === 'pending_review' ? 'Pending Review' : r.status %></span>
                                       <span class="text-[10px] text-slate-400 mt-0.5">
                                         <%= new Date(r.date_reported).toLocaleString() %>
                                       </span>
@@ -727,13 +726,13 @@
                                       <span
                                         class="material-symbols-outlined text-primary text-[22px] mt-0.5">mark_email_read</span>
                                       <div>
-                                        <span class="text-xs sm:text-sm font-bold text-slate-800 block">Claim
-                                          Alerts</span>
+                                        <label for="notifyClaims" class="text-xs sm:text-sm font-bold text-slate-800 block cursor-pointer">Claim
+                                          Alerts</label>
                                         <span class="text-[11px] text-slate-500">Receive an email immediately when
-                                          another student files a claim on an item you reported.</span>
+                                          someone files a claim on an item you reported.</span>
                                       </div>
                                     </div>
-                                    <input <%= Number(profileUser.notify_claims ?? 1) === 1 ? 'checked' : '' %>
+                                    <input id="notifyClaims" <%= Number(profileUser.notify_claims ?? 1) === 1 ? 'checked' : '' %>
                                       class="w-5 h-5 text-[#2B5B84] rounded-md focus:ring-sky-500 accent-[#2B5B84] cursor-pointer"
                                       type="checkbox" name="notify_claims" />
                                   </div>
@@ -744,13 +743,13 @@
                                       <span
                                         class="material-symbols-outlined text-primary text-[22px] mt-0.5">chat</span>
                                       <div>
-                                        <span class="text-xs sm:text-sm font-bold text-slate-800 block">Chat
-                                          Messages</span>
+                                        <label for="notifyChat" class="text-xs sm:text-sm font-bold text-slate-800 block cursor-pointer">Chat
+                                          Messages</label>
                                         <span class="text-[11px] text-slate-500">Get notified when a message is posted
                                           in your active claim coordination conversation.</span>
                                       </div>
                                     </div>
-                                    <input <%= Number(profileUser.notify_chat ?? 1) === 1 ? 'checked' : '' %>
+                                    <input id="notifyChat" <%= Number(profileUser.notify_chat ?? 1) === 1 ? 'checked' : '' %>
                                       class="w-5 h-5 text-[#2B5B84] rounded-md focus:ring-sky-500 accent-[#2B5B84] cursor-pointer"
                                       type="checkbox" name="notify_chat" />
                                   </div>
@@ -761,13 +760,13 @@
                                       <span
                                         class="material-symbols-outlined text-primary text-[22px] mt-0.5">campaign</span>
                                       <div>
-                                        <span class="text-xs sm:text-sm font-bold text-slate-800 block">Campus Care
-                                          Broadcasts</span>
+                                        <label for="notifyBroadcasts" class="text-xs sm:text-sm font-bold text-slate-800 block cursor-pointer">Campus Care
+                                          Broadcasts</label>
                                         <span class="text-[11px] text-slate-500">Receive campus-wide notifications for
                                           high-priority lost valuables (IDs, keys, laptops).</span>
                                       </div>
                                     </div>
-                                    <input <%= Number(profileUser.notify_broadcasts ?? 1) === 1 ? 'checked' : '' %>
+                                    <input id="notifyBroadcasts" <%= Number(profileUser.notify_broadcasts ?? 1) === 1 ? 'checked' : '' %>
                                       class="w-5 h-5 text-[#2B5B84] rounded-md focus:ring-sky-500 accent-[#2B5B84] cursor-pointer"
                                       type="checkbox" name="notify_broadcasts" />
                                   </div>
@@ -829,7 +828,7 @@
       <!-- Footer -->
       <footer class="w-full border-t border-white/60 bg-white/50 backdrop-blur-md py-4 mt-8">
         <div
-          class="max-w-[1060px] mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 font-medium">
+          class="max-w-[1060px] mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300 font-medium">
           <div class="flex items-center gap-2">
             <span class="font-bold text-slate-700">Project HANAP</span>
             <span>•</span>
@@ -937,7 +936,7 @@
             const strength = calculateStrength(newPasswordInput.value);
             if (strength < 3) {
               event.preventDefault();
-              warning.textContent = 'Password rejected. Use at least 8 characters with an uppercase letter, a lowercase letter, a number, and a special character.';
+              warning.textContent = 'Please use at least 8 characters with an uppercase letter, a lowercase letter, a number, and a special character.';
               warning.classList.remove('hidden');
               newPasswordInput.classList.add('border-rose-500', 'ring-2', 'ring-rose-200');
               newPasswordInput.focus();
