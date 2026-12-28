@@ -1,0 +1,8 @@
+TC-100 | H-12 | a929a84 | 2026-12-28 | v24.18.0
+Unit replay of app.js fallback only, lines 216-235. No external requests.
+Mock GET requests with Accept: application/json. Expect HTTP 404 and no match-check guidance.
+GET /api/unknown-catalog -> 404 {"error":"Match check endpoint was not found. Please restart the server or proceed without the match check."}
+GET /api/unknown-claims -> 404 {"error":"Match check endpoint was not found. Please restart the server or proceed without the match check."}
+GET /api/unknown-dashboard -> 404 {"error":"Match check endpoint was not found. Please restart the server or proceed without the match check."}
+FAIL | All three JSON responses refer to the match check. DEF-013.
+Scope: the fallback function ran with test doubles for request and response. Full route dispatch was not tested.

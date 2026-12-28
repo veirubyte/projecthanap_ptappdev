@@ -1,0 +1,5 @@
+2026-12-28 | a929a84 | isolated MariaDB 10.4.32 campus_system_test | Supertest, CSRF enabled | synthetic fixtures only
+TC-009 institution, student lab11.registration@my.cspc.edu.ph POST /register 302 /login rows before/after 0 1
+role student NFR-01 bcrypt rounds 10 bcrypt.compare true plaintext equality false
+TC-011 institution, student lab11.registration@example.invalid POST /register 400 no redirect rows before/after 0 0
+institutional rejection text present: true
