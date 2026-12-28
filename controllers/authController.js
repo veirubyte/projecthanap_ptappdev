@@ -1071,7 +1071,7 @@ const register = async (req, res) => {
 };
 
 const logout = (req, res, next) => {
-    const rawNext = typeof req.query?.next === 'string' ? req.query.next.trim() : '';
+    const rawNext = typeof req.body?.next === 'string' ? req.body.next.trim() : '';
     const isSafeLoginRedirect = rawNext.startsWith('/login') && !rawNext.startsWith('//') && !/^\/\\/.test(rawNext) && !/[\r\n\0]/.test(rawNext);
     req.session.destroy((error) => {
         if (error) return next(error);

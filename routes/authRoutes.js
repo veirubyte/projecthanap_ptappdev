@@ -15,8 +15,8 @@ router.get('/register', controller.showRegistration);
 // POST /register
 router.post('/register', controller.register);
 
-// GET /logout
-router.get('/logout', controller.logout);
+router.get('/logout', (req, res) => res.set('Allow', 'POST').sendStatus(405));
+router.post('/logout', controller.logout);
 
 // Password Reset Routes
 router.get('/forgot-password', controller.showForgotPassword);
