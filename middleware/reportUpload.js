@@ -69,7 +69,28 @@ const upload = multer({
 });
 
 function uploadReportPhotos(req, res, next) {
+    const preserveReportDraft = () => {
+        if (req.path !== '/items/report' || !req.session) return;
+        const body = req.body || {};
+        const fieldLimits = {
+            report_type: 20,
+            item_name: 300,
+            category: 80,
+            location_found_lost: 300,
+            description: 5000,
+            custody_mode: 40
+        };
+        const draft = {};
+        Object.entries(fieldLimits).forEach(([field, maxLength]) => {
+            if (typeof body[field] === 'string') {
+                draft[field] = body[field].slice(0, maxLength);
+            }
+        });
+        req.session.reportUploadDraft = draft;
+    };
+
     const uploadErrorRedirect = (message) => {
+        preserveReportDraft();
         const encodedMessage = encodeURIComponent(message);
         const editMatch = req.path.match(/^\/items\/(\d+)\/edit$/);
         if (editMatch) return res.redirect(`/items/${editMatch[1]}/edit?error=${encodedMessage}`);
