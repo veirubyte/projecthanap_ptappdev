@@ -1,0 +1,3 @@
+◇ injected env (7) from .env.test
+RESET_SUCCEEDED: test DB reset and seed completed.
+RESET_EXIT_CODE=0

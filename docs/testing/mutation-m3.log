@@ -1,0 +1,98 @@
+$ npm test
+
+> projecthanap-campus-system@1.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/Zien/.gemini/antigravity/brain/bab41da8-16bf-4598-8ef1-203608c4587f/scratch/swarm-verify/mutated
+
+ ❯ tests/routes.test.js (33 tests | 1 failed) 3713ms
+   ❯ Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) (9)
+     ✓ GET /health returns exact 200 { status: "ok" } 50ms
+     ✓ TC-004 seeded s1@my.cspc.edu.ph (institution) signs in and gets exact 200 on /dashboard 121ms
+     ✓ TC-004 seeded s2@my.cspc.edu.ph (institution) signs in and gets exact 200 on /dashboard 95ms
+     ✓ TC-004 seeded staff1@cspc.edu.ph (institution) signs in and gets exact 200 on /dashboard 97ms
+     ✓ TC-004 seeded admin1@cspc.edu.ph (institution) signs in and gets exact 200 on /admin/dashboard 108ms
+     ✓ TC-004 seeded guest1@cspc.edu.ph (guest) signs in and gets exact 200 on /dashboard 92ms
+     ✓ TC-018 signed-in student sees protected dashboard content 90ms
+     × TC-084 signed-in student GET /admin/dashboard returns exact 403 with no admin data 97ms
+     ✓ TC-066 signed-in admin GET /admin/dashboard returns exact 200 88ms
+   ✓ Item report PRG & validation routes (TC-028, TC-030, M1) (3)
+     ✓ TC-028 valid POST /items/report returns exact 303 to /dashboard, persists exactly 1 report, and guards duplicate refresh 109ms
+     ✓ TC-030 invalid POST /items/report with only item_name blank returns exact 422, retains safe values, and inserts zero rows 108ms
+     ✓ M1 POST /items/:id/claim with empty proof returns exact 422 via shared validateClaim and inserts zero rows 119ms
+   ✓ Anonymous access, CSRF enforcement, and cross-account isolation (TC-085, TC-042, M2) (6)
+     ✓ TC-085 fresh anonymous agent GET /dashboard returns exact 302 to /login with no protected content 5ms
+     ✓ Missing CSRF on POST /items/report returns exact 403 and keeps session intact 104ms
+     ✓ Missing CSRF on POST /login returns exact 403 13ms
+     ✓ TC-042/M2 participant can read seeded private claim/chat 101 containing unique private markers 168ms
+     ✓ TC-042/M2 unrelated student s3 is denied seeded private claim/chat 101 with zero marker leak 74ms
+     ✓ TC-042 student s1 cannot delete user 2 item 12 and row survives in DB 91ms
+   ✓ H-01 Custody handover verification enforcement (5)
+     ✓ H-01 confirmHandover rejects when both checkboxes omitted with exact 422 and zero writes 105ms
+     ✓ H-01 confirmHandover rejects when verify_item_match omitted with exact 422 and zero writes 92ms
+     ✓ H-01 confirmHandover rejects when verify_ownership omitted with exact 422 and zero writes 95ms
+     ✓ H-01 confirmHandover rejects found security_desk item without physical custody receipt (exact 422, zero writes) 97ms
+     ✓ H-01 eligible admin with both confirmations releases claim 102 once; repeat confirm leaves DB unchanged 94ms
+   ✓ H-02 Oversized upload rejection and cleanup (1)
+     ✓ H-02 rejects >5 MB photo upload with clean error, zero DB inserts, and cleans up temp files 129ms
+   ✓ H-03 POST-only CSRF-protected logout (1)
+     ✓ H-03 GET /logout returns exact 405 keeping session intact; missing-CSRF POST returns 403 keeping session intact; valid POST logs out 147ms
+   ✓ H-04 Atomic handover confirm vs reject and rollback (2)
+     ✓ H-04 concurrent confirm vs reject yields exactly one winner in MySQL 172ms
+     ✓ H-04 rolls back claim, item, and message writes when audit log write fails inside transaction 96ms
+   ✓ H-05 Stale claim status protection and approved->escalated->handover path (2)
+     ✓ H-05 fresh escalation succeeds and stale expected_status update is rejected without overwriting newer status 158ms
+     ✓ H-05 approved -> escalated -> handover path completes cleanly while preserving claimed item state 205ms
+   ✓ H-06 Expired assistant session handling (external AI stubbed) (1)
+     ✓ H-06 unauthenticated/expired POST /api/assistant/chat returns exact 401 AUTH_REQUIRED with loginUrl without calling AI 107ms
+   ✓ H-11 1/4/5 hashed ownership answers persistence and non-leakage (3)
+     ✓ H-11 stores 1 hashed answer(s) without truncation and never leaks plaintext answers 123ms
+     ✓ H-11 stores 4 hashed answer(s) without truncation and never leaks plaintext answers 128ms
+     ✓ H-11 stores 5 hashed answer(s) without truncation and never leaks plaintext answers 331ms
+ ✓ tests/validation.test.js (27 tests) 984ms
+   ✓ H-11 services/answerMatch.js round-trip and matching semantics (8)
+     ✓ H-11 enforces 75% multi-question threshold boundaries against hashed answers 325ms
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 59 passed (60)
+   Start at  13:09:24
+   Duration  6.70s (tests 88%, import 11%)
+
+
+◇ injected env (8) from .env.test
+stderr | tests/routes.test.js
+◇ injected env (0) from .env.test
+◇ injected env (0) from .env.test
+
+stderr | tests/routes.test.js > H-02 Oversized upload rejection and cleanup > H-02 rejects >5 MB photo upload with clean error, zero DB inserts, and cleans up temp files
+Failed to upload report photo: {
+  code: 'LIMIT_FILE_SIZE',
+  mimeType: undefined,
+  message: 'File too large'
+}
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/routes.test.js > Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084) > TC-084 signed-in student GET /admin/dashboard returns exact 403 with no admin data
+AssertionError: expected 200 to be 403 // Object.is equality
+
+- Expected
++ Received
+
+- 403
++ 200
+
+ ❯ tests/routes.test.js:62:24
+     60|     const res = await agent.get('/admin/dashboard');
+     61|
+     62|     expect(res.status).toBe(403);
+       |                        ^
+     63|     expect(res.text).toContain('Admin Access Only');
+     64|     expect(res.text).not.toContain('Recent Audit Logs');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+[exit code: 1]
