@@ -25,8 +25,9 @@ describe('Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, 
     const alerts = [];
     for (const email of ['s1@my.cspc.edu.ph', 'absent@my.cspc.edu.ph']) {
       const agent = createAgent();
+      const _csrf = await csrfFrom(agent, '/login');
       const res = await agent.post('/login').type('form').send({
-        _csrf: await csrfFrom(agent, '/login'), email, category: 'institution', password: 'wrong-test-input'
+        _csrf, email, category: 'institution', password: 'wrong-test-input'
       });
       expect(res.status).toBe(401);
       expect(res.text).toContain('The email or password is incorrect.');
