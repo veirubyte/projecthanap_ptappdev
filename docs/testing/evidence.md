@@ -13,9 +13,25 @@
 | Verified by | `@db-verifier` (Phase 1 baseline + Phase 2 integration/DB/race/CDP/mutation runs) |
 
 > [!IMPORTANT]
-> **Status honesty rule:** All fixes listed below are **verified locally on unmerged commits** (`Verified locally at [SHA], post-merge retest pending`). Nothing is claimed as `Fixed on main` or `Pass (retest)` until individual split PRs (see [pr-split-plan.md](pr-split-plan.md)) merge to `main` and are retested on merged `main`.
+> **Post-merge `main` (`550875e`) update:** PRs `#65`–`#75` are all merged into `main` (`550875e1b3241378184bdc25c9491a176ad576bc`) and bundled PR `#64` is closed as superseded. The true post-merge retest directly on `git archive 550875e` passed **`Test Files 2 passed (2), Tests 61 passed (61)` (`11.72s`, exit `0`, Start `13:47:05`)** — captured verbatim in [test-run.txt](test-run.txt) and [vitest-output.log](vitest-output.log).
 
-## Cherry-Picked Unmerged Branch SHAs (Base: `82e339b`)
+## Merged PRs on `main` (`550875e`)
+
+| PR | Branch | Merge SHA | Summary |
+|---:|---|---|---|
+| `#65` | `chore/app-server-validation` | `f58d804` | `server.js` split, `/health`, test-DB guard, `.env.test.example`, `lib/validation.js` |
+| `#66` | `fix/H-11-hash-ownership-answers` | `626ae2d` | `TEXT` widening, `'returned'` ENUM parity, `looksLikeCorruptedHashValue()`, answer withholding |
+| `#67` | `fix/H-01-handover-verification` | `ee7a400` | Form-associated unchecked verification checkboxes, server-side `422` & receipt check |
+| `#68` | `fix/H-04-atomic-handover` | `de418ae` | Transactions & unified `FOR UPDATE` lock order in handover confirm/reject |
+| `#69` | `fix/H-03-post-csrf-logout` | `abdffeb` | CSRF-protected `POST /logout` (`GET` `405`), `/login` CSRF, `#userMenuDropdown` Escape |
+| `#70` | `fix/H-05-atomic-claim-escalation` | `b934d5b` | Atomic conditional claim escalation & `approved -> escalated -> handover` |
+| `#71` | `fix/DEF-001-upload-draft-recovery` | `3fb73b2` | Safe upload draft recovery, temp cleanup, `303`/`422` PRG report contract |
+| `#72` | `fix/DEF-002-assistant-auth-expiry` | `eb69da6` | Consistent `401 AUTH_REQUIRED` on expired assistant sessions |
+| `#73` | `test/automated-suite-lab1.2` | `8fffe68` | Vitest/Supertest automated suite (27 unit + 33 route pre-`DEF-006`) |
+| `#74` | `docs/lab1.1-1.2-testing-evidence` | `ecb59eb` | Reconciled Lab 1.1 & 1.2 docs + 70 files in singular `docs/evidence/` |
+| `#75` | `fix/DEF-006-ticket-prefix` | `550875e` | Role-appropriate handover ticket prefixes (`#G-` guest-only, `#S-` student) + regression test (61st test) |
+
+## Cherry-Picked Unmerged Branch SHAs (Historical Pre-Merge Trace, Base: `82e339b`)
 
 | Swarm Branch | Source SHA | Integration Cherry-Pick | Scope |
 |---|---|---|---|
@@ -81,4 +97,5 @@
   `baseline-h11-leak.log`, `baseline-npm-ci.log`, `baseline-repro.log`, `baseline-vitest.log`, `integrated-npm-ci.log`, `integrated-vitest-run1.log`, `integrated-vitest-run2.log`, `integrated-migrations-parity.log`, `integrated-h04-h05-races.log`, `integrated-edge-cdp.log`, `integrated-edge-h06-h02.log`, `integrated-server-start.log`, `integrated-server-h06h02.log`, `integrated-v2-h04-h05-races.log`, `integrated-v2-vitest-run1.log`, `integrated-v2-vitest-run2.log`, `integrated-v2-migrations-parity.log`, `integrated-v3-automigrate-enum.log`, `mutation-m1.log`, `mutation-m1-reverted.log`, `mutation-m2.log`, `mutation-m2-reverted.log`, `mutation-m3.log`, `mutation-m3-reverted.log`, `mutation-v2-clean-check.log`, `mutation-summary.json`.
 - **Screenshots (`C:\Users\Zien\.gemini\antigravity\brain\7b105fd2-5ef3-492b-959b-15fa3f84f697\`):**
   `phase2-edge-h01-handover.png`, `phase2-edge-h02-draft-recovery.png`, `phase2-edge-h06-expired-assistant.png`, `mutation-m1-output.png`, `mutation-m2-output.png`, `mutation-m3-output.png`.
-- **Note:** `docs/testing/test-run.txt`, `docs/testing/vitest-output.log`, and `docs/testing/mutation-m{1,2,3}.log` have been refreshed in PR 10 with the verified 60-test post-`daba53a` / `9d588bd` logs above (ANSI escape codes stripped in `test-run.txt` and `vitest-output.log`).
+- **Post-merge `main` `550875e` log & screenshots:** `post-merge-main-550875e-npm-ci.log`, `post-merge-main-550875e-vitest.log` (saved in repo as [test-run.txt](test-run.txt) and [vitest-output.log](vitest-output.log)); `DEF-006-retest-fixed.png` and `DEF-006-retest-student-terminal.png` copied into `docs/evidence/` (now **72** files total in `docs/evidence/`).
+- **Note:** `docs/testing/test-run.txt` and `docs/testing/vitest-output.log` now hold the **post-merge `main` `550875e` 61/61** run (`11.72s`, exit `0`, `0` ANSI escapes). Earlier pre-merge 60-test runs (`integrated-v2-vitest-run1.log` `6.80s` & `run2.log` `6.61s` at `daba53a`) and mutation logs (`mutation-m{1,2,3}.log` at `9d588bd`) remain archived above and in `docs/testing/`.
