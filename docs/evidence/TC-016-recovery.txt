@@ -1,0 +1,7 @@
+Project HANAP | Lab 1.1 | TC-016 | bfd1059 | 2026-12-28
+Local Supertest route replay with TZ=UTC. Real CSRF and sessions, disposable MariaDB, synthetic fixtures.
+Synthetic student s1 requested recovery. Only outbound email delivery was replaced with an in-memory test double. No email was sent.
+POST /forgot-password/request returned 302. POST /forgot-password/verify used an incorrect six-digit value and a fresh CSRF token.
+HTTP 400 with an incorrect verification code message. The new password form was not granted.
+Result: PASS
+Scope: rejection only. An earlier run in the default local time zone rejected the incorrect input with HTTP 410 (expired) instead of HTTP 400. No email delivery or timing guarantee is inferred.

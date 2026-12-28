@@ -1,0 +1,5 @@
+Project HANAP | Lab 1.1 | TC-056 | bfd1059 | 2026-12-28
+Local Supertest route replay with TZ=UTC. Real CSRF and sessions, disposable MariaDB, synthetic fixtures.
+Student s1 POST /settings/profile with full_name = Test Student River, department = Information Technology and empty phone number returned HTTP 302 to the success page.
+GET /settings showed the updated name. A second sign-in returned HTTP 200 on /settings and retained both the new name and department.
+Result: PASS
