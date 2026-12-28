@@ -32,7 +32,6 @@ function getRequiredSessionSecret() {
 
 const sessionSecret = getRequiredSessionSecret();
 
-
 const fs = require('fs');
 const { rateLimiter, csrfTokenInjector, csrfProtection } = require('./config/security');
 const { applyNoStoreHeaders } = require('./middleware/auth');
@@ -179,18 +178,15 @@ const CSRF_EXEMPT = new Set([
 ]);
 app.use((req, res, next) => {
     if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
-    if (req.method === 'POST' && req.path === '/api/assistant/chat') {
-        const suppliedCsrf = req.headers['x-csrf-token'] || req.headers['csrf-token'] || req.body?._csrf;
-        const hasSuppliedCsrf = typeof suppliedCsrf === 'string' && suppliedCsrf.trim().length > 0;
-        if (hasSuppliedCsrf && !req.session?.user) {
-            return res.status(401).json({
-                error: 'Your session has expired. Please sign in to use the HANAP assistant.',
-                code: 'AUTH_REQUIRED',
-                loginUrl: '/login?auth_required=1'
-            });
-        }
+    const normalizedPath = req.path.length > 1 ? req.path.replace(/\/+$/, '') : req.path;
+    if (req.method === 'POST' && ['/api/assistant/chat', '/assistant/chat'].includes(normalizedPath) && !req.session?.user) {
+        return res.status(401).json({
+            error: 'Please sign in to use the HANAP assistant.',
+            code: 'AUTH_REQUIRED',
+            loginUrl: '/login?auth_required=1'
+        });
     }
-    if (CSRF_EXEMPT.has(req.path)) return next();
+    if (CSRF_EXEMPT.has(normalizedPath)) return next();
     return csrfProtection(req, res, next);
 });
 
@@ -261,6 +257,5 @@ app.use((err, req, res, next) => {
         returnLabel: req.session?.user ? 'Back to Dashboard' : 'Back to Home'
     });
 });
-
 
 module.exports = app;
