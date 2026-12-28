@@ -1,11 +1,11 @@
 # Project HANAP (*Holistic Asset Notification & Access Portal*)
 
 [![Live Deployment](https://img.shields.io/badge/Live%20Demo-Vercel%20Production-09436B?style=for-the-badge&logo=vercel)](https://projecthanap-campus-system.vercel.app)
-[![Platform](https://img.shields.io/badge/Platform-Node.js%20v18%2B%20%7C%20Express%205.x-09436B?style=for-the-badge&logo=nodedotjs)](https://nodejs.org/)
+[![Platform](https://img.shields.io/badge/Platform-Node.js%20v20%2B%20%7C%20Express%205.x-09436B?style=for-the-badge&logo=nodedotjs)](https://nodejs.org/)
 [![Database](https://img.shields.io/badge/Database-MySQL%20%7C%20Supabase%20Postgres-2B5B84?style=for-the-badge&logo=supabase)](https://supabase.com/)
 [![Frontend](https://img.shields.io/badge/Frontend-EJS%20%2B%20Tailwind%20CSS-0D9488?style=for-the-badge&logo=tailwindcss)](https://tailwindcss.com/)
 [![AI](https://img.shields.io/badge/AI-Google%20Gemini%20GenAI-8E75B2?style=for-the-badge&logo=googlegemini)](https://ai.google.dev/)
-[![QA Tests](https://img.shields.io/badge/QA%20Tests-100%25%20Passing%20(61%2F61)-emerald?style=for-the-badge&logo=checkmarx)](tests/)
+[![QA Tests](https://img.shields.io/badge/QA%20Tests-100%25%20Passing%20(66%2F66)-emerald?style=for-the-badge&logo=checkmarx)](tests/)
 [![Institution](https://img.shields.io/badge/Institution-CSPC%20Camarines%20Sur-1D63B8?style=for-the-badge)](https://my.cspc.edu.ph/)
 [![License](https://img.shields.io/badge/License-MIT-emerald?style=for-the-badge)](LICENSE)
 
@@ -339,7 +339,7 @@ flowchart LR
     A["UI & Action Test (test_ui_and_actions.js)"] --> B["All Views Compiler (test_all_views.js)"]
     B --> C["MFA Stepper Suite (test_mfa_flow.js)"]
     C --> D["Live E2E Regression (e2e_live_audit.js)"]
-    D --> E["100% Certified (61/61 PASS)"]
+    D --> E["100% Certified (66/66 PASS)"]
 ```
 
 ### Test Suite Components
@@ -385,6 +385,39 @@ Project HANAP is architected for zero-downtime serverless deployment:
 | `GEMINI_API_KEY` | Google Gemini API Key |
 | `GEMINI_MODEL` | `gemini-3.6-flash` |
 | `GROQ_API_KEY` | Optional server-side key for the backup AI provider |
+
+### Build & Start Commands
+- **Install dependencies:** `npm install` (or `npm ci` for reproducible lockfile installs in CI/deployment)
+- **Build step:** None required — Express serves server-rendered EJS templates and pre-bundled assets in `public/` directly; Vercel packages `api/index.js` via `@vercel/node` as defined in `vercel.json`.
+- **Start command (local / Node host):** `npm start` (`node server.js`, binding to `process.env.PORT`)
+- **Automated test check:** `npm test` (`vitest run`)
+
+### Applying a Schema Change / Migration
+1. Back up the target database before modifying tables.
+2. For **Supabase PostgreSQL**, review and run the SQL change (or full [`supabase_schema.sql`](supabase_schema.sql) on a fresh project) in **Supabase Dashboard → SQL Editor**.
+3. For **local MySQL / MariaDB**, apply [`project_hanap (4).sql`](project_hanap%20(4).sql) for fresh setups or incremental SQL files under `migrations/` (such as `migrations/add_custody_receipt_columns.sql`).
+4. Run idempotent Node migrations where applicable (`migrations/autoMigrate.js` runs on startup; `migrations/hashOwnershipAnswers.js` migrates legacy plaintext ownership challenge answers).
+5. Verify schema and core flows against staging/production after deployment (see `docs/deployment/smoke-test.md`).
+
+### Reading Logs
+- **Vercel Dashboard:** Open the project → **Logs** (or select a specific deployment → **Functions / Runtime Logs**) to inspect live serverless invocations, HTTP statuses, and errors.
+- **Vercel CLI:** Run `vercel logs <deployment-url>` (or `vercel logs --follow` for streaming recent logs) after authenticating with `vercel login`.
+
+### Rolling Back a Deployment
+1. Open the project in the **Vercel Dashboard → Deployments**.
+2. Locate the last known healthy production deployment.
+3. Open its menu (`⋯`) and choose **Promote to Production** / **Instant Rollback**.
+4. Confirm the rollback, then re-run a quick smoke check on `/`, `/catalog`, and `/login` to verify recovery. Note: database schema changes are not automatically reverted by a Vercel rollback and must be reversed separately if needed.
+
+### Lab 1.3 Documentation Links
+- [`docs/README.md`](docs/README.md) — Deliverables index
+- [`docs/architecture.md`](docs/architecture.md) — System architecture overview
+- [`docs/schema.md`](docs/schema.md) — Database schema documentation
+- [`docs/deployment/user-guide.md`](docs/deployment/user-guide.md) — End-user guide
+- [`docs/deployment/deployment-record.md`](docs/deployment/deployment-record.md) — Deployment record
+- [`docs/deployment/turnover.md`](docs/deployment/turnover.md) — Turnover checklist and guide
+- [`docs/deployment/smoke-test.md`](docs/deployment/smoke-test.md) — Post-deployment smoke test record
+- [`docs/deployment/audit.txt`](docs/deployment/audit.txt) — Dependency security audit output
 
 ---
 
@@ -771,6 +804,16 @@ When generating or editing views in Project HANAP, AI models MUST observe:
 4. **In-Process Lifecycle Scheduler:** The 60-day stale item archiver (`services/lifecycle.js`) executes on a 24-hour interval timer within the active server process rather than an external OS cron job.
 5. **AI Assistant Privacy Sandboxing & Connectivity:** To protect student privacy, the HANAP AI Assistant does not query private database tables and cannot inspect user claim details or secret challenge answers. If Gemini is unreachable or unconfigured, the built-in rule-based guide answers navigation and protocol questions locally.
 6. **External SMTP Dependency for Live Emails:** Real delivery of 6-digit MFA codes and password recovery codes requires configured SMTP credentials (`SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`); in local development, OTP codes log directly to the console.
+
+### Known Issues (Deferred Defects)
+
+All 14 logged Lab 1.1 defects (`DEF-001`–`DEF-014`) are **fixed** (`14 Fixed, 0 Open, 0 Deferred`; see [`docs/testing/defect-log.md`](docs/testing/defect-log.md)). The table below records the honest status of the original Lab 1.1 triage deferrals and remaining follow-up scope from [`docs/testing/triage.md`](docs/testing/triage.md):
+
+| Ref | Item | Original Lab 1.1 Triage | Current Status / Scope Note | Source |
+| :--- | :--- | :--- | :--- | :--- |
+| `H-07`–`H-10`, `H-12`–`H-15` | Post-cutoff items (`DEF-003`–`DEF-006`, `DEF-010`, `DEF-013`, `DEF-014`, `TC-101`) | Deferred after 16.0 h fix window | All resolved or verified on later commits (`90b312b`, `abdffeb`, `550875e`, PRs `#81`–`#84`); no active Lab 1.1/1.2 defect remains deferred. | [`docs/testing/triage.md`](docs/testing/triage.md) |
+| Evidence limits | Upload `413` test, screen-reader check, local benchmark | Post-fix verification caveats | Hosted `413` used an anonymous test form (signed-in create/edit used a local proxy); Edge keyboard check did not cover a spoken screen reader; `TC-101` benchmark used a local fixture. | [`docs/testing/triage.md`](docs/testing/triage.md) |
+| Issue 7 (follow-up) | Structured ID & custody fields | Separate schema enhancement | Tracked outside Lab 1.1/1.2 bug fixes; not an open defect in `defect-log.md`. | [`docs/testing/github-issue-drafts.md`](docs/testing/github-issue-drafts.md) |
 
 ---
 
