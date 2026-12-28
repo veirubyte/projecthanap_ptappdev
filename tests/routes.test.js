@@ -348,6 +348,28 @@ describe('H-01 Custody handover verification enforcement', () => {
   });
 });
 
+describe('DEF-006 / TC-103 Role-appropriate handover ticket prefixes', () => {
+  it('DEF-006 / TC-103 shows Ticket #G- for guest1 and Ticket #S- (never #G-) for s1 on handover queue and detail views', async () => {
+    const admin = await loginAs('admin1@cspc.edu.ph');
+
+    const queueRes = await admin.get('/admin/handover');
+    expect(queueRes.status).toBe(200);
+    expect(queueRes.text).toContain('Ticket #G-107');
+    expect(queueRes.text).toContain('Ticket #S-108');
+    expect(queueRes.text).not.toContain('Ticket #G-108');
+
+    const guestDetailRes = await admin.get('/admin/handover/107');
+    expect(guestDetailRes.status).toBe(200);
+    expect(guestDetailRes.text.match(/Ticket #G-107/g)).toHaveLength(2);
+    expect(guestDetailRes.text).not.toContain('Ticket #S-107');
+
+    const studentDetailRes = await admin.get('/admin/handover/108');
+    expect(studentDetailRes.status).toBe(200);
+    expect(studentDetailRes.text.match(/Ticket #S-108/g)).toHaveLength(2);
+    expect(studentDetailRes.text).not.toContain('Ticket #G-108');
+  });
+});
+
 describe('H-02 Oversized upload rejection and cleanup', () => {
   it('H-02 rejects >5 MB photo upload with clean error, zero DB inserts, and cleans up temp files', async () => {
     const agent = await loginAs('s1@my.cspc.edu.ph');
