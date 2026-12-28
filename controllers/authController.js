@@ -703,45 +703,15 @@ const login = async (req, res) => {
         // 4. Query user from database
         const [rows] = await userModel.login([cleanEmail], []);
 
-        // Account does not exist
-        if (rows.length === 0) {
-            await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
-            if (category === 'institution') {
-                return renderLogin(res, {
-                    category: 'institution',
-                    email,
-                    nextUrl,
-                    invalidFields: ['email'],
-                    errorTitle: 'Account not found',
-                    errorMessage: 'This CSPC institutional email is valid, but no registered HANAP account was found.\nPlease register first or contact the appropriate administrator.',
-                    errorType: 'account_not_found',
-                    action: 'register',
-                    status: 404
-                });
-            } else {
-                return renderLogin(res, {
-                    category: 'guest',
-                    email,
-                    nextUrl,
-                    invalidFields: ['email', 'password'],
-                    errorTitle: 'Unable to sign in',
-                    errorMessage: 'The email or password is incorrect.\nPlease check your credentials and try again.',
-                    errorType: 'invalid_credentials',
-                    status: 401
-                });
-            }
-        }
-
+        // Do the same password work and return the same error for both failures.
         const userRecord = rows[0];
-
-        // 5. Verify password hash using bcrypt
-        const passwordMatches = await bcrypt.compare(password, userRecord.password_hash);
-        if (!passwordMatches) {
+        const passwordMatches = await bcrypt.compare(password, userRecord?.password_hash || DUMMY_PASSWORD_HASH);
+        if (!userRecord || !passwordMatches) {
             return renderLogin(res, {
                 category,
                 email,
                 nextUrl,
-                invalidFields: ['password'],
+                invalidFields: ['email', 'password'],
                 errorTitle: 'Unable to sign in',
                 errorMessage: 'The email or password is incorrect.\nPlease check your credentials and try again.',
                 errorType: 'invalid_credentials',

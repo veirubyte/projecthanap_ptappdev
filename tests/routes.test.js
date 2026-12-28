@@ -21,6 +21,25 @@ afterAll(async () => {
 });
 
 describe('Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, TC-084)', () => {
+  it('TC-095 invalid institutional sign-ins have identical status and feedback', async () => {
+    const alerts = [];
+    for (const email of ['s1@my.cspc.edu.ph', 'absent@my.cspc.edu.ph']) {
+      const agent = createAgent();
+      const _csrf = await csrfFrom(agent, '/login');
+      const res = await agent.post('/login').type('form').send({
+        _csrf, email, category: 'institution', password: 'wrong-test-input'
+      });
+      expect(res.status).toBe(401);
+      expect(res.text).toContain('The email or password is incorrect.');
+      expect(res.text).not.toContain('Account not found');
+      const alert = res.text.match(/id="serverErrorBox"[^>]*>([\s\S]*?)<\/div>/);
+      expect(alert).not.toBeNull();
+      alerts.push(alert[1]);
+      expect((await agent.get('/dashboard')).status).toBe(302);
+    }
+    expect(alerts[0]).toBe(alerts[1]);
+  });
+
   it('GET /health returns exact 200 { status: "ok" }', async () => {
     const res = await createAgent().get('/health');
 
