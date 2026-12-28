@@ -55,6 +55,11 @@
     <!-- Main Container -->
     <main class="relative z-10 w-full pt-2 pb-16 px-2.5 sm:px-6 flex-1 flex flex-col items-center justify-center">
       <div class="w-full max-w-[840px] mx-auto py-2">
+        <% if (typeof error !== 'undefined' && error) { %>
+          <div class="mb-4 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200" role="alert">
+            <%= error %>
+          </div>
+          <% } %>
 
         <!-- Top Segmented Toggle Switch: [ Lost ] [ Found ] -->
         <div class="flex flex-col items-center text-center mb-6">

@@ -490,7 +490,13 @@ async function runTests() {
             { filename: path.join(PAGES_DIR, '403.ejs') }
         );
         assert(loggedInWrongRole403Html.includes('Sign in with another account'), 'Role-mismatch 403 must provide a clickable button to switch account / sign in');
-        assert(loggedInWrongRole403Html.includes('/logout?next='), 'Switch account 403 CTA must log out cleanly into /login');
+        assert(
+            loggedInWrongRole403Html.includes('method="POST"')
+            && loggedInWrongRole403Html.includes('action="/logout"')
+            && loggedInWrongRole403Html.includes('name="_csrf"')
+            && loggedInWrongRole403Html.includes('name="next"'),
+            'Switch account 403 CTA must use a CSRF-protected POST logout form'
+        );
 
         const postDetailHtml = ejs.render(
             fs.readFileSync(path.join(PAGES_DIR, 'postDetail.ejs'), 'utf8'),
@@ -795,10 +801,16 @@ async function runTests() {
             assert(!notFoundRes.body.includes('Sign in with an admin account'), 'HTTP 404 must not expose admin sign-in CTA');
             assert(notFoundRes.body.includes('Back to Home'), 'Anonymous HTTP 404 must say Back to Home');
 
+            const logoutGetRes = await httpGet(port, '/logout');
+            assert.strictEqual(logoutGetRes.status, 405, 'GET /logout must not change session state');
+            assert.strictEqual(logoutGetRes.headers.allow, 'POST');
+            const logoutPostWithoutCsrf = await httpPostJson(port, '/logout', {});
+            assert.strictEqual(logoutPostWithoutCsrf.status, 403, 'POST /logout must require a CSRF token');
+
             const assistantNoCsrfRes = await httpPostJson(port, '/api/assistant/chat', { message: 'hello' });
-            assert.strictEqual(assistantNoCsrfRes.status, 403);
+            assert.strictEqual(assistantNoCsrfRes.status, 401);
             const assistantNoCsrfJson = JSON.parse(assistantNoCsrfRes.body);
-            assert(assistantNoCsrfJson.error.includes('CSRF'), 'POST without CSRF token must return JSON 403 error');
+            assert.strictEqual(assistantNoCsrfJson.code, 'AUTH_REQUIRED', 'Expired assistant sessions must be rejected before CSRF validation');
 
             const assistantExpiredSessionRes = await httpPostJson(
                 port,

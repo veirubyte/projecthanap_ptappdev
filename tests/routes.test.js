@@ -77,8 +77,8 @@ describe('TC-018/020/028 route integration', () => {
         custody_mode: 'peer_meetup'
       });
 
-    expect([302, 303, 400, 422]).toContain(res.status);
-    expect(decodeURIComponent(res.headers.location || res.text)).toContain('Please fill in all required fields.');
+    expect(res.status).toBe(422);
+    expect(res.text).toContain('Please fill in all required fields.');
     console.log(`s1@my.cspc.edu.ph submitted an invalid item report; response status: ${res.status}`);
   });
 });
