@@ -520,7 +520,7 @@
 
     if (editForm && questionsContainer) {
       let editSubmitting = false;
-      editForm.addEventListener('submit', (e) => {
+      editForm.addEventListener('submit', async (e) => {
         if (editSubmitting) {
           e.preventDefault();
           return;
@@ -566,9 +566,20 @@
         }
         editSubmitting = true;
         const saveBtn = document.getElementById('btn-save-report');
+        const originalContent = saveBtn ? Array.from(saveBtn.childNodes) : [];
         if (saveBtn) {
           saveBtn.disabled = true;
           saveBtn.textContent = 'Saving Changes…';
+        }
+        if (editPhotosInput?.files.length && window.hanapPhotoHelper?.submitWithPhotos) {
+          e.preventDefault();
+          if (!await window.hanapPhotoHelper.submitWithPhotos(editForm, editPhotoError)) {
+            editSubmitting = false;
+            if (saveBtn) {
+              saveBtn.disabled = false;
+              saveBtn.replaceChildren(...originalContent);
+            }
+          }
         }
       });
     }
