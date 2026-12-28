@@ -1,0 +1,7 @@
+Tested build 0a68412
+HANAP | Edge headless | 28 Dec 2026 | local MariaDB campus_system_test | real CSRF and cookies
+Enter opens the Account options disclosure. Tab then Escape closes it, restores the trigger and changes aria-expanded from true to false.
+Enter on Submit & Match opens one named modal dialog and focuses the Close control.
+Shift+Tab from the first control wraps to Proceed. Tab from Proceed returns to Close.
+Escape and the Back button each return focus to reportSubmitButton. Tested keyboard and accessibility roles, not a spoken screen reader.
+Result: PASS
