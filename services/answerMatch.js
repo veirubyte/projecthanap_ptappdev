@@ -1,3 +1,10 @@
+const crypto = require('crypto');
+const { promisify } = require('util');
+
+const scryptAsync = promisify(crypto.scrypt);
+const CHALLENGE_HASH_PREFIX = 'hanap-scrypt-v1$';
+const CHALLENGE_HASH_PATTERN = /^hanap-scrypt-v1\$[a-f0-9]{32}\$[a-f0-9]{64}$/;
+
 /**
  * Project HANAP - Campus Match Engine & Answer Verification Service
  * 
@@ -17,14 +24,17 @@
 const ANSWER_MATCH_THRESHOLD = 75;
 
 /**
- * Normalizes input strings to ensure fair, case-insensitive, and accent-insensitive comparison.
- * 
+ * Normalizes input strings for consistent case-insensitive and Unicode-canonical comparison.
+ *
  * Transformations applied:
- * - Unicode NFKC normalization (replaces composed/decomposed glyphs and full-width forms)
+ * - Unicode NFKC normalization (canonicalizes composed/decomposed forms such as NFC `ñ` and NFD `n\u0303`, plus full-width forms)
  * - Lowercase folding
- * - Punctuation and symbol removal (replaces non-alphanumeric unicode characters with spaces)
+ * - Punctuation and symbol removal (replaces non-alphanumeric unicode characters, including straight/curly apostrophes, with spaces)
  * - Multi-space collapsing and edge trimming
- * 
+ *
+ * Note: Diacritics are NOT stripped (`ñ` stays distinct from `n`). Keeping diacritics intact avoids
+ * invalidating already-stored `hanap-scrypt-v1$` hashes created from normalized answers.
+ *
  * @param {string} answer - Raw string to normalize
  * @returns {string} Cleaned alphanumeric token string
  */
@@ -192,10 +202,103 @@ function calculateMultiAnswerMatch(userAnswers, secretAnswers) {
     };
 }
 
+function isHashedChallengeAnswer(answer) {
+    return typeof answer === 'string' && CHALLENGE_HASH_PATTERN.test(answer);
+}
+
+function serializeChallenges(values) {
+    const answers = values.filter((value) => typeof value === 'string' && value.trim());
+    if (answers.length === 0) return null;
+    return answers.length === 1 ? answers[0] : JSON.stringify(answers);
+}
+
+async function hashChallengeAnswer(answer) {
+    if (isHashedChallengeAnswer(answer)) return answer;
+    const normalized = normalizeAnswer(typeof answer === 'string' ? answer : '');
+    if (!normalized) return '';
+
+    const salt = crypto.randomBytes(16).toString('hex');
+    const derivedKey = await scryptAsync(normalized, salt, 32, {
+        N: 16384,
+        r: 8,
+        p: 1,
+        maxmem: 64 * 1024 * 1024
+    });
+    return `${CHALLENGE_HASH_PREFIX}${salt}$${derivedKey.toString('hex')}`;
+}
+
+async function hashChallengeAnswers(rawAnswers) {
+    const answers = parseChallenges(rawAnswers);
+    return serializeChallenges(await Promise.all(answers.map(hashChallengeAnswer)));
+}
+
+/**
+ * Verifies claimant answer(s) against stored secret answer(s) (hashed or legacy plaintext).
+ *
+ * Matching semantics (no secrets are logged or returned):
+ * - Hashed entries (`hanap-scrypt-v1$<32-hex-salt>$<64-hex-key>`, 113 chars each; 4 JSON-serialized = 465 chars,
+ *   5 JSON-serialized = 581 chars): verified via scrypt + `crypto.timingSafeEqual` on `normalizeAnswer(input)`.
+ *   Scoring is intentionally binary per question (100 exact normalized match, 0 otherwise) — fuzzy typo tolerance,
+ *   extra surrounding words, partial token overlap, and `n` vs `ñ` folding are NOT applied to hashed answers
+ *   because edit distance/Jaccard similarity cannot be computed over salted one-way hashes.
+ *   Multi-question average is rounded and compared against `ANSWER_MATCH_THRESHOLD` (75%):
+ *   4/5 = 80% (pass), 3/5 = 60% (fail), 3/4 = 75% (pass), 2/4 = 50% (fail).
+ * - Legacy plaintext entries: fall back to `calculateAnswerMatch()` fuzzy token/Levenshtein scoring (0-100)
+ *   until migrated by `migrations/hashOwnershipAnswers.js`.
+ *
+ * @param {string|string[]} userAnswers - Answer(s) submitted by the claimant
+ * @param {string|string[]} secretAnswers - Stored hashed or legacy plaintext secret answer(s)
+ * @returns {Promise<{ score: number, meetsThreshold: boolean, scores: number[], threshold: number, hasChallenge: boolean }>}
+ */
+async function calculateStoredMultiAnswerMatch(userAnswers, secretAnswers) {
+    const expectedList = Array.isArray(secretAnswers)
+        ? secretAnswers.map((answer) => (typeof answer === 'string' ? answer.trim() : '')).filter(Boolean)
+        : parseChallenges(secretAnswers);
+    if (expectedList.length === 0) return calculateMultiAnswerMatch(userAnswers, expectedList);
+
+    const claimantList = Array.isArray(userAnswers)
+        ? userAnswers.map((answer) => (typeof answer === 'string' ? answer.trim() : ''))
+        : [typeof userAnswers === 'string' ? userAnswers.trim() : ''];
+
+    const scores = await Promise.all(expectedList.map(async (expected, index) => {
+        const claimantAnswer = claimantList[index] || '';
+        if (!isHashedChallengeAnswer(expected)) {
+            const legacyScore = calculateAnswerMatch(claimantAnswer, expected);
+            return legacyScore === null ? 0 : legacyScore;
+        }
+
+        const normalized = normalizeAnswer(claimantAnswer);
+        if (!normalized) return 0;
+        const [, salt, expectedKeyHex] = expected.split('$');
+        const expectedKey = Buffer.from(expectedKeyHex, 'hex');
+        const derivedKey = await scryptAsync(normalized, salt, expectedKey.length, {
+            N: 16384,
+            r: 8,
+            p: 1,
+            maxmem: 64 * 1024 * 1024
+        });
+        return crypto.timingSafeEqual(derivedKey, expectedKey) ? 100 : 0;
+    }));
+
+    const averageScore = Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length);
+    return {
+        hasChallenge: true,
+        score: averageScore,
+        meetsThreshold: averageScore >= ANSWER_MATCH_THRESHOLD,
+        scores,
+        threshold: ANSWER_MATCH_THRESHOLD
+    };
+}
+
 module.exports = {
     ANSWER_MATCH_THRESHOLD,
     calculateAnswerMatch,
     parseChallenges,
-    calculateMultiAnswerMatch
+    calculateMultiAnswerMatch,
+    isHashedChallengeAnswer,
+    serializeChallenges,
+    hashChallengeAnswer,
+    hashChallengeAnswers,
+    calculateStoredMultiAnswerMatch
 };
 
