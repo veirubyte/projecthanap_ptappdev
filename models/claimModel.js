@@ -130,6 +130,23 @@ async function updateClaimStatus(params, values = [], connection = db) {
              WHERE c.id = ?`, params);
 }
 
+async function getActorRole(params, values = [], connection = db) {
+    return connection.execute(
+        `SELECT ar.role_code
+         FROM users u
+         JOIN account_roles ar ON ar.id = u.role_id
+         WHERE u.id = ?`,
+        params
+    );
+}
+
+async function findOtherWinningClaim(params, values = [], connection = db) {
+    return connection.execute(
+        "SELECT id FROM claims WHERE item_id = ? AND id <> ? AND status IN ('approved', 'returned') LIMIT 1",
+        params
+    );
+}
+
 async function updateClaimStatusQuery2(params, values = [], connection = db) {
     return connection.execute('UPDATE claims SET status = ? WHERE id = ?', params);
 }
@@ -177,6 +194,7 @@ async function showAdminDashboard(params, values = [], connection = db) {
 async function showAdminDashboardQuery2(params, values = [], connection = db) {
     return connection.execute(`
             SELECT c.*, r.item_name, r.custody_mode, ${primaryImageSelect}, r.location_found_lost, r.status AS item_status,
+                   r.custody_received_at, r.custody_received_by,
                    u.full_name AS claimant_name, ar.role_code AS claimant_role
             FROM claims c
             JOIN item_reports r ON r.id = c.item_id
@@ -184,6 +202,19 @@ async function showAdminDashboardQuery2(params, values = [], connection = db) {
             JOIN account_roles ar ON ar.id = u.role_id
             WHERE c.status IN ('pending', 'escalated')
               AND (ar.role_code = 'guest' OR c.status = 'escalated' OR r.custody_mode = 'security_desk')
+              AND (
+                  r.status = 'active'
+                  OR (
+                      c.status = 'escalated'
+                      AND r.status = 'claimed'
+                      AND NOT EXISTS (
+                          SELECT 1 FROM claims other_c
+                          WHERE other_c.item_id = c.item_id
+                            AND other_c.id <> c.id
+                            AND other_c.status IN ('approved', 'returned')
+                      )
+                  )
+              )
             ORDER BY c.created_at DESC
         `);
 }
@@ -215,7 +246,8 @@ async function listAdminUsers(params, values = [], connection = db) {
 
 async function listHandoverClaims(params, values = [], connection = db) {
     return connection.execute(`
-            SELECT c.*, r.item_name, r.custody_mode, ${primaryImageSelect}, r.location_found_lost,
+            SELECT c.*, r.item_name, r.custody_mode, r.report_type, ${primaryImageSelect}, r.location_found_lost, r.status AS item_status,
+                   r.custody_received_at, r.custody_received_by,
                    u.full_name AS claimant_name, ar.role_code AS claimant_role, u.email AS claimant_email, u.student_id
             FROM claims c
             JOIN item_reports r ON r.id = c.item_id
@@ -223,6 +255,19 @@ async function listHandoverClaims(params, values = [], connection = db) {
             JOIN account_roles ar ON ar.id = u.role_id
             WHERE c.status IN ('pending', 'escalated')
               AND (c.status = 'escalated' OR r.custody_mode = 'security_desk' OR ar.role_code = 'guest')
+              AND (
+                  r.status = 'active'
+                  OR (
+                      c.status = 'escalated'
+                      AND r.status = 'claimed'
+                      AND NOT EXISTS (
+                          SELECT 1 FROM claims other_c
+                          WHERE other_c.item_id = c.item_id
+                            AND other_c.id <> c.id
+                            AND other_c.status IN ('approved', 'returned')
+                      )
+                  )
+              )
             ORDER BY c.created_at DESC
         `);
 }
@@ -230,6 +275,7 @@ async function listHandoverClaims(params, values = [], connection = db) {
 async function showHandoverClaim(params, values = [], connection = db) {
     return connection.execute(`
             SELECT c.*, r.item_name, r.custody_mode, r.report_type, ${primaryImageSelect}, r.location_found_lost, r.status AS item_status,
+                   r.custody_received_at, r.custody_received_by,
                    u.full_name AS claimant_name, ar.role_code AS claimant_role, u.email AS claimant_email, u.student_id
             FROM claims c
             JOIN item_reports r ON r.id = c.item_id
@@ -237,11 +283,32 @@ async function showHandoverClaim(params, values = [], connection = db) {
             JOIN account_roles ar ON ar.id = u.role_id
             WHERE c.id = ?
               AND c.status IN ('pending', 'escalated')
+              AND (c.status = 'escalated' OR r.custody_mode = 'security_desk' OR ar.role_code = 'guest')
+              AND (
+                  r.status = 'active'
+                  OR (
+                      c.status = 'escalated'
+                      AND r.status = 'claimed'
+                      AND NOT EXISTS (
+                          SELECT 1 FROM claims other_c
+                          WHERE other_c.item_id = c.item_id
+                            AND other_c.id <> c.id
+                            AND other_c.status IN ('approved', 'returned')
+                      )
+                  )
+              )
         `, params);
 }
 
 async function confirmHandover(params, values = [], connection = db) {
-    return connection.execute("SELECT * FROM claims WHERE id = ? AND status IN ('pending', 'escalated')", params);
+    return connection.execute(
+        `SELECT c.*, u.full_name AS claimant_name, u.email AS claimant_email, u.student_id, ar.role_code AS claimant_role
+         FROM claims c
+         JOIN users u ON u.id = c.claimant_id
+         JOIN account_roles ar ON ar.id = u.role_id
+         WHERE c.id = ? AND c.status IN ('pending', 'escalated')`,
+        params
+    );
 }
 
 async function confirmHandoverQuery2(params, values = [], connection = db) {
@@ -330,6 +397,19 @@ async function showAdminAnalyticsQuery4(params, values = [], connection = db) {
             JOIN account_roles ar ON ar.id = u.role_id
             WHERE c.status IN ('pending', 'escalated')
               AND (c.status = 'escalated' OR r.custody_mode = 'security_desk' OR ar.role_code = 'guest')
+              AND (
+                  r.status = 'active'
+                  OR (
+                      c.status = 'escalated'
+                      AND r.status = 'claimed'
+                      AND NOT EXISTS (
+                          SELECT 1 FROM claims other_c
+                          WHERE other_c.item_id = c.item_id
+                            AND other_c.id <> c.id
+                            AND other_c.status IN ('approved', 'returned')
+                      )
+                  )
+              )
         `);
 }
 
@@ -352,6 +432,19 @@ async function getAdminNotificationCount(params, values = [], connection = db) {
             JOIN account_roles ar ON ar.id = u.role_id
             WHERE c.status IN ('pending', 'escalated')
               AND (c.status = 'escalated' OR r.custody_mode = 'security_desk' OR ar.role_code = 'guest')
+              AND (
+                  r.status = 'active'
+                  OR (
+                      c.status = 'escalated'
+                      AND r.status = 'claimed'
+                      AND NOT EXISTS (
+                          SELECT 1 FROM claims other_c
+                          WHERE other_c.item_id = c.item_id
+                            AND other_c.id <> c.id
+                            AND other_c.status IN ('approved', 'returned')
+                      )
+                  )
+              )
         `);
 }
 
@@ -373,6 +466,8 @@ module.exports = {
     showClaimChatQuery2,
     sendClaimMessage,
     sendClaimMessageQuery2,
+    getActorRole,
+    findOtherWinningClaim,
     updateClaimStatus,
     updateClaimStatusQuery2,
     updateClaimStatusQuery3,
