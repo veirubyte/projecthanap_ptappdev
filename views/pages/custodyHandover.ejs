@@ -1,4 +1,17 @@
 <!DOCTYPE html>
+<%
+  function getHandoverTicketPrefix(role) {
+    const normalized = String(role || '').trim().toLowerCase();
+    if (['guest', 'parent', 'guardian', 'parent/guest'].includes(normalized)) return 'G';
+    if (normalized === 'student') return 'S';
+    if (normalized === 'staff') return 'ST';
+    if (normalized === 'admin' || normalized === 'administrator') return 'A';
+    return 'C';
+  }
+  const activeClaimTicketLabel = (typeof claim !== 'undefined' && claim)
+    ? `Ticket #${getHandoverTicketPrefix(claim.claimant_role)}-${claim.id}`
+    : '';
+%>
 <html class="hanap-hide-scrollbar" lang="en">
 <head>
   <meta charset="utf-8"/>
@@ -67,7 +80,7 @@
             </span>
           </div>
           <p class="text-xs text-on-surface-variant mt-1.5 font-medium">
-            Ticket #G-<%= claim.id %> • <%= claim.item_name %>
+            <%= activeClaimTicketLabel %> • <%= claim.item_name %>
           </p>
         </div>
 
@@ -178,7 +191,7 @@
             </div>
             <div>
               <h3 class="text-base font-bold text-on-surface">Reject Claim</h3>
-              <p class="text-xs text-on-surface-variant mt-1">Ticket #G-<%= claim.id %> will remain held in custody.</p>
+              <p class="text-xs text-on-surface-variant mt-1"><%= activeClaimTicketLabel %> will remain held in custody.</p>
             </div>
             <div class="flex items-center justify-end gap-2.5 pt-2">
               <button class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-semibold text-on-surface hover:bg-slate-200 transition-colors" onclick="triggerRejectModal()" type="button">Cancel</button>
@@ -242,7 +255,7 @@
                     <div class="text-xs text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                       <span>Claimant: <strong class="text-slate-700 dark:text-slate-200"><%= h.claimant_name %></strong> (<%= h.claimant_role %>)</span>
                       <span aria-hidden="true">•</span>
-                      <span class="whitespace-nowrap font-semibold text-primary dark:text-sky-300">Ticket #G-<%= h.id %></span>
+                      <span class="whitespace-nowrap font-semibold text-primary dark:text-sky-300">Ticket #<%= getHandoverTicketPrefix(h.claimant_role) %>-<%= h.id %></span>
                     </div>
                   </div>
                 </div>
