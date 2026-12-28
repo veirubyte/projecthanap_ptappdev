@@ -17,3 +17,30 @@ Reader / Inspector / Recorder / Moderator: Not recorded in repository
 
 Summary: Critical 0 · Major 2 · Minor 2 · Trivial 1
 Recommendation: Accept after fixes
+
+---
+
+## Audit Notes (Appended — 2026-12-28)
+
+> The original report above (`IN-01..IN-05`, commit `f8f25e1af75508feb0dfab3e5b7d6aad6346593b`, `0 Critical / 2 Major / 2 Minor / 1 Trivial`, `Accept after fixes`) is preserved verbatim after moving from `docs/testing/campus-lost-found-inspection-report.md` to `docs/testing/inspection-report.md`. No live-session duration, author identity, or Reader/Inspector/Recorder/Moderator names were invented or filled in.
+
+### Checklist Items `a`–`j` Explicit Coverage Status
+
+| Item | Area | Status in Report Above |
+|---|---|---|
+| `a` | Parameterized SQL | Not explicitly recorded as "Checked — no issues" (pending human/author confirmation) |
+| `b` | Escaped output | Not explicitly recorded as "Checked — no issues" (pending human/author confirmation) |
+| `c` | Server-side validation | Not explicitly recorded as "Checked — no issues" (pending human/author confirmation) |
+| `d` | Role / ownership checks | Covered by findings `IN-01`, `IN-02` |
+| `e` | Error handling | Not explicitly recorded as "Checked — no issues" (pending human/author confirmation) |
+| `f` | Secrets in source / history | Not explicitly recorded as "Checked — no issues" (pending human/author confirmation) |
+| `g` | Naming / dead code | Covered by finding `IN-05` |
+| `h` | Focused functions | Not explicitly recorded as "Checked — no issues" (pending human/author confirmation) |
+| `i` | AI-generated code coverage | Covered by finding `IN-03` |
+| `j` | Requirement-to-code-to-test traceability | Covered by findings `IN-02`, `IN-04` |
+
+### Counterpart Repository Cross-Check (Read-Only, 2026-12-28)
+
+- **Discrepancy noted — human reconciliation required:** This repository preserves the **5-finding** report above (`IN-01..IN-05`, `0 Critical / 2 Major / 2 Minor / 1 Trivial`). By contrast, the counterpart repository's `docs/testing/inspection-tracker.md` (`Syph5000/campus-lost-and-found`) records receiving an **8-finding** report (`IN-01..IN-08`, `0 Critical / 1 Major / 3 Minor / 4 Trivial`, listing Janel Laynes as author, Eloreta Jake Roi for all four roles, and 35 min duration), while explicitly noting *"Delivery and a live inspection session remain unconfirmed."* Their GitHub issues `#33`–`#40` (`IN-01`–`IN-08`) are **closed** and labeled `inspection`. Do not overwrite `IN-01..IN-05` or finalize roles/duration until confirmed by the team.
+- **Counterpart's outgoing report on Project HANAP (`90b312bcc4dbc6f71cca49c91b85c6cd40d588b5`, 27 Dec 2026):** Static Codex review recommending `Accept after fixes` (`0 Critical / 1 Major (PH-01) / 1 Minor (PH-02) / 0 Trivial`), noting *"No live session was verified. Duration, counterpart author, reader, inspector, recorder and moderator remain unconfirmed."*
+- **Project HANAP GitHub issues for counterpart findings:** Open issues `#62` (`PH-01`) and `#63` (`PH-02`) are currently labeled **`enhancement`**, not `inspection` (re-label manually on GitHub if required by rubric).
