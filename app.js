@@ -214,10 +214,11 @@ app.use('/', require('./routes/itemRoutes'));
 
 // 404 Not Found Handler
 app.use((req, res) => {
-    const wantsJson = Boolean(req.xhr || String(req.headers.accept || '').toLowerCase().includes('application/json'));
+    const wantsJson = req.path === '/api' || req.path.startsWith('/api/') ||
+        req.xhr || String(req.headers.accept || '').toLowerCase().includes('application/json');
     if (wantsJson) {
         return res.status(404).json({
-            error: 'Match check endpoint was not found. Please restart the server or proceed without the match check.'
+            error: 'Endpoint not found.'
         });
     }
     res.status(404).render('403', {
