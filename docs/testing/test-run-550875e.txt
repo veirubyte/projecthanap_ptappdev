@@ -5,7 +5,7 @@
 
 ◇ injected env (8) from .env.test
 
- RUN  v5.1.2 C:/Users/Zien/.gemini/antigravity/brain/bab41da8-16bf-4598-8ef1-203608c4587f/scratch/swarm-verify/post-merge-main
+ RUN  v5.1.2 [isolated test directory]
 
 stderr | tests/routes.test.js
 ◇ injected env (0) from .env.test
