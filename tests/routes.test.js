@@ -9,6 +9,22 @@ const { createAgent, loginAs, csrfFrom } = require('./helpers/session');
 const UPLOAD_DIR = path.join(__dirname, '../public/uploads');
 const MINIMAL_PNG_HEADER = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
+it('TC-100 unknown API and JSON requests return a neutral 404 while browser pages stay HTML', async () => {
+  const agent = createAgent();
+  for (const [url, accept] of [
+    ['/api/unknown-catalog', '*/*'],
+    ['/api/unknown-claims', 'application/json'],
+    ['/unknown-dashboard', 'application/json']
+  ]) {
+    const res = await agent.get(url).set('Accept', accept);
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ error: 'Endpoint not found.' });
+  }
+  const page = await agent.get('/unknown-dashboard').set('Accept', 'text/html');
+  expect(page.status).toBe(404);
+  expect(page.type).toBe('text/html');
+});
+
 function listUploadFiles() {
   if (!fs.existsSync(UPLOAD_DIR)) return [];
   return fs.readdirSync(UPLOAD_DIR).sort();
