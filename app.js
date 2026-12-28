@@ -168,11 +168,9 @@ app.use(reportUploadBeforeCsrf);
 // CSRF token injector
 app.use(csrfTokenInjector);
 
-// Global CSRF check with auth exemptions
+// Global CSRF check with auth exemptions (login now requires CSRF)
 const CSRF_EXEMPT = new Set([
-    '/login', 
     '/register', 
-    '/logout',
     '/forgot-password',
     '/forgot-password/request',
     '/forgot-password/verify',

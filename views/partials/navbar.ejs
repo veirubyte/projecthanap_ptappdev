@@ -225,13 +225,16 @@
             <div class="h-px bg-slate-100 my-1"></div>
 
             <!-- Logout -->
-            <a 
-              href="/logout" 
-              class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs sm:text-sm font-semibold transition-colors"
-            >
-              <span class="material-symbols-outlined text-[18px]">logout</span>
-              <span>Logout</span>
-            </a>
+            <form method="POST" action="/logout">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button
+                type="submit"
+                class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs sm:text-sm font-semibold transition-colors"
+              >
+                <span class="material-symbols-outlined text-[18px]">logout</span>
+                <span>Logout</span>
+              </button>
+            </form>
           </div>
         </div>
 
@@ -471,10 +474,19 @@
       });
 
       document.addEventListener('click', (e) => {
-        if (!userDropdown.contains(e.target) && e.target !== userBtn) {
+        if (!userDropdown.contains(e.target) && !userBtn.contains(e.target)) {
           userDropdown.classList.add('hidden');
           userBtn.setAttribute('aria-expanded', 'false');
           if (userChevron) userChevron.style.transform = 'rotate(0deg)';
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !userDropdown.classList.contains('hidden')) {
+          userDropdown.classList.add('hidden');
+          userBtn.setAttribute('aria-expanded', 'false');
+          if (userChevron) userChevron.style.transform = 'rotate(0deg)';
+          userBtn.focus();
         }
       });
     }

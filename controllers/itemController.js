@@ -54,6 +54,20 @@ async function withDatabaseTransaction(work) {
     }
 }
 
+function expireMissingAccountSession(req, res) {
+    if (!req.session || typeof req.session.destroy !== 'function') {
+        return res.redirect('/login?auth_required=1');
+    }
+    req.session.destroy((err) => {
+        if (err) {
+            console.error('Failed to end session for a missing account:', err);
+            return res.status(500).send('Unable to end the invalid session.');
+        }
+        res.clearCookie('connect.sid');
+        return res.redirect('/login?auth_required=1');
+    });
+}
+
 const inFlightReportSubmissions = new Map();
 
 function normalizeSubmissionToken(rawToken) {
@@ -1394,7 +1408,7 @@ const showSettings = async (req, res) => {
     try {
         const [userRows] = await userModel.showSettings([user.id], []);
         if (userRows.length === 0) {
-            return res.redirect('/logout');
+            return expireMissingAccountSession(req, res);
         }
         const profileUser = userRows[0];
         const hasManualPassword = Boolean(profileUser.password_hash && !String(profileUser.password_hash).startsWith('!oauth:'));
@@ -1448,7 +1462,7 @@ const updateProfile = async (req, res) => {
     try {
         const [roleRows] = await userModel.updateProfile([user.id], []);
         if (roleRows.length === 0) {
-            return res.redirect('/logout');
+            return expireMissingAccountSession(req, res);
         }
         const role = roleRows[0].role_code;
         const email = roleRows[0].email;
@@ -1522,7 +1536,7 @@ const updateSecurity = async (req, res) => {
 
     try {
         const [rows] = await userModel.updateSecurity([user.id], []);
-        if (rows.length === 0) return res.redirect('/logout');
+        if (rows.length === 0) return expireMissingAccountSession(req, res);
 
         const hasManualPassword = Boolean(rows[0].password_hash && !String(rows[0].password_hash).startsWith('!oauth:'));
         if (hasManualPassword) {
@@ -1555,7 +1569,7 @@ const enableMfa = async (req, res) => {
 
     try {
         const [userRows] = await userModel.enableMfa([user.id], []);
-        if (userRows.length === 0) return res.redirect('/logout');
+        if (userRows.length === 0) return expireMissingAccountSession(req, res);
 
         const hasManualPassword = Boolean(userRows[0].password_hash && !String(userRows[0].password_hash).startsWith('!oauth:'));
         if (hasManualPassword) {
@@ -1591,7 +1605,7 @@ const disableMfa = async (req, res) => {
 
     try {
         const [userRows] = await userModel.disableMfa([req.session.user.id], []);
-        if (userRows.length === 0) return res.redirect('/logout');
+        if (userRows.length === 0) return expireMissingAccountSession(req, res);
 
         const hasManualPassword = Boolean(userRows[0].password_hash && !String(userRows[0].password_hash).startsWith('!oauth:'));
         if (hasManualPassword) {
