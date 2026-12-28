@@ -36,7 +36,7 @@ The following seven routes are covered in this walkthrough:
 - **Middleware:** `requireNonAdminAuth`
 - **Inputs:** `_csrf`, `report_type`, `item_name`, `category`, `location_found_lost`, `description`, and optional custody, verification, and image upload fields.
 - **Process:** `createItemReport` applies guest and type guards, trims text inputs, executes shared validation, stores the report and linked images, and checks for duplicates.
-- **Response:** Redirects to `/dashboard` on success. Invalid input or database errors redirect back to `/items/new` with an encoded `error` query parameter.
+- **Response:** Returns **`303` See Other** redirecting to `/dashboard?msg=...` on success (PRG, PR `#71` / `3fb73b2`). Invalid input (such as blank `item_name`) returns exact **`422`**, renders `reportItem.ejs` with `"Please fill in all required fields."` and retained safe `draft` values (no `secret_answer`), unlinks uploaded files, and inserts zero rows.
 
 ### `GET /my-reports`
 - **Middleware:** `requireNonAdminAuth`
@@ -97,13 +97,13 @@ Model transaction methods roll back changes and rethrow database errors. Control
 
 ## 4. Security & Testing Links (3 minutes)
 
-- **Validation tests (`tests/validation.test.js`):** Verify required fields, proof length boundaries, input trimming, special characters, and missing request bodies.
-- **Route tests (`tests/routes.test.js`):** Verify login for seeded accounts, protected dashboard access, valid and invalid report submissions, anonymous access redirects, cross-account deletion refusal, and `/admin/dashboard` role refusal.
-- **Mutation M1 (Validation):** Disabled the required-proof branch, causing **3 validation tests to fail**.
-- **Mutation M2 (Ownership):** Disabled the delete ownership guard, causing **`TC-042 student cannot delete another user report` to fail**.
-- **Mutation M3 (Role protection):** Bypassed `requireAdmin` on `/admin/dashboard`, causing **5 role-refusal tests to fail**.
+- **Validation tests (`tests/validation.test.js` — 27 tests):** Verify `validateItemReport` (required fields, enum, trimming, `ñ`/`O'Brien`, non-string/null/array types, paired/max-5/500-char challenge), `validateClaim` (`0`/`1`/`500`/`501` boundaries, lost-report error, trimming), and `services/answerMatch.js` (`1`/`4`/`5` `hanap-scrypt-v1` lengths `113`/`465`/`581`, 75% thresholds, NFC/NFD `ñ`, legacy fallback, zero secret logging).
+- **Route tests (`tests/routes.test.js` — 34 tests on merged `main` `550875e`):** Verify `/health` (`200`), 5 seeded logins (`TC-004`), `/dashboard` (`TC-018`), `/admin/dashboard` (`TC-084` `403`, `TC-066` `200`), `POST /items/report` (`TC-028` `303`, `TC-030` `422`), `POST /items/:id/claim` (`M1` `422`), anonymous `GET /dashboard` (`TC-085` `302`), missing CSRF (`403` incl. `/login`), `TC-042`/`M2` private claim `101` & item `12` delete denial, `DEF-006`/`TC-103` ticket prefixes (`#G-107` vs `#S-108`), and all 7 `H-*` regressions (`H-01`–`H-06`, `H-11`).
+- **Mutation M1 (`lib/validation.js:104`):** Changed `} else if (!proof) {` → `} else if (proof.length < 0) {`, causing **`4 failed | 56 passed (60)`** (3 unit tests in `tests/validation.test.js` + `M1 POST /items/:id/claim with empty proof returns exact 422 via shared validateClaim and inserts zero rows` in `tests/routes.test.js`).
+- **Mutation M2 (`controllers/itemController.js:1006`):** Disabled the claim-chat ownership guard (`if (false)`), causing **`1 failed | 59 passed (60)`** (`TC-042/M2 unrelated student s3 is denied seeded private claim/chat 101 with zero marker leak`).
+- **Mutation M3 (`routes/itemRoutes.js:101`):** Removed `requireAdmin` on `GET /admin/dashboard`, causing **`1 failed | 59 passed (60)`** (`TC-084 signed-in student GET /admin/dashboard returns exact 403 with no admin data`).
 
-> **Note on Mutation Targets:** Because this codebase does not use a `WHERE id = ? AND user_id = ?` SQL delete clause or a `requireRole(...)` helper, M2 and M3 targeted the equivalent controller ownership guard and `requireAdmin` middleware.
+> **Note on Mutation Targets & Post-Merge Suite:** Because this codebase does not use a `WHERE id = ? AND user_id = ?` SQL delete clause or a `requireRole(...)` helper, M2 and M3 targeted the equivalent controller claim-chat ownership guard and `requireAdmin` middleware. Mutations `M1`–`M3` ran against the 60-test pre-`DEF-006` integrated tree (`9d588bd`); post-merge `main` (`550875e`, after PR `#75` added 1 `DEF-006` test) passes **`2 test files passed, 61 tests passed`** (`docs/testing/test-run.txt`, `11.72s`, exit `0`).
 
 ---
 
@@ -125,9 +125,9 @@ Only the report owner (`item.user_id === user.id`) or an administrator. Administ
 Creation inserts both the `item_reports` row and associated `item_report_images` rows within a single database transaction. Deletion removes `item_report_images` first and then `item_reports` inside a transaction, while the controller deletes the image files from storage. Because filesystem removal and database deletion are not a single atomic operation, failure ordering requires careful review.
 
 **6. What do the mutation tests demonstrate?**  
-They confirm that the automated test suite detects removed security and validation controls:
-- **M1:** Changing `else if (!proof)` to `else if (false)` caused empty-proof tests to fail (`3 failed / 27 passed`).
-- **M2:** Changing `!isAdmin(user) && item.user_id !== user.id` to `if (false)` caused `TC-042` to fail (`1 failed / 29 passed`).
-- **M3:** Replacing `requireAdmin` on `/admin/dashboard` with `(req, res, next) => next()` caused non-admin access checks including `TC-066` to fail (`5 failed / 25 passed`).
+They confirm that the automated test suite detects removed security and validation controls (verified at `9d588bd`, 60-test suite; see `docs/testing/mutation-check.md`):
+- **M1:** Changing `else if (!proof)` → `else if (proof.length < 0)` in `lib/validation.js:104` caused **`4 failed | 56 passed (60)`** (both 3 unit tests AND the `422` `POST /items/:id/claim` route test).
+- **M2:** Changing `if (!userIsAdmin && !userIsClaimant && !userIsReporter)` → `if (false)` in `controllers/itemController.js:1006` caused **`1 failed | 59 passed (60)`** (`TC-042/M2`).
+- **M3:** Removing `requireAdmin` on `GET /admin/dashboard` in `routes/itemRoutes.js:101` caused **`1 failed | 59 passed (60)`** (`TC-084`).
 
-After restoring all three mutations, the standard test run passed with **2 test files passed and 30 tests passed**
+After restoring all three mutations, the suite returned green (`60/60`). After PR `#75` (`DEF-006` / `TC-103`) merged, the true **post-merge `main` (`550875e`)** run passed with **2 test files passed and 61 tests passed** (`11.72s`, exit `0`; `docs/testing/test-run.txt`).
