@@ -327,7 +327,7 @@
                   href="/dashboard">
                   Cancel
                 </a>
-                <button id="reportSubmitButton"
+                <button id="reportSubmitButton" aria-haspopup="dialog" aria-controls="reportMatchOverlay"
                   class="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#2B5B84] via-[#1E4E75] to-[#09436B] hover:brightness-110 text-white font-bold text-xs sm:text-sm shadow-[0_8px_20px_rgba(43,91,132,0.32)] transition-all transform active:scale-[0.99] cursor-pointer"
                   type="submit">
                   <span>Submit &amp; Match</span>
@@ -338,7 +338,7 @@
       </div>
 
       <div id="reportMatchOverlay" class="fixed inset-0 z-[100] hidden items-center justify-center p-3 sm:p-6"
-        role="dialog" aria-modal="true" aria-labelledby="reportMatchTitle">
+        role="dialog" aria-modal="true" aria-labelledby="reportMatchTitle" aria-describedby="reportMatchDescription">
         <div class="absolute inset-0 bg-slate-950/50 backdrop-blur-md"></div>
         <section
           class="relative flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/70 bg-white/95 shadow-2xl dark:border-slate-700 dark:bg-slate-900/95">
@@ -538,6 +538,7 @@
         if (!reportMatchPreviewPending && !reportSubmitting) {
           reportSubmitButton.disabled = false;
           reportSubmitButton.querySelector('span').textContent = 'Submit & Match';
+          reportSubmitButton.focus();
         }
       }
 
@@ -754,8 +755,20 @@
       document.getElementById('reportMatchBack').addEventListener('click', closeReportMatchOverlay);
 
       document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !reportMatchOverlay.classList.contains('hidden')) {
+        if (reportMatchOverlay.classList.contains('hidden')) return;
+        if (event.key === 'Escape') {
+          event.preventDefault();
           closeReportMatchOverlay();
+        } else if (event.key === 'Tab') {
+          const controls = Array.from(reportMatchOverlay.querySelectorAll('a[href], button:enabled'))
+            .filter(control => control.getClientRects().length);
+          const first = controls[0];
+          const last = controls[controls.length - 1];
+          if (first && (document.activeElement === (event.shiftKey ? first : last)
+              || !reportMatchOverlay.contains(document.activeElement))) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
+          }
         }
       });
 
