@@ -74,6 +74,24 @@ describe('Happy GET, health, and seeded account access (TC-004, TC-018, TC-066, 
   });
 });
 
+it('TC-101 dashboard keeps empty chats and breaks latest-message ties by ID', async () => {
+  const claims = require('../models/claimModel');
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+    await connection.execute("UPDATE claims SET created_at = '2035-01-02 00:00:00' WHERE id = 105");
+    await connection.execute('DELETE FROM claim_messages WHERE claim_id = 105');
+    await connection.execute(`INSERT INTO claim_messages (claim_id, sender_id, message, sent_at)
+      VALUES (101, 2, 'first', '2035-01-03 00:00:00'), (101, 2, 'second', '2035-01-03 00:00:00')`);
+    const [rows] = await claims.showDashboardQuery2([1, 1], [], connection);
+    expect(rows.map(row => [row.id, row.last_message])).toEqual([[101, 'second'], [105, null]]);
+    expect(rows[1].last_message_at).toBeNull();
+  } finally {
+    await connection.rollback();
+    connection.release();
+  }
+});
+
 describe('Item report PRG & validation routes (TC-028, TC-030, M1)', () => {
   it('TC-028 valid POST /items/report returns exact 303 to /dashboard, persists exactly 1 report, and guards duplicate refresh', async () => {
     const agent = await loginAs('s1@my.cspc.edu.ph');

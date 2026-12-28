@@ -19,18 +19,19 @@ async function showDashboard(params, values = [], connection = db) {
 async function showDashboardQuery2(params, values = [], connection = db) {
     return connection.execute(`
                 SELECT c.*, r.item_name, ${primaryImageSelect}, claimant.full_name AS claimant_name, reporter.full_name AS reporter_name,
-                       (SELECT message FROM claim_messages WHERE claim_id = c.id ORDER BY sent_at DESC LIMIT 1) AS last_message,
-                       (SELECT sent_at FROM claim_messages WHERE claim_id = c.id ORDER BY sent_at DESC LIMIT 1) AS last_message_at
+                       latest.message AS last_message, latest.sent_at AS last_message_at
                 FROM claims c
                 JOIN item_reports r ON r.id = c.item_id
                 JOIN users claimant ON claimant.id = c.claimant_id
                 JOIN users reporter ON reporter.id = r.user_id
+                LEFT JOIN claim_messages latest ON latest.id = (
+                    SELECT cm.id FROM claim_messages cm
+                    WHERE cm.claim_id = c.id
+                    ORDER BY cm.sent_at DESC, cm.id DESC LIMIT 1
+                )
                 WHERE (c.claimant_id = ? OR r.user_id = ?)
                   AND c.status IN ('pending', 'escalated')
-                ORDER BY COALESCE(
-                    (SELECT sent_at FROM claim_messages WHERE claim_id = c.id ORDER BY sent_at DESC LIMIT 1),
-                    c.created_at
-                ) DESC, c.id DESC
+                ORDER BY COALESCE(latest.sent_at, c.created_at) DESC, c.id DESC
                 LIMIT 2
             `, params);
 }
