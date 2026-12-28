@@ -1,0 +1,38 @@
+◇ injected env (0) from .env.test
+[DB NOTICE] Missing MySQL variable(s): DB_PASSWORD. If using Supabase, set DATABASE_URL or SUPABASE_DB_URL in .env.
+◇ injected env (0) from .env.test
+GET http://127.0.0.1:34819/items/new 200
+Report count [ { n: 12 } ]
+Report fields [
+  'lost',
+  'Blue notebook',
+  'Books & Documents',
+  'Main Library',
+  "Blue cover; O'Brien label"
+]
+POST http://127.0.0.1:34819/items/report/matches 200
+focus [ 'reportMatchClose', 'BUTTON', true ]
+focus [ '', 'A', true ]
+focus [ 'reportMatchClose', 'BUTTON', true ]
+focus [ '', 'BODY', false ]
+dialog visible after Escape false
+POST http://127.0.0.1:34819/items/report/matches 200
+GET http://127.0.0.1:34819/items/501 200
+GET http://127.0.0.1:34819/items/new 200
+Photos after return 1 reselect prompt 0
+Report fields [
+  'lost',
+  'Blue notebook',
+  'Books & Documents',
+  'Main Library',
+  "Blue cover; O'Brien label"
+]
+Report count [ { n: 12 } ]
+GET http://127.0.0.1:34819/dashboard 200
+mouse open true
+after outside click false
+Enter open true
+after Escape false
+menu visible, expanded true true
+focus [ 'userMenuBtn', 'BUTTON', false ]
+menu visible, expanded false false

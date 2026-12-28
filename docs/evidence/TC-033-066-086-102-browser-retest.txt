@@ -1,0 +1,56 @@
+◇ injected env (0) from .env.test
+[DB NOTICE] Missing MySQL variable(s): DB_PASSWORD. If using Supabase, set DATABASE_URL or SUPABASE_DB_URL in .env.
+◇ injected env (0) from .env.test
+GET http://127.0.0.1:34819/admin/dashboard 200
+1440 [
+  [ 0, 0, 0, 0, 0, false ],
+  [ 860.375, 921.84375, 61.46875, 61, 61, false ]
+]
+1280 [
+  [ 0, 0, 0, 0, 0, false ],
+  [ 780.375, 841.84375, 61.46875, 61, 61, false ]
+]
+1024 [
+  [ 0, 0, 0, 0, 0, false ],
+  [ 633.203125, 689.546875, 56.34375, 56, 56, false ]
+]
+390 [
+  [ 68.6875, 130.15625, 61.46875, 61, 61, false ],
+  [ 0, 0, 0, 0, 0, false ]
+]
+GET http://127.0.0.1:34819/items/new 200
+Report count [ { n: 12 } ]
+Report fields [
+  'lost',
+  'Blue notebook',
+  'Books & Documents',
+  'Main Library',
+  "Blue cover; O'Brien label"
+]
+POST http://127.0.0.1:34819/items/report/matches 200
+focus [ 'reportMatchClose', 'BUTTON', true ]
+focus [ '', 'A', true ]
+focus [ 'reportMatchClose', 'BUTTON', true ]
+focus [ '', 'BODY', false ]
+dialog visible after Escape false
+POST http://127.0.0.1:34819/items/report/matches 200
+GET http://127.0.0.1:34819/items/501 200
+GET http://127.0.0.1:34819/items/new 200
+Report fields [
+  'lost',
+  'Blue notebook',
+  'Books & Documents',
+  'Main Library',
+  "Blue cover; O'Brien label"
+]
+Report count [ { n: 12 } ]
+GET http://127.0.0.1:34819/dashboard 200
+menu visible, expanded true true
+focus [ 'userMenuBtn', 'BUTTON', false ]
+menu visible, expanded false false
+POST http://127.0.0.1:34819/logout 302 /login
+GET http://127.0.0.1:34819/login 200
+session cookie present true
+GET http://127.0.0.1:34819/dashboard 302 /login
+GET http://127.0.0.1:34819/login 200
+final URL http://127.0.0.1:34819/login?next=%2Fdashboard

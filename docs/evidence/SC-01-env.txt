@@ -1,0 +1,8 @@
+SC-01 | SRS NFR-02 | a929a84 | 2026-12-28
+$ git ls-files ".env*"
+.env.example
+.env.test.example
+$ git check-ignore .env .env.test
+.env
+.env.test
+PASS for current tracked paths and local ignore rules.

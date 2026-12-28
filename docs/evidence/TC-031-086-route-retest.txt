@@ -1,0 +1,27 @@
+◇ injected env (0) from .env.test
+◇ injected env (0) from .env.test
+[DB NOTICE] Missing MySQL variable(s): DB_PASSWORD. If using Supabase, set DATABASE_URL or SUPABASE_DB_URL in .env.
+Failed to upload report photo: {
+  code: 'UNSUPPORTED_IMAGE_TYPE',
+  mimeType: 'image/gif',
+  message: 'Only JPEG, PNG, and WebP image formats are supported.'
+}
+gif 1024 1 302 /items/new?type=lost&error=Unsupported file type. Choose JPEG, PNG, or WebP images. report delta 0 files delta 0
+jpg 5242880 1 303 /dashboard?msg=Successfully reported lost item: "Test 5242880 1" report delta 1 files delta 1
+Failed to upload report photo: {
+  code: 'LIMIT_FILE_SIZE',
+  mimeType: undefined,
+  message: 'File too large'
+}
+jpg 5242881 1 302 /items/new?type=lost&error=Each photo must be 5 MB or smaller. report delta 0 files delta 0
+jpg 631 6 303 /dashboard?msg=Successfully reported lost item: "Test 631 6" report delta 1 files delta 6
+Failed to upload report photo: {
+  code: 'LIMIT_FILE_COUNT',
+  mimeType: undefined,
+  message: 'Too many files'
+}
+jpg 631 7 302 /items/new?type=lost&error=You can upload up to 6 photos per report. report delta 0 files delta 0
+logout 302 /login cookie header [
+  'connect.sid=[redacted]; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT'
+]
+dashboard 302 /login?auth_required=1&next=%2Fdashboard
