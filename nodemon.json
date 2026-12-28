@@ -1,6 +1,7 @@
 {
   "watch": [
     "app.js",
+    "server.js",
     "config",
     "controllers",
     "middleware",

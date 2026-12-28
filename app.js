@@ -18,7 +18,8 @@ const helmet = require('helmet');
 const compression = require('compression');
 
 const crypto = require('crypto');
-require('dotenv').config({ path: path.join(__dirname, '.env') });
+const envFile = process.env.NODE_ENV === 'test' ? '.env.test' : '.env';
+require('dotenv').config({ path: path.join(__dirname, envFile) });
 
 function getRequiredSessionSecret() {
     const configuredSecret = String(process.env.SESSION_SECRET || '').trim();
@@ -31,10 +32,6 @@ function getRequiredSessionSecret() {
 
 const sessionSecret = getRequiredSessionSecret();
 
-const port = Number(process.env.PORT || 3000);
-if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error('PORT must be an integer between 1 and 65535.');
-}
 
 const fs = require('fs');
 const { rateLimiter, csrfTokenInjector, csrfProtection } = require('./config/security');
@@ -212,6 +209,9 @@ app.post('/forgot-password/verify', resetLimiter);
 app.post('/forgot-password/reset', resetLimiter);
 app.post('/forgot-password/resend', resetLimiter);
 
+// Health check route for automated tests
+app.get('/health', (req, res) => res.json({ status: 'ok' }));
+
 // Application Routes
 app.use('/', require('./routes/homeRoutes'));
 app.use('/', require('./routes/authRoutes'));
@@ -264,19 +264,5 @@ app.use((err, req, res, next) => {
     });
 });
 
-if (require.main === module) {
-    app.listen(port, () => {
-        console.log(`================================================================`);
-        console.log(`[HANAP] Server active on http://localhost:${port}`);
-        console.log(`[HANAP] Environment: ${process.env.NODE_ENV || 'development'}`);
-        console.log(`================================================================`);
-    });
-
-    // Daily background job: archives item reports active for more than 60 days
-    const { flagStaleItems } = require('./services/lifecycle');
-    setInterval(() => {
-        flagStaleItems().catch((e) => console.error('Lifecycle job error:', e));
-    }, 24 * 60 * 60 * 1000);
-}
 
 module.exports = app;

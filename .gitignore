@@ -5,12 +5,12 @@ node_modules/
 .env
 .env.*
 !.env.example
+.env.test
 
 # Debug and runtime logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-*.log
 
 # OS-generated files
 .DS_Store
@@ -21,6 +21,8 @@ Thumbs.db
 .idea/
 .vercel
 .env*
+!.env.example
+!.env.test.example
 
 # User uploads (preserve sample report image and directory)
 public/uploads/*
