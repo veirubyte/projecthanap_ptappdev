@@ -73,7 +73,7 @@ Project HANAP was collaboratively designed, engineered, tested, and documented b
 | **Janel Laynes** | **Lead Full-Stack Developer**<br>**Lead Deliverables Manager** | Core full-stack architecture, Express MVC integration, dual-database schema & query models, authentication/MFA & AI assistant integration, pull request verification, and milestone deliverables management. |
 | **Jake Roi Eloreta** | **Project Manager**<br>**Assistant Full-Stack Developer**<br>**GitHub Manager**<br>**UI/UX Developer** | Project planning & task coordination, GitHub repository/branch/PR workflow governance, Campus Match Engine & verification stepper implementation, and UI/UX design system refinement. |
 | **John Paul Rendon** | **Lead Backend Developer**<br>**Assistant Deliverables Manager** | Backend route handlers, business logic controllers, server-side input validation, security/access-control middleware, database persistence operations, and technical deliverables review. |
-| **Mherly Simbulan** | **Lead Frontend Developer**<br>**Assistant Secretary** | EJS view templates, responsive Tailwind CSS layouts, interactive forms, client-side scripts, dark/light theme support, and project documentation/requirements recording. |
+| **Merly Simbulan** | **Lead Frontend Developer**<br>**Assistant Secretary** | EJS view templates, responsive Tailwind CSS layouts, interactive forms, client-side scripts, dark/light theme support, and project documentation/requirements recording. |
 
 ### GitHub Collaboration & Development Workflow
 
