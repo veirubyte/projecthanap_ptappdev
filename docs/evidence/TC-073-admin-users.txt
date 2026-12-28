@@ -1,0 +1,6 @@
+Project HANAP | Lab 1.1 | TC-073 | bfd1059 | 2026-12-28
+Local Supertest route replay with TZ=UTC. Real CSRF and sessions, disposable MariaDB, synthetic fixtures.
+Admin admin1 GET /admin/users returned HTTP 200.
+All six seeded accounts had a rendered directory row with role and quota fields.
+Verified student s1, s2 and s3, staff1, admin1 and guest1. This check concerns directory display only.
+Result: PASS

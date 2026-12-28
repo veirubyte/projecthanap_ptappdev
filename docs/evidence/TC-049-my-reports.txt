@@ -1,0 +1,6 @@
+Project HANAP | Lab 1.1 | TC-049 | bfd1059 | 2026-12-28
+Local Supertest route replay with TZ=UTC. Real CSRF and sessions, disposable MariaDB, synthetic fixtures.
+Student s1 GET /my-reports returned HTTP 200. Active status and edit controls present.
+All five seeded owned reports visible: Blue Hydroflask, Navy Leather Wallet, Red Canvas Backpack, Green Tumbler, USB-C Laptop Charger.
+Neither the s2 calculator nor the staff wristwatch appeared.
+Result: PASS

@@ -42,6 +42,18 @@ The 27 manual cases below retain their original IDs. The register records 97 pas
 | TC-011 | Negative | Repeat TC-009 with lab11.registration@example.invalid and a fresh CSRF token. | Institutional branch rejects the address with 400 and does not create an account. | SRS FR-01 and FR-05, QA FR-03 | [Pass](../evidence/TC-009-registration.txt). Institutional rejection text and zero rows. |
 | SC-01 | Security | In the checkout list tracked environment files and check ignore rules for .env and .env.test. | Both private files ignored and only example files tracked. | SRS NFR-02 | [Pass for current tree](../evidence/SC-01-env.txt). This check does not audit every credential or historical commit. |
 
+## Additional requirement checks on bfd1059
+
+These five Supertest checks supplement the 27 manual cases. The test harness used a disposable MariaDB database, real sessions and CSRF, and a UTC process clock. Each QA reference points to the [workbook requirement list](requirement-map.md). The two full regression runs passed [61 of 61](../evidence/lab11-main-run1.txt) and [61 of 61](../evidence/lab11-main-run2.txt).
+
+| ID | Category | Precondition and action | Expected result | Reference | Actual and evidence |
+|---|---|---|---|---|---|
+| TC-002 | Navigation | As a visitor open /, follow /login, then open /register. | The login and registration destinations return 200 and expose the email and full-name fields respectively. | QA FR-01 | [Pass](../evidence/TC-002-navigation.txt). Both forms returned 200 with their expected inputs. |
+| TC-016 | Negative | Request recovery for student s1 with a local mail double. Submit 111111, or 222222 if the generated code equals 111111. | An incorrect value cannot advance to a password change. | QA FR-04 | [Pass for rejection](../evidence/TC-016-recovery.txt). UTC returned 400 for an incorrect code. The default local clock produced 410 for expiry. The reason differs and needs follow-up. |
+| TC-049 | Functional | Sign in as student s1 and open /my-reports. Compare the seed records for s1, s2 and staff1. | All five s1 reports appear with status and edit controls. The s2 calculator and staff wristwatch are absent. | QA FR-10 | [Pass](../evidence/TC-049-my-reports.txt). HTTP 200 with the five expected items and neither comparison item. |
+| TC-056 | Functional | Student s1 saves Test Student River and Information Technology in /settings/profile with the phone field blank. Open Settings and sign in again. | Both values persist across sessions. | QA FR-11 | [Pass](../evidence/TC-056-profile.txt). A 302 success redirect preceded the 200 settings page with saved data. |
+| TC-073 | Functional | As admin1 open /admin/users with the six test accounts seeded. | Each account appears with its role and quota field. | QA FR-14 | [Pass for directory display](../evidence/TC-073-admin-users.txt). All six entries appeared in the response. |
+
 ## Detailed Test Cases (27 Migrated Lab 1.1 Manual Cases)
 
 > **HTTP status & post-merge note:** Baseline `90b312b` / PR #64 `82e339b` returned `302` redirects for report creation and validation errors. PRs `#65`–`#75` are merged into `main` (`550875e`), updating valid `POST /items/report` (`TC-028`) to `303` → `/dashboard` and invalid `POST /items/report` (`TC-030`) / invalid `POST /items/:id/claim` (`TC-036`) to `422` — **retested directly on merged `main` `550875e` (`61/61`, `11.72s`, exit `0`; [test-run.txt](test-run.txt))**.

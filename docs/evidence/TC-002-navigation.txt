@@ -1,0 +1,6 @@
+Project HANAP | Lab 1.1 | TC-002 | bfd1059 | 2026-12-28
+Local Supertest route replay with TZ=UTC. Real CSRF and sessions, disposable MariaDB, synthetic fixtures.
+Anonymous GET / returned 200. Found /login in landing links.
+GET /login returned 200 with the email input.
+Registration link found on the login page. GET /register returned 200 with the full_name input.
+Result: PASS
