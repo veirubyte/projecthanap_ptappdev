@@ -209,7 +209,7 @@ flowchart TD
 | **File Uploads** | `multer` + Base64 Fallback | `multer ^2.5.0` | Disk storage with serverless Base64 database persistence |
 | **Mailing / MFA** | `nodemailer` | `^10.2.1` | SMTP email transport with local development console fallback |
 | **Styling & Icons** | Tailwind CSS & Lucide Icons | Plus Jakarta Sans, Lucide Bundle | Glassmorphic design tokens, vector icons, and dark/light modes |
-| **Automated Testing** | Custom QA Test Suite | Node.js Test Harness | 4 comprehensive test suites (61 test cases, 100% passing) |
+| **Automated Testing** | Vitest & Supertest | `vitest run` (`tests/*.test.js`) | 3 Vitest test files (66/66 passing; see `docs/testing/test-run.txt`) |
 
 ---
 
@@ -329,41 +329,33 @@ Once the server starts, open your browser to: **`http://localhost:3000`**
 
 ## 10. Automated Testing & QA Verification
 
-Project HANAP incorporates a comprehensive 4-phase automated testing pipeline that executes via:
+Project HANAP runs its automated unit, route, and upload verification suite with **Vitest** and **Supertest** (`package.json`: `"test": "vitest run"`):
 ```bash
 npm test
 ```
 
 ```mermaid
 flowchart LR
-    A["UI & Action Test (test_ui_and_actions.js)"] --> B["All Views Compiler (test_all_views.js)"]
-    B --> C["MFA Stepper Suite (test_mfa_flow.js)"]
-    C --> D["Live E2E Regression (e2e_live_audit.js)"]
-    D --> E["100% Certified (66/66 PASS)"]
+    A["validation.test.js (27 tests)"] --> B["routes.test.js (37 tests)"]
+    B --> C["photoUpload.test.js (2 tests)"]
+    C --> D["66/66 PASS (Vitest)"]
 ```
 
 ### Test Suite Components
 
-1. **UI Actions & Headless Feature Test (`tests/test_ui_and_actions.js`):**
-   - Verifies Admin settings includes Personal Details and omits Danger Zone.
-   - Verifies Student settings includes Personal Details and Danger Zone.
-   - Verifies Pending claims in the claims hub render a direct "Withdraw" form.
-   - Verifies Report editing masks private verification answers and displays custody badges.
-   - **Status: 3/3 PASS**
+1. **Input Validation Unit Tests (`tests/validation.test.js`):**
+   - Covers report and claim validation rules, whitespace trimming, Unicode preservation, invalid types, paired ownership challenges, and `0`, `1`, `500`, `501` boundary lengths.
+   - **Status: 27/27 PASS**
 
-2. **Template View Compiler Test (`tests/test_all_views.js`):**
-   - Compiles and renders all 20 EJS templates across Student, Administrator, and Guest execution contexts.
-   - Prevents `ReferenceError` crashes when optional view locals are missing or renamed.
-   - **Status: 20/20 PASS**
+2. **Route, Auth, CSRF, and Transaction Integration Tests (`tests/routes.test.js`):**
+   - Exercises `/health`, role-based access control, anonymous redirects, real CSRF enforcement, PRG report submission, cross-account isolation, atomic handover/escalation transactions, handover ticket prefixes (`#S-` vs `#G-`), oversized upload cleanup, `POST`-only logout, generic login failure responses, unknown `/api/*` JSON `404`, and expired assistant `401 AUTH_REQUIRED`.
+   - **Status: 37/37 PASS**
 
-3. **2-Factor Authentication Integration Suite (`tests/test_mfa_flow.js`):**
-   - End-to-end verification of the initial login 2FA input area, in-card stepper, attempt countdown, resend countdown, and cancel/reset stepper navigation.
-   - **Status: 7/7 PASS**
+3. **Photo Upload Tests (`tests/photoUpload.test.js`):**
+   - Verifies photo upload validation and handling behavior.
+   - **Status: 2/2 PASS**
 
-4. **Live Production E2E Regression Suite (`tests/e2e_live_audit.js`):**
-   - 31-step automated live regression test executed against the production deployment (`https://projecthanap-campus-system.vercel.app`) and Supabase PostgreSQL.
-   - Exercises student and guest registration, session persistence in `user_sessions`, password reset, item reporting, search filters, dual-party chat, claim moderation, custody handover, CSV exports, settings updates, and data clean-up.
-   - **Status: 31/31 PASS (100%)**
+The latest double consecutive run (`66/66` passed twice, exit `0`, on `a3decd3` / PR `#90` `ca9c90a`) is recorded in [`docs/testing/test-run.txt`](docs/testing/test-run.txt) and [`docs/testing/vitest-output.log`](docs/testing/vitest-output.log). The prior `61`-test Vitest archive is preserved at [`docs/testing/test-run-550875e.txt`](docs/testing/test-run-550875e.txt). Older standalone scripts remain in `tests/` as legacy utilities and are not invoked by `npm test`.
 
 ---
 
@@ -418,6 +410,7 @@ Project HANAP is architected for zero-downtime serverless deployment:
 - [`docs/deployment/turnover.md`](docs/deployment/turnover.md) — Turnover checklist and guide
 - [`docs/deployment/smoke-test.md`](docs/deployment/smoke-test.md) — Post-deployment smoke test record
 - [`docs/deployment/audit.txt`](docs/deployment/audit.txt) — Dependency security audit output
+- **Lab 1.4 (Round 2):** [`docs/round2/critique-to-change.md`](docs/round2/critique-to-change.md), [`docs/round2/uat.md`](docs/round2/uat.md), [`docs/round2/critique-draft.md`](docs/round2/critique-draft.md), [`docs/round2/sprint-review.md`](docs/round2/sprint-review.md), and [`docs/round2/screenshots/`](docs/round2/screenshots/)
 
 ---
 
@@ -814,6 +807,8 @@ All 14 logged Lab 1.1 defects (`DEF-001`–`DEF-014`) are **fixed** (`14 Fixed, 
 | `H-07`–`H-10`, `H-12`–`H-15` | Post-cutoff items (`DEF-003`–`DEF-006`, `DEF-010`, `DEF-013`, `DEF-014`, `TC-101`) | Deferred after 16.0 h fix window | All resolved or verified on later commits (`90b312b`, `abdffeb`, `550875e`, PRs `#81`–`#84`); no active Lab 1.1/1.2 defect remains deferred. | [`docs/testing/triage.md`](docs/testing/triage.md) |
 | Evidence limits | Upload `413` test, screen-reader check, local benchmark | Post-fix verification caveats | Hosted `413` used an anonymous test form (signed-in create/edit used a local proxy); Edge keyboard check did not cover a spoken screen reader; `TC-101` benchmark used a local fixture. | [`docs/testing/triage.md`](docs/testing/triage.md) |
 | Issue 7 (follow-up) | Structured ID & custody fields | Separate schema enhancement | Tracked outside Lab 1.1/1.2 bug fixes; not an open defect in `defect-log.md`. | [`docs/testing/github-issue-drafts.md`](docs/testing/github-issue-drafts.md) |
+| `PH-01` ([`#62`](https://github.com/veirubyte/projecthanap_ptappdev/issues/62), Major) | Lost-item estimated loss date (`FR-06`) | Round 1 inspection finding | Not changed (Round 2 code freeze). Lost reports currently store automatic `date_reported` only. Adding a separate user-entered `estimated_loss_date` requires coordinated schema migrations across MySQL (`db/schema.sql`, `migrations/autoMigrate.js`, `project_hanap (4).sql`) and Supabase PostgreSQL (`supabase_schema.sql`), plus form, validation, model, and test updates. Deferred post-rematch to avoid dual-database migration risk. | [`docs/round2/critique-to-change.md`](docs/round2/critique-to-change.md) |
+| `PH-02` ([`#63`](https://github.com/veirubyte/projecthanap_ptappdev/issues/63), Minor) | `showDashboard` function scope (135 lines) | Round 1 inspection finding | Not changed (Round 2 code freeze). `showDashboard` (`controllers/itemController.js:344-478`) combines `req.xhr` partial rendering, parallel queries, and full-page rendering. Minor maintainability item with zero functional, security, or user-facing defect; refactoring deferred post-rematch to avoid unnecessary regression risk. | [`docs/round2/critique-to-change.md`](docs/round2/critique-to-change.md) |
 
 ---
 

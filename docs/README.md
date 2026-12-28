@@ -1,10 +1,25 @@
 # Lab Activity Deliverables Guide
 
-This README sits at `docs/README.md` so GitHub renders it automatically whenever you open the `docs/` folder. Use the tables below to jump straight to every required Markdown file, test log, JSON report, and screenshot folder for **Week 13**, **Final Laboratory 1.1**, **Final Laboratory 1.2** (CCIT 106, Laboratory Task 5), and **Final Laboratory 1.3** (Laboratory Task 6).
+This README sits at `docs/README.md` so GitHub renders it automatically whenever you open the `docs/` folder. Use the tables below to jump straight to every required Markdown file, test log, JSON report, and screenshot folder for **Week 13**, **Final Laboratory 1.1**, **Final Laboratory 1.2** (CCIT 106, Laboratory Task 5), **Final Laboratory 1.3** (Laboratory Task 6), and **Final Laboratory 1.4** (Laboratory Task 7).
 
 **Repository:** `https://github.com/veirubyte/projecthanap_ptappdev`
 
 **Main project overview:** [`../README.md`](../README.md)
+
+---
+
+## Final Laboratory 1.4: Round 2 Development, UAT, and the Critique (40 pts)
+
+| Deliverable | File / Folder | What it contains |
+|---|---|---|
+| Critique-to-change table (10 pts) | [`round2/critique-to-change.md`](round2/critique-to-change.md) | Exact Lab 4 p. 3 table covering all Round 1 items received from `Syph5000/campus-lost-and-found` (`PH-01` Issue `#62` Major and `PH-02` Issue `#63` Minor, both `Not changed` under Round 2 code freeze with technical reasons), transparent note on the excluded README script-count question and counterpart's empty Round 2 draft, plus defect-closure confirmation (`14 Fixed / 0 Open / 0 Deferred`, `66/66` Vitest green on `main` via PR `#90` `ca9c90a`). |
+| Defect management status (8 pts) | [`testing/defect-log.md`](testing/defect-log.md), [`testing/test-run.txt`](testing/test-run.txt) | Current defect log (`14 Fixed / 0 Open / 0 Deferred`, `0` open Critical/P1), Week 14 triage ([`testing/triage.md`](testing/triage.md)), and consecutive `66/66` Vitest logs. |
+| User acceptance testing (8 pts) | [`round2/uat.md`](round2/uat.md) | **Honest status: pending live unaided sessions** with 2 to 3 real intended users (no synthetic or AI-simulated sessions fabricated). Includes goal-oriented task scripts (Student/Staff and Admin/Security), anonymized `P1` to `P3` templates, and a blank summary table. |
+| Round 2 critique draft (6 pts) | [`round2/critique-draft.md`](round2/critique-draft.md) | Clean Round 2 critique of `Syph5000/campus-lost-and-found` (`df85629` and live Render URL): `IN-01` to `IN-08` and `HE-01` to `HE-10` re-checks, 10 five-part findings (`R2-01` to `R2-10`: `0` Critical, `5` Major, `4` Minor, `1` Trivial), passing controls, redacted 40-request safe probe log, and scope note. |
+| Round 2 counterpart screenshots | [`round2/screenshots/`](round2/screenshots/) | 5 live HTTPS PNGs (`r2-01-portal.png` to `r2-05-csrf-403.png`) supporting `critique-draft.md`. |
+| Sprint review and rehearsal (5 pts + 3 pts readiness) | [`round2/sprint-review.md`](round2/sprint-review.md) | 15-minute agenda (`3/3/4/2/2/1` min) populated with verified Week 11 to 17 facts, honest pending UAT status, known issues and top rematch risk, live demo pick, plus the Step 12 rehearsal checklist. Known issues are updated in [`../README.md#15-known-limitations`](../README.md#15-known-limitations). |
+
+*Peer evaluations are submitted individually and privately to the instructor and are never stored in this repository.*
 
 ---
 
@@ -67,11 +82,14 @@ This README sits at `docs/README.md` so GitHub renders it automatically whenever
 
 ## Recap Questions (Google Docs)
 
-Per instructor direction, the written recap answers for **Lab 1.1**, **Lab 1.2**, and **Lab 1.3** are stored separately as Google Docs in Jake's Google Drive folder (`Jake`) inside the shared project folder:
+Per instructor direction, the written recap answers for **Lab 1.1**, **Lab 1.2**, **Lab 1.3**, and **Lab 1.4** are stored separately as Google Docs in Jake's Google Drive folder (`Jake`) inside the shared project folder:
 
 - **`Lab 1.1 Recap`** (Answers 1 to 6 for Final Laboratory 1.1)
 - **`Lab 1.2 Recap`** (Answers 1 to 6 for Final Laboratory 1.2)
 - **`Lab 1.3 Recap`** (Recap answers for Final Laboratory 1.3)
+- **`Lab 1.4 Recap`** (Recap answers for Final Laboratory 1.4)
+
+*Note: Peer evaluations are submitted individually and privately to the instructor and are never stored in this repository.*
 
 ---
 
