@@ -52,7 +52,7 @@ async function listPendingClaimsForQuotaReset(params, values = [], connection = 
 }
 
 async function listCompetingActiveClaims(params, values = [], connection = db) {
-    return connection.execute("SELECT id, claimant_id FROM claims WHERE item_id = ? AND id <> ? AND status IN ('pending', 'escalated')", params);
+    return connection.execute("SELECT id, claimant_id FROM claims WHERE item_id = ? AND id <> ? AND status IN ('pending', 'escalated') FOR UPDATE", params);
 }
 
 async function closeCompetingClaims(params, values = [], connection = db) {
@@ -140,9 +140,13 @@ async function getActorRole(params, values = [], connection = db) {
     );
 }
 
+async function getClaimItemId(params, values = [], connection = db) {
+    return connection.execute('SELECT item_id FROM claims WHERE id = ?', params);
+}
+
 async function findOtherWinningClaim(params, values = [], connection = db) {
     return connection.execute(
-        "SELECT id FROM claims WHERE item_id = ? AND id <> ? AND status IN ('approved', 'returned') LIMIT 1",
+        "SELECT id FROM claims WHERE item_id = ? AND id <> ? AND status IN ('approved', 'returned') LIMIT 1 FOR UPDATE",
         params
     );
 }
@@ -306,13 +310,14 @@ async function confirmHandover(params, values = [], connection = db) {
          FROM claims c
          JOIN users u ON u.id = c.claimant_id
          JOIN account_roles ar ON ar.id = u.role_id
-         WHERE c.id = ? AND c.status IN ('pending', 'escalated')`,
+         WHERE c.id = ? AND c.status IN ('pending', 'escalated')
+         FOR UPDATE`,
         params
     );
 }
 
 async function confirmHandoverQuery2(params, values = [], connection = db) {
-    return connection.execute("UPDATE claims SET status = 'approved' WHERE id = ? AND status IN ('pending', 'escalated')", params);
+    return connection.execute("UPDATE claims SET status = 'approved' WHERE id = ? AND status = ?", params);
 }
 
 async function confirmHandoverQuery3(params, values = [], connection = db) {
@@ -320,7 +325,7 @@ async function confirmHandoverQuery3(params, values = [], connection = db) {
 }
 
 async function rejectHandover(params, values = [], connection = db) {
-    return connection.execute("UPDATE claims SET status = 'rejected' WHERE id = ? AND status IN ('pending', 'escalated')", params);
+    return connection.execute("UPDATE claims SET status = 'rejected' WHERE id = ? AND status = ?", params);
 }
 
 async function resetUserQuota(params, values = [], connection = db) {
@@ -467,6 +472,7 @@ module.exports = {
     sendClaimMessage,
     sendClaimMessageQuery2,
     getActorRole,
+    getClaimItemId,
     findOtherWinningClaim,
     updateClaimStatus,
     updateClaimStatusQuery2,
