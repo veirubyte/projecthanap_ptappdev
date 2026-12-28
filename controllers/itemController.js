@@ -8,6 +8,7 @@ const userModel = require('../models/userModel');
 const mfaModel = require('../models/mfaModel');
 const { getConnection } = require('../models/connectionModel');
 const DatabaseSessionStore = require('../config/sessionStore');
+const { validateItemReport, validateClaim } = require('../lib/validation');
 const { isAdmin, isGuest, isInstitutionalEmail, validatePasswordStrength, isValidEmailSyntax } = require('../config/roles');
 const {
     ANSWER_MATCH_THRESHOLD,
@@ -21,6 +22,7 @@ const { issueCode, verifyCode } = require('../services/mfa');
 const { sendMfaEnabledNotice, verifyEmailTransport } = require('../services/email');
 const { flagStaleItems } = require('../services/lifecycle');
 const { invalidateUnreadCache, invalidateAllUnreadCache } = require('../middleware/viewLocals');
+
 
 async function saveSession(req) {
     if (!req.session || typeof req.session.save !== 'function') return;
@@ -239,7 +241,6 @@ async function closeCompetingClaimsForItem(itemId, winningClaimId, actorId, reso
         )
     )));
 }
-
 
 function isClaimEligibleForHandover(claim, item) {
     if (!claim || !item) return false;
@@ -476,7 +477,11 @@ const showDashboard = async (req, res) => {
 };
 
 const showNewReportForm = (req, res) => {
-    let initialType = req.query.type === 'found' ? 'found' : 'lost';
+    const draft = req.session.reportUploadDraft || {};
+    delete req.session.reportUploadDraft;
+    let initialType = req.query.type === 'found'
+        ? 'found'
+        : (draft.report_type === 'found' ? 'found' : 'lost');
     
     // Guests are not allowed to report found items
     if (isGuest(req.session.user) && initialType === 'found') {
@@ -488,6 +493,7 @@ const showNewReportForm = (req, res) => {
         initialType,
         categories: CATEGORIES,
         csrfToken: res.locals.csrfToken || '',
+        draft,
         error: req.query.error || null
     });
 };
@@ -537,8 +543,9 @@ const previewReportMatches = async (req, res) => {
 };
 
 const createItemReport = async (req, res) => {
-    const reportType = (req.body && ['lost', 'found'].includes(req.body.report_type))
-        ? req.body.report_type
+    const body = req.body || {};
+    const reportType = (body && ['lost', 'found'].includes(body.report_type))
+        ? body.report_type
         : (req.query && ['lost', 'found'].includes(req.query.type) ? req.query.type : null);
     const reportFormUrl = `/items/new?type=${reportType || 'lost'}`;
     const uploadedFiles = req.files || [];
@@ -548,36 +555,39 @@ const createItemReport = async (req, res) => {
         await removeUploadedFiles(uploadedFiles);
         return res.redirect(`${reportFormUrl}&error=${encodeURIComponent('Guests are not authorized to report found items. Please surrender found belongings directly to Campus Security.')}`);
     }
-    if (!reportType) {
-        await removeUploadedFiles(uploadedFiles);
-        return res.redirect(`/items/new?type=lost&error=${encodeURIComponent('Choose whether you lost or found the item, then try again.')}`);
-    }
 
-    const itemName = typeof req.body.item_name === 'string' ? req.body.item_name.trim() : '';
-    const category = typeof req.body.category === 'string' ? req.body.category.trim() : 'Other';
-    const location = typeof req.body.location_found_lost === 'string' ? req.body.location_found_lost.trim() : '';
-    const description = typeof req.body.description === 'string' ? req.body.description.trim() : '';
-    const custodyMode = req.body.custody_mode === 'security_desk' ? 'security_desk' : 'peer_meetup';
-
-    if (!itemName || !location || !description) {
+    const itemName = typeof body.item_name === 'string' ? body.item_name.trim() : '';
+    const category = typeof body.category === 'string' ? body.category.trim() : 'Other';
+    const location = typeof body.location_found_lost === 'string' ? body.location_found_lost.trim() : '';
+    const description = typeof body.description === 'string' ? body.description.trim() : '';
+    const custodyMode = body.custody_mode === 'security_desk' ? 'security_desk' : 'peer_meetup';
+    const verificationPairs = extractVerificationPairs(body);
+    const validation = validateItemReport({
+        report_type: reportType,
+        item_name: itemName,
+        category,
+        location_found_lost: location,
+        description,
+        verification_pairs: verificationPairs
+    });
+    if (!validation.valid) {
         await removeUploadedFiles(uploadedFiles);
-        return res.redirect(`${reportFormUrl}&error=${encodeURIComponent('Please fill in all required fields.')}`);
-    }
-
-    const verificationPairs = extractVerificationPairs(req.body);
-    const hasIncompletePair = verificationPairs.some((p) => !p.question || !p.answer);
-    if (hasIncompletePair) {
-        await removeUploadedFiles(uploadedFiles);
-        return res.redirect(`${reportFormUrl}&error=${encodeURIComponent('Enter both the ownership question and its private correct answer, or leave both blank.')}`);
-    }
-    if (verificationPairs.length > 5) {
-        await removeUploadedFiles(uploadedFiles);
-        return res.redirect(`${reportFormUrl}&error=${encodeURIComponent('You can add up to 5 verification questions.')}`);
-    }
-    const exceedsLength = verificationPairs.some((p) => p.question.length > 500 || p.answer.length > 500);
-    if (exceedsLength) {
-        await removeUploadedFiles(uploadedFiles);
-        return res.redirect(`${reportFormUrl}&error=${encodeURIComponent('The ownership question and answer must each be 500 characters or fewer.')}`);
+        const safeDraft = {
+            report_type: reportType || 'lost',
+            item_name: itemName,
+            category: CATEGORIES.includes(category) ? category : 'Other',
+            location_found_lost: location,
+            description,
+            custody_mode: custodyMode
+        };
+        return res.status(422).render('reportItem', {
+            user: req.session.user,
+            initialType: reportType || 'lost',
+            categories: CATEGORIES,
+            csrfToken: res.locals.csrfToken || '',
+            draft: safeDraft,
+            error: validation.errors[0]
+        });
     }
 
     let secretChallenge = null;
@@ -615,7 +625,7 @@ const createItemReport = async (req, res) => {
             await removeUploadedFiles(uploadedFiles);
         }
 
-        return res.redirect(`/dashboard?msg=${encodeURIComponent(`Successfully reported ${reportType} item: "${itemName}"`)}`);
+        return res.redirect(303, `/dashboard?msg=${encodeURIComponent(`Successfully reported ${reportType} item: "${itemName}"`)}`);
     } catch (err) {
         console.error('Failed to report item:', err);
         await removeUploadedFiles(uploadedFiles);
@@ -852,21 +862,41 @@ const createClaim = async (req, res) => {
 
         const questions = parseChallenges(item.secret_challenge);
         const expectedAnswers = parseChallenges(item.secret_answer);
-
-        if (questions.length > 0) {
-            const hasEmptyAnswer = questions.some((_, idx) => !claimantAnswers[idx] || claimantAnswers[idx].trim().length === 0);
-            if (hasEmptyAnswer) {
-                return res.redirect(`/items/${itemId}?error=${encodeURIComponent('Please answer all verification challenge questions.')}${matchReturnQuery}`);
-            }
-        } else {
-            if (!claimantAnswers[0] || claimantAnswers[0].trim().length === 0) {
-                return res.redirect(`/items/${itemId}?error=${encodeURIComponent(isLostReport ? 'Please provide details about where and how you found the item.' : 'Proof of ownership details are required.')}${matchReturnQuery}`);
-            }
-        }
-
-        const exceedsLength = claimantAnswers.some((a) => a.length > 500);
-        if (exceedsLength) {
-            return res.redirect(`/items/${itemId}?error=${encodeURIComponent('Your answer must be 500 characters or fewer.')}${matchReturnQuery}`);
+        const validation = validateClaim({
+            proof_answers: claimantAnswers,
+            proof_details: req.body.proof_details,
+            questions,
+            is_lost_report: isLostReport
+        });
+        if (!validation.valid) {
+            const [storedImagesRes, similarRes] = await Promise.all([
+                itemReportModel.showItemReportImages([itemId], []),
+                itemReportModel.showItemDetailsQuery2([item.category, item.id], [])
+            ]);
+            const [storedImages] = storedImagesRes;
+            const [similar] = similarRes;
+            const itemImages = storedImages.length
+                ? storedImages
+                : (item.primary_image_path ? [{ image_path: item.primary_image_path, is_primary: 1, sort_order: 0 }] : []);
+            const safeItem = { ...item };
+            delete safeItem.secret_answer;
+            return res.status(422).render('postDetail', {
+                item: safeItem,
+                itemImages,
+                user: req.session.user,
+                existingClaim: null,
+                challenges: questions,
+                hasConfiguredChallenge: questions.length > 0 && expectedAnswers.length > 0,
+                answerMatchScore: null,
+                answerMatchThreshold: ANSWER_MATCH_THRESHOLD,
+                similar,
+                fromReportMatches: fromReportMatch && Boolean(reportReturnType),
+                reportReturnType: reportReturnType || 'lost',
+                timeAgo,
+                csrfToken: res.locals.csrfToken || '',
+                msg: null,
+                error: validation.errors[0]
+            });
         }
 
         const matchResult = await calculateStoredMultiAnswerMatch(claimantAnswers, expectedAnswers);
